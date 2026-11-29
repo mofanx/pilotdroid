@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-11-29
+
+### Fixed
+
+- `pilotdroid[ocr]` extra 补 `onnxruntime` 直列依赖——rapidocr 3.x 引擎为
+  可选装(不在其 install_requires),0.12.0 的 extra 装完 sidecar 报
+  `onnxruntime is not installed`(发件后 pip 全新安装态实证抓获;
+  开发机系统级已装 onnxruntime 造成依赖性遮蔽,正是 post-install
+  实证存在的意义)。
+
 ## [0.12.0] — 2026-11-29
 
 ### Added
