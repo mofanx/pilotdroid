@@ -2777,3 +2777,14 @@ cargo **128/0**（t1 自报逐字复现）、fmt 净、clippy 0 err、doc-drift 
 ### doc 微 nit
 
 serve.rs 中 `usage_window` 的 doc comment 因 parse_packages 插入位置而脱离其函数（现附在 parse_packages 上）——编译无碍，文档归属错乱，一行移动可修。
+
+## 附66 v0.11.1 patch 发版列车（2026-11-29，t5）
+
+遗留项收编批随 patch 窗口发件，W2 spike 不入本批（呈用户决策后另行开工）。
+
+- bump 四面：Cargo/pyproject/server.json×2/install-smoke 0.11.0→0.11.1，CHANGELOG fold 0.11.1；
+- commit+tag v0.11.1 push；release CI 7 assets 绿；notes 含诚实档（doctor LBE flush 竞态/doc 错位两残余明列）；
+- **PyPI 由 pypi.yml 自动发件**（publish release 触发）——手工 twine 撞 "file already exists" 实证 CI 链路在工作，index 轮询 try1-2 可见；
+- install-smoke 全腿 **9 pass/0 fail**：pip 安装/shim 符号/错误提示/bootstrap 真链/cli version/setup 九断/serve 握手（ba0d072d 真机）；
+- MCP Registry 0.11.1 `active True`+isLatest（limit=30 复核法）；hb-tap sha256 更新推送；
+- ~/.local/bin/pilotdroid-cli 升级 0.11.1，sha256 与 release digest 前缀逐字一致（8d846bcdc2680bdc）。
