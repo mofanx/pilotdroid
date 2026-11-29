@@ -64,6 +64,119 @@ impl<T: AdbTransport> Device<T> {
             stashed_events: std::collections::VecDeque::new(),
         })
     }
+
+    /// Raw device shell — backs app_*/scroll-aux tools. Exit-code-bearing
+    /// callers check `ShellOutput.exit_code`.
+    pub fn shell(&mut self, command: &str) -> Result<ShellOutput> {
+        Ok(self.adb.shell(&self.serial, command)?)
+    }
+
+    /// u2 app_uninstall parity — `pm uninstall pkg`. Returns the pm
+    /// output verbatim ("Success"/"Failure [REASON]"); failure is an
+    /// Err so AI callers can't mistake it for success.
+    pub fn app_uninstall(&mut self, pkg: &str) -> Result<()> {
+        pm_op(self.shell(&format!("pm uninstall {}", valid_pkg(pkg)?))?)
+    }
+
+    /// u2 app_clear parity — `pm clear pkg` (reset app data). Same
+    /// Success/Failure contract as uninstall.
+    pub fn app_clear(&mut self, pkg: &str) -> Result<()> {
+        pm_op(self.shell(&format!("pm clear {}", valid_pkg(pkg)?))?)
+    }
+
+    /// Device-reported SDK level via `getprop ro.build.version.sdk`
+    /// (0 when unparseable — fail-safe toward NOT passing newer flags).
+    pub fn sdk_level(&mut self) -> u32 {
+        self.shell("getprop ro.build.version.sdk")
+            .ok()
+            .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
+            .unwrap_or(0)
+    }
+
+    /// u2 app_install parity — push a host apk to the device scratch
+    /// dir, `pm install` it, always clean up the pushed copy. Plain
+    /// install: re-installing an already-present same-signature apk
+    /// performs an update install (pm semantics), so no -r flag.
+    /// Large apks block for the push+install duration. MIUI-family
+    /// ROMs may gate shell installs behind an "install via USB"
+    /// prompt — the pm failure text is surfaced verbatim in that case.
+    pub fn app_install(&mut self, local: &std::path::Path, bypass_low_sdk: bool) -> Result<()> {
+        if !local.is_file() {
+            return Err(AgentError::Args(format!(
+                "apk not found: {}",
+                local.display()
+            )));
+        }
+        let remote = format!(
+            "/data/local/tmp/pilotdroid-install-{}.apk",
+            std::process::id()
+        );
+        self.adb.push(&self.serial, local, &remote)?;
+        // --bypass-low-target-sdk-block is OPT-IN: Android 14+ refuses
+        // targetSdk<23 apks, and test fixtures (ApiDemos!) are exactly
+        // that — but silently bypassing a platform security check is
+        // not this tool's call to make.
+        // -r -t are harmless everywhere; --bypass-low-target-sdk-block
+        // only exists on API34+ — passing it to older pm (HarmonyOS
+        // API31 empirically) CRASHES the install with a binder
+        // exception, so it's gated on the device-reported sdk level
+        // (getprop — pure-adb, no agent handshake needed).
+        let flags = if bypass_low_sdk {
+            if self.sdk_level() >= 34 {
+                " -r -t --bypass-low-target-sdk-block"
+            } else {
+                " -r -t"
+            }
+        } else {
+            ""
+        };
+        let out = self.shell(&format!("pm install{flags} {remote}"));
+        // Best-effort cleanup regardless of install outcome — the
+        // scratch copy must not accumulate on the device.
+        let _ = self.shell(&format!("rm -f {remote}"));
+        pm_op(out?)
+    }
+
+    /// `am force-stop` (u2 app_stop parity).
+    pub fn app_stop(&mut self, pkg: &str) -> Result<()> {
+        let pkg = valid_pkg(pkg)?;
+        let out = self.shell(&format!("am force-stop {pkg}"))?;
+        if out.exit_code == Some(0) {
+            Ok(())
+        } else {
+            Err(AgentError::Shell {
+                code: out.exit_code,
+                stderr: String::from_utf8_lossy(&out.stderr).into(),
+            })
+        }
+    }
+
+    /// `monkey -p pkg -c LAUNCHER 1` (u2 app_start parity; `activity`
+    /// switches to `am start -n pkg/activity`).
+    pub fn app_start(&mut self, pkg: &str, activity: Option<&str>) -> Result<()> {
+        let pkg = valid_pkg(pkg)?;
+        let cmd = match activity {
+            Some(act) => format!("am start -n {pkg}/{act}"),
+            None => format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"),
+        };
+        let out = self.shell(&cmd)?;
+        if out.exit_code == Some(0) {
+            Ok(())
+        } else {
+            Err(AgentError::Shell {
+                code: out.exit_code,
+                stderr: String::from_utf8_lossy(&out.stderr).into(),
+            })
+        }
+    }
+
+    /// u2 app_current parity: parse `mCurrentFocus=... pkg/activity`
+    /// from `dumpsys window`; falls back to the first `pkg/act` pair.
+    /// Returns (package, activity) or None when unfocused.
+    pub fn app_current(&mut self) -> Result<Option<(String, String)>> {
+        let out = self.shell("dumpsys window")?;
+        Ok(parse_current_focus(&String::from_utf8_lossy(&out.stdout)))
+    }
 }
 
 /// Scroll direction (parity with u2shim `_Scroll`).
@@ -540,20 +653,20 @@ impl<T: AdbTransport> Session<T> {
     /// Raw device shell — backs app_*/scroll-aux tools. Exit-code-bearing
     /// callers check `ShellOutput.exit_code`.
     pub fn shell(&mut self, command: &str) -> Result<ShellOutput> {
-        Ok(self.adb.shell(&self.serial, command)?)
+        Device::with_transport(&mut self.adb, &self.serial).shell(command)
     }
 
     /// u2 app_uninstall parity — `pm uninstall pkg`. Returns the pm
     /// output verbatim ("Success"/"Failure [REASON]"); failure is an
     /// Err so AI callers can't mistake it for success.
     pub fn app_uninstall(&mut self, pkg: &str) -> Result<()> {
-        pm_op(self.shell(&format!("pm uninstall {}", valid_pkg(pkg)?))?)
+        Device::with_transport(&mut self.adb, &self.serial).app_uninstall(pkg)
     }
 
     /// u2 app_clear parity — `pm clear pkg` (reset app data). Same
     /// Success/Failure contract as uninstall.
     pub fn app_clear(&mut self, pkg: &str) -> Result<()> {
-        pm_op(self.shell(&format!("pm clear {}", valid_pkg(pkg)?))?)
+        Device::with_transport(&mut self.adb, &self.serial).app_clear(pkg)
     }
 
     /// u2 app_install parity — push a host apk to the device scratch
@@ -564,80 +677,25 @@ impl<T: AdbTransport> Session<T> {
     /// ROMs may gate shell installs behind an "install via USB"
     /// prompt — the pm failure text is surfaced verbatim in that case.
     pub fn app_install(&mut self, local: &std::path::Path, bypass_low_sdk: bool) -> Result<()> {
-        if !local.is_file() {
-            return Err(AgentError::Args(format!(
-                "apk not found: {}",
-                local.display()
-            )));
-        }
-        let remote = format!(
-            "/data/local/tmp/pilotdroid-install-{}.apk",
-            std::process::id()
-        );
-        self.adb.push(&self.serial, local, &remote)?;
-        // --bypass-low-target-sdk-block is OPT-IN: Android 14+ refuses
-        // targetSdk<23 apks, and test fixtures (ApiDemos!) are exactly
-        // that — but silently bypassing a platform security check is
-        // not this tool's call to make.
-        // -r -t are harmless everywhere; --bypass-low-target-sdk-block
-        // only exists on API34+ — passing it to older pm (HarmonyOS
-        // API31 empirically) CRASHES the install with a binder
-        // exception, so it's gated on the agent-reported sdk level.
-        let flags = if bypass_low_sdk {
-            if self.hello.sdk.unwrap_or(0) >= 34 {
-                " -r -t --bypass-low-target-sdk-block"
-            } else {
-                " -r -t"
-            }
-        } else {
-            ""
-        };
-        let out = self.shell(&format!("pm install{flags} {remote}"));
-        // Best-effort cleanup regardless of install outcome — the
-        // scratch copy must not accumulate on the device.
-        let _ = self.shell(&format!("rm -f {remote}"));
-        pm_op(out?)
+        Device::with_transport(&mut self.adb, &self.serial).app_install(local, bypass_low_sdk)
     }
 
     /// `am force-stop` (u2 app_stop parity).
     pub fn app_stop(&mut self, pkg: &str) -> Result<()> {
-        let pkg = valid_pkg(pkg)?;
-        let out = self.shell(&format!("am force-stop {pkg}"))?;
-        if out.exit_code == Some(0) {
-            Ok(())
-        } else {
-            Err(AgentError::Shell {
-                code: out.exit_code,
-                stderr: String::from_utf8_lossy(&out.stderr).into(),
-            })
-        }
+        Device::with_transport(&mut self.adb, &self.serial).app_stop(pkg)
     }
 
     /// `monkey -p pkg -c LAUNCHER 1` (u2 app_start parity; `activity`
     /// switches to `am start -n pkg/activity`).
     pub fn app_start(&mut self, pkg: &str, activity: Option<&str>) -> Result<()> {
-        let pkg = valid_pkg(pkg)?;
-        let cmd = match activity {
-            Some(act) => format!("am start -n {pkg}/{act}"),
-            None => format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"),
-        };
-        let out = self.shell(&cmd)?;
-        if out.exit_code == Some(0) {
-            Ok(())
-        } else {
-            Err(AgentError::Shell {
-                code: out.exit_code,
-                stderr: String::from_utf8_lossy(&out.stderr).into(),
-            })
-        }
+        Device::with_transport(&mut self.adb, &self.serial).app_start(pkg, activity)
     }
 
     /// u2 app_current parity: parse `mCurrentFocus=... pkg/activity`
     /// from `dumpsys window`; falls back to the first `pkg/act` pair.
     /// Returns (package, activity) or None when unfocused.
     pub fn app_current(&mut self) -> Result<Option<(String, String)>> {
-        let out = self.shell("dumpsys window")?;
-        Ok(parse_current_focus(&String::from_utf8_lossy(&out.stdout)))
+        Device::with_transport(&mut self.adb, &self.serial).app_current()
     }
 
     /// u2-parity scroll: resolve the (scrollable) node, then swipe inside

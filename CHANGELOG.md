@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.1] — 2026-11-29
+
+### Fixed
+
+- 遗留项收编批(ledger §64):usage 窗口校验抽取复用+真钉测;CLI app
+  系收敛至 facade Device 复用——**顺带关闭 CLI 侧包名注入面**
+  (valid_pkg 白名单);serve usage_stats `packages` 错形输入显式
+  报错取代静默降级;fixture-doctor 安装确认加 transient 布局稳定闸;
+  adb transport 新增 `&mut T` 毯子转发 impl
+
+
 ## [0.11.0] — 2026-11-29
 
 ### Added

@@ -1090,11 +1090,7 @@ fn call_tool<T: AdbTransport>(
                 }
                 "usage_stats" => {
                     let (begin_ms, end_ms) = usage_window(&args)?;
-                    let packages = args.get("packages").and_then(Value::as_array).map(|a| {
-                        a.iter()
-                            .filter_map(|v| v.as_str().map(str::to_string))
-                            .collect()
-                    });
+                    let packages = parse_packages(&args)?;
                     let ack = s.usage_stats(begin_ms, end_ms, packages)?;
                     Ok(serde_json::to_value(ack)?)
                 }
@@ -1473,6 +1469,26 @@ fn call_tool<T: AdbTransport>(
 /// `days` lookback ending now. Pinned semantics: end must exceed begin;
 /// days clamped 1..=30 — a wider window only deepens the retention-truncation
 /// lie (OEMs keep ~5-10 daily files), so refuse it honestly.
+/// usage_stats packages arg — explicit type contract: a mistyped `packages`
+/// (string instead of array, or non-string elements) must not silently
+/// degrade to "no filter" and dump every package's usage. Wrong-shape input
+/// is an error, not a wider query.
+fn parse_packages(args: &Value) -> Result<Option<Vec<String>>> {
+    match args.get("packages") {
+        None => Ok(None),
+        Some(Value::Array(a)) => Ok(Some(
+            a.iter()
+                .map(|v| {
+                    v.as_str()
+                        .map(str::to_string)
+                        .context("packages elements must be package-name strings")
+                })
+                .collect::<Result<Vec<_>>>()?,
+        )),
+        Some(_) => anyhow::bail!("packages must be an array of package-name strings"),
+    }
+}
+
 fn usage_window(args: &Value) -> anyhow::Result<(i64, i64)> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -3029,6 +3045,26 @@ mod tests {
         assert!(
             text.contains("no element snapshot"),
             "expected re-observe error after switch, got {text}"
+        );
+    }
+
+    #[test]
+    fn parse_packages_strict_shape() {
+        // absent → None (no filter)
+        assert_eq!(parse_packages(&json!({})).unwrap(), None);
+        // proper array passes through
+        assert_eq!(
+            parse_packages(&json!({"packages": ["com.a", "com.b"]})).unwrap(),
+            Some(vec!["com.a".to_string(), "com.b".to_string()])
+        );
+        // string instead of array → explicit error (never silent no-filter)
+        assert!(parse_packages(&json!({"packages": "com.a"})).is_err());
+        // non-string element → explicit error
+        assert!(parse_packages(&json!({"packages": ["com.a", 42]})).is_err());
+        // empty array is an explicit empty filter, not None
+        assert_eq!(
+            parse_packages(&json!({"packages": []})).unwrap(),
+            Some(vec![])
         );
     }
 

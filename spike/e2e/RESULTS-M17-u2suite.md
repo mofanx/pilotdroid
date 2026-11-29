@@ -2641,3 +2641,139 @@ feature 级成立：MCP +4 工具（34→38）+CLI +9 子命令双面增发，�
 | CI | ci/codeql/pypi 三流水线 completed/success |
 
 **W1 波次收关**：CLI 对齐 9 子命令+MCP 34→38 +u2shim 安全闭环四面发件完成；§57-59 盘点稿随本车入库。
+
+## 附64 t2 —— W2 视觉盲区 spike：蛋仔派对实测决策数据（2026-11-29，只测不实装）
+
+### 靶机偏差声明（事实修正任务书）
+
+**小米 ba0d072d 上蛋仔派对未安装**（`pm list users` 仅 user0+全包表零 netease——usage 诚实档预警的 per-user 盲区不是原因，是真未装）；游戏实际在**华为板 CFE6R21525008201**（`com.netease.party.huawei`）。主靶机被迫切换华为，MIUI 延迟按已知 cap 比外推并标注。「严禁11.0.0.2」遵守。
+
+### ① a11y 感知产出率（游戏画面，公告+弹窗富 UI 场景）
+
+| 指标 | 实测 | 对照（同屏可见 UI） |
+|---|---|---|
+| dump 节点数 | **3**（hwid 覆盖层壳） | 可见按钮/菜单/文本区 20+ |
+| text 非空节点 | **0** | 可见文本块 ~20 |
+| clickable 节点 | **0** | 可见可点控 10+ |
+| describe_screen 元素 | **1**（根 FrameLayout 容器，无任何交互项） | — |
+
+**产出率 0%**——Unity SurfaceView 直绘，a11y 树整窗缺席（非稀疏，是零）。structure-first 在游戏场景**全盲**，量化坐实。
+
+### ② screenshot+OCR 路径覆盖率与延迟（chi_sim fast，psm 11，2560×1600）
+
+**延迟分布**（6 轮/路）：
+| 路径 | 分解 | 实测 |
+|---|---|---|
+| screencap 二进制+adb 管 | cap 976–1590ms（avg 1123） | **非生产路径**（与 ADR-008 华为 1.46s 一致） |
+| uia stream 帧（生产路径） | take 24ms+enc 76–170ms（scale1.0 q70） | **感知帧边际成本 ~110–200ms** |
+| screenshot_annotated 全链 | RTT 2406–2600ms | annotate 合成开销主导——**OCR 管线不该走 annotated**（scale 固定 1.0+绘图） |
+| tesseract chi_sim 全分辨率 | 641–729ms 稳定 | 单帧 OCR ~0.7s |
+
+**生产现实主义感知周期（uia 帧+host OCR）≈0.9–1.2s/次**（华为板）；MIUI 外推 +cap 差 50ms+分辨率相近 → ~1.0–1.3s。
+
+**覆盖率（人工枚举对照）**：同屏可见文本 ~20 项，OCR 正确捕获仅 4 项（不再展示/内容由华为游戏中心提供/点击图文区域跳转活动页面/欢乐谷）——**召回 ~20%**；14 唯一词中噪声 9（"二奸/凡人/扎量/国人帮"）——精度 ~35%。**艺术字/描边游戏字体是 tesseract 死区**（"蛋仔派对游戏圈""每日签到领好礼""维护公告"大字标题全灭），左侧导航小字（玩法更新/活动更新…）亦全灭。
+
+### ③ screencap vs MediaProjection 边界重估（结合 ADR-008）
+
+- **screencap 二进制路径判死**（1s+/帧）——但它本就不是生产路径，无损失；
+- uia 帧路径**单帧延迟完全够用**（24ms 级 take）：菜单/弹窗导航是回合制场景，瓶颈在 OCR 的 0.7s 不在抓帧；
+- **MediaProjection 对 W2 目标非必需**——它解的是 ≥15fps 实时反馈（ADR-008 档），而游戏菜单自动化是低频感知；仅当目标升级为「对局内实时反应」才激活，而那已不是 W2 范畴。**维持 ADR-008 defer，论据强化**；
+- 流水线化（cap+enc 重叠）对 W2 亦无关键价值——OCR 占周期 70%+，抓帧优化收益被稀释。
+
+### ④ tap_index 闭环断裂点清单（游戏场景盲驾必断点）
+
+| # | 断裂点 | 机理 |
+|---|---|---|
+| 1 | **describe→tap_index 第一步即死** | describe 仅 1 容器元素，`i` 空间为空——无索引可点 |
+| 2 | **stale-guard 语义反转失效** | 布局签名仅容器节点——游戏画面内容剧变而签名**恒不变**，guard 永判「新鲜」：防错位机制在本场景数学上无意义 |
+| 3 | **verify_after 断言全灭** | exists/text/state 谓词全走 a11y selector——无节点可断，闭环验证步必断 |
+| 4 | **watcher 死** | 设备端 selector 无匹配对象 |
+| 5 | OCR-only 元素现状 | describe ocr:true 可出 ocr_only 元素+中心可点，但**不进 `i` 索引空间、不可谓词断言**——裸坐标点击无闭环 |
+| 6 | 弹窗高频 | 游戏运营弹窗层叠（实测首屏即两层），无验证的盲点在弹窗场景错点率倍增 |
+
+### ⑤ GO/NO-GO 与成本重估
+
+**GO，但原 W2 规格需重切**——实测推翻两个隐含假设：
+1. 「ocr_only 可点化」假设 OCR 文本可用——**tesseract chi_sim 召回 20% 不可用**（艺术字死区），先做 OCR 引擎选型 spike 才有后续；
+2. 「视觉锚定」假设抓帧是瓶颈——实测瓶颈在 OCR 质量与延迟，抓帧足够快。
+
+**重切后的序列**：
+| 步 | 内容 | 成本 | 产出 |
+|---|---|---|---|
+| W2a | **OCR 引擎对拍 spike**（tesseract vs PaddleOCR vs 云 VLM，同帧 recall/precision/延迟/成本四象限，蛋仔真帧 10+ 样本） | **S** | 引擎选型决策数据 |
+| W2b | 选定引擎的 ocr_only→`i` 空间并入+视觉谓词断言（verify 闭环接续）+视觉锚定 | M | 游戏菜单导航盲驾最小闭环 |
+| W2c | MIUI 靶机实测（需装机——2GB 下载，或用户确认小米是否真需要游戏场景） | S | 跨 OEM 行 |
+
+**建议**：W2a 即刻可做（纯 host 对拍，零实装）；对局内实时感知**明确不做**（MediaProjection 级投入与回报不对等）。tesseract 快速档可作为「有无文字」粗信号保留，但不得作为驱动依据。
+
+## 附64 遗留项收编批(t1,2025-11-29)——§61/63 挂账五项全核销
+
+| # | 挂账 | 处置 | 钉测/证据 |
+|---|---|---|---|
+| ① | usage_window CLI 钉测空转(assert 恒真字面量) | 抽取 `resolve_usage_window` 为可测纯函数,分发臂改调用;钉测重写为 9 条真断言(默认 7d 精确/天数生效/显式窗口优先/钳位 0 与 31 拒/单边拒/倒置与零宽拒) | cargo test usage_window 2/2 |
+| ② | CLI app 系与 facade 重复 8 行 | **收敛且超出预期**:facade 纯 adb 方法(shell/app_start/stop/current/install/uninstall/clear)下沉至 `impl Device`,Session 改薄委托;新增 `impl AdbTransport for &mut T` 毯子 impl 使 CLI 不移交所有权即可复用;**收敛红利——CLI app-start 原先的裸 format! 拼接无 valid_pkg 校验,是潜在注入面,现走 facade 白名单,活体实证 `app-stop 'x;echo…'` 被拒且设备无 marker**;sdk34 门控从 agent hello 改为 getprop 纯 adb 探测(Device 无握手) | 真机 app-start→app-current→app-stop 闭环+注入拒 |
+| ③ | serve packages 类型容错静默降级 | 择「显式报错」:`parse_packages` 抽取——非数组/非字符串元素皆显式错,**静默降级为无过滤= dump 全部包 usage,错形输入绝不可变更宽查询**;空数组是显式空过滤非 None | 5 断言钉测 parse_packages_strict_shape |
+| ④ | fixture-doctor 硬编码坐标(414,3599) 偏 ~680px | **根因重裁**:并非硬编码——doctor 本就 live 解析坐标;真根因是**动画 transient 布局被瞬时 dump 捕获**。修复=clickable 优先+连续两拍同 bounds 才点的稳定确认闸 | 端到端复跑:fixture 恢复成功含 LBE 多页 flush |
+| ⑤ | 级联事故三度重演 | 根因归纳入 PUBLISH.md pre-publish 闸首条:设备套件严格串行(pgrep 前置检查),三度事故同一根因——verify A7 stop 杀 agent 致对方 BrokenPipe 风暴+对方输入注入毁 verify fixture,且半死 roundtrip 会腐蚀 fixture 本身 | 文档闸落地,doc-drift 0 fail |
+
+### 过程事故(自报)
+- 毯子 impl 插入点夹在 `#[cfg(test)]` 与 `mod tests` 之间,**属性被偷到 impl 上**——生产路径会失去毯子 impl 且测试模块变常驻。clippy unused-import 报错表面无关实为定位器,git diff 逐行复核才看穿。教训:插入位置必须看属性归属,clippy 的"无关"报错优先怀疑结构性错位。
+- 磁盘三度打满(0 字节),`cargo clean` 释放 4.7G 后全量重建——共享 target 的 stale 产物是慢性压力源,印证 CI artifact 通道的长期价值。
+
+## 附65 t3 —— W2 spike 独立复核档(p2 对 t2,2025-11-29)
+
+### 量化数字独立复测(同机同场景,游戏前台 hwid 覆盖层态)
+
+| 项 | t2 实测 | t3 独立复测 | 判定 |
+|---|---|---|---|
+| a11y dump 节点 | 3(hwid 壳) | **0**(xml len 56 纯空根,同 focus 同 wakeful) | **方向强化**——0 比 3 更极端;差异源于覆盖层子状态,产出率≈0% 结论不动 |
+| screencap 二进制 | 976–1590ms avg1123 | 965/1156/1154ms | ✅ 一致 |
+| uia 生产帧边际成本 | ~110–200ms | shot(scale1.0 q70) RTT 109–246ms 中位 ~170 | ✅ 一致 |
+| OCR 召回 ~20% | 命中 4 项(不再展示/华为游戏中心/点击图文/欢乐谷) | **逐字复现同 4 项命中**,艺术字(维护公告/每日签到/蛋仔派对)与小字导航(玩法更新/扫码/公告)同样全灭;我屏可见文本清点 ~25 项,命中 4 ≈ **16%** | ✅ 一致(同屏内容因弹窗保留恰好高度可比) |
+| 噪声率 | 14 唯一词 9 噪声 | 50 非空行绝大多数碎片噪声(种@/Cranea7FZP/亿人…) | ✅ 一致 |
+
+**复测结论:t2 量化数据全部独立复现,无夸大;「tesseract chi_sim fast 在艺术字场景死区」判定成立。**
+
+### 断裂点清单完备性质疑——三处增补+一处精度修正
+
+**增补 1(最重要):缺失「正向清单」——闭环并非全灭**。t2 表列了死什么,没列活什么。实测存活通道:①`app_current` 正确返回 hwid 覆盖层包名+activity+pid(dumpsys window 不走 a11y)——**包级 verify_after 断言可活**;②usage_stats 通道(蛋仔条目 106 条在册);③输入注入本身与 keyevent;④screencap/stream 帧。断裂点 3「verify_after 断言全灭」** overstated **——selector 谓词死,但包级断言存活,弹窗这类「打开游戏 X」级任务闭环仍可验证。决策影响:W2b 的 verify 闭环接续设计可以包级断言为骨架、视觉谓词为增量,而非从零重建。
+
+**增补 2:召回率指标设计偏严**。t2 用全文本召回(含艺术字大标题/装饰性 logo)判 20% 不可用——但盲驾任务是 tap-on-text,**任务向指标应是「可点菜单项文本的检出率」**。装饰文本上的噪声不产生错点(它不是目标),真正的精度风险是噪声落在可点区中心。W2a 对拍应按任务向口径重测,引擎判定阈值也应先量化「多少算够」(菜单大字检出 ≥70%?无提议阈值)。
+
+**增补 3:tesseract 死刑判早了半拍**。spike 只试了 chi_sim fast+psm11 单配置——psm 6/3、best traineddata、2x 上采样预处理全未扫。引擎对拍(W2a)前应做**零成本配置扫描**作对照组,否则「换引擎」的收益里混着「调参」的收益,选型归因不洁。
+
+**质疑后排除项**:watchdog/recovery 路径无新增断裂——恢复是传输层机制,与语义盲无关;恢复+恒签名的交互已被 t2 断裂点 2 覆盖。断裂点 6 是风险放大器非机制断裂,作注解可。
+
+### GO/NO-GO 一致性核对
+
+数据→结论链一致:OCR(0.7s)确为瓶颈占比 70%+(帧 0.17s);MP defer 强化论据成立(低频回合制感知用不到 15fps);流水线化稀释论据成立。「GO 但重切」与数据自洽。**一处成本重估挑战**:W2a 候选集缺 RapidOCR(PaddleOCR 的 ONNX 轻量移植,host 侧零服务依赖,与 pilotdroid 成本护城河最同构)与云 VLM 的单次调用成本估算列——四象限表里的「成本」列目前无锚点数值,W2a 执行时应先补锚再对拍。
+
+### 复核杂项
+- **ledger 卫生**:t2 spike 与 p2 收编批同号「附64」——后续附段编号应在写入前 grep 最大号+1,此处不重排仅标注。
+
+## 附65 t4 —— t1 遗留项收编独立复核（2026-11-29，质疑性验证）
+
+**verdict: partial**——①②③⑤ pass，④ fixture-doctor 半通（标题修复实证优异，LBE flush 挖出残余竞态）
+
+### 逐项核销
+
+**① usage 窗口钉测（pass）**：空转钉已根治——`resolve_usage_window` 抽纯函数，9 断言全触真逻辑（默认 7d 精确断言语义/days 兑现/显式窗优先/31 与 0 钳制拒/单挂拒/倒置与零宽拒）。diff 逐行核对+cargo 128/0 实证。
+
+**② CLI app 系收敛零漂移（pass，活体）**：注入四变体（`x;echo INJECTED…`/`x$(reboot)`/`x\`id\``/`x y`）全 `invalid package name` 拒、**marker 文件不存在**——CLI 注入面确关；正路径行为逐字节不漂移（settings→MainSettings→stop 闭环同前）。&mut T 毯子 impl 设计合理（6 方法全转发）。
+
+**③ packages 显式类型契约（pass，serve 活体 JSON-RPC）**：错形字符串→`packages must be an array of package-name strings`；非字符串元素→`packages elements must be package-name strings`；正例数组正确过滤（entries 全 settings）；缺省无过滤 501 条。§62 nit#3 闭环——静默降级回全量 745 条的隐私放大面已消。
+
+**④ fixture-doctor（partial——复核挖出残余竞态）**：
+- **标题修复实证优异**：卸 fixture→doctor 全程——`tapping 继续安装 @(414,2920) (stable across 2 dumps)`——正确坐标+两拍稳定闸开火，install Success，恢复链前半段 end-to-end PASS；
+- **但 LBE flush 有涌现竞态**：循环首查即负即退——lbe 未在首查窗内出现（app 加载中时）→ 立即 break 打印 "done"→**LBE 数秒后才涌现，无人 flush**。复核活体实证：doctor 完成后屏幕仍停权限审查页（发送短信/定位等开关+确定按钮，`com.lbe.security.miui` 在树），fixture 已装但**不可用**（两冒烟测试连 fail）；手工一轮 确定 点穿后同两测试 **2 passed in 4.33s**。修复方向：负首查不应即退——应持续观察 N 秒静窗（lbe 涌现即点、连续 X 秒无 lbe 才退）。t1 自报"含 LBE 两页 flush"系时序运气非逻辑正确。
+- 附带发现：小米 screencap  stderr `[Warning] Multiple displays were found` 混入 stdout（Mi11U 副屏）——exec-out 直取 PNG 路径会拿到损坏数据，须走设备内落盘再 pull（排障过程记档）。
+
+**⑤ 级联建制化检查单（pass 附观察）**：pgrep 命令可直接执行、根因归纳准确（A7 stop 杀 agent+输入注入互毁双向机理）。观察一条：「both devices included」措辞略宽——t5 实证小米 benchmark+华为 u2suite **跨设备**并行双绿无碰撞，真正硬约束是**同设备**互斥；adb server 共享态碰撞之说未经实证。宽松好于漏检，非缺陷。
+
+### 闸自跑
+
+cargo **128/0**（t1 自报逐字复现）、fmt 净、clippy 0 err、doc-drift **0 fail**（含 changelog-unreleased fold 钉）。
+
+### doc 微 nit
+
+serve.rs 中 `usage_window` 的 doc comment 因 parse_packages 插入位置而脱离其函数（现附在 parse_packages 上）——编译无碍，文档归属错乱，一行移动可修。

@@ -218,6 +218,30 @@ impl AdbTransport for AdbClient {
     }
 }
 
+/// Blanket forwarding impl so a `&mut T` can be passed where an owned
+/// transport is expected — lets one-shot callers (CLI) reuse facade
+/// `Device`/`Session` logic without giving up their connection.
+impl<T: AdbTransport> AdbTransport for &mut T {
+    fn list_devices(&mut self) -> Result<Vec<DeviceInfo>> {
+        (**self).list_devices()
+    }
+    fn shell(&mut self, serial: &str, command: &str) -> Result<ShellOutput> {
+        (**self).shell(serial, command)
+    }
+    fn push(&mut self, serial: &str, local: &Path, remote: &str) -> Result<()> {
+        (**self).push(serial, local, remote)
+    }
+    fn pull(&mut self, serial: &str, remote: &str, local: &Path) -> Result<()> {
+        (**self).pull(serial, remote, local)
+    }
+    fn forward(&mut self, serial: &str, local: &str, remote: &str) -> Result<()> {
+        (**self).forward(serial, local, remote)
+    }
+    fn forward_remove(&mut self, serial: &str, local: &str) -> Result<()> {
+        (**self).forward_remove(serial, local)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

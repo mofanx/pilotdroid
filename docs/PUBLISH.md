@@ -7,6 +7,22 @@ worked examples from that cycle.
 
 ## Pre-publish checklist (verified during the v0.6.1 cycle)
 
+- [ ] **Device-touching suites run STRICTLY SERIAL, never concurrently**
+      (级联事故三度建制化 — ledger §60/§61/§63): verify-agent.sh,
+      u2suite, fixture-doctor and any real-device smoke must never run
+      against the same device at the same time. Root cause of all three
+      cascade incidents: verify-agent's A7 AGENT_STOP kills the device
+      agent mid-run of the other suite (BrokenPipe storm), while the
+      other suite's input injection destroys verify's deterministic
+      screen fixtures (mass `found:false` cascades) — failures that
+      masquerade as product defects but are purely methodological, and
+      worse, a half-dead roundtrip can leave fixtures corrupted
+      (ApiDemos uninstalled, never reinstalled). Before starting any
+      device suite: `pgrep -fa "verify-agent|u2suite|pytest"` must be
+      empty; one suite at a time, both devices included (u2suite
+      defaults to ba0d072d — a huawei verify STILL collides through
+      shared adb server state when serials overlap).
+
 - [ ] `git rev-parse v<VER>` points at the intended release commit —
       (v0.6.1's baseline was `6acb534`). This does **not** have to equal
       main HEAD: only commits touching asset content

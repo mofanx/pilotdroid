@@ -71,6 +71,11 @@ except Exception as e:
     sys.exit(0)  # install may still succeed if user taps manually
 
 deadline = time.time() + 20
+# Transient-layout guard (ledger §61): a dump captured mid-animation once
+# produced stale bounds ~680px off and the tap missed the button. Only tap
+# when the SAME bounds are seen in two consecutive dumps ~250ms apart, and
+# prefer the clickable node when several carry the text.
+stable = None
 while time.time() < deadline:
     try:
         xml = c.dump()['payload'].get('xml', '')
@@ -78,17 +83,27 @@ while time.time() < deadline:
         time.sleep(0.15); continue
     if 'securitycenter' not in xml:
         time.sleep(0.15); continue
-    hit = None
-    for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-        if m.group(1) == '继续安装':
-            hit = m; break
-    if hit:
-        x = (int(hit.group(2)) + int(hit.group(4))) // 2
-        y = (int(hit.group(3)) + int(hit.group(5))) // 2
-        print(f"tapping 继续安装 @({x},{y})", flush=True)
-        c.inject_tap(x, y, wait_finish=True)
-        break
-    time.sleep(0.15)
+    hits = []
+    for m in re.finditer(r'<node[^>]*text="继续安装"[^>]*>', xml):
+        tag = m.group(0)
+        bm = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+        if not bm:
+            continue
+        clickable = 'clickable="true"' in tag
+        hits.append((clickable, tuple(int(g) for g in bm.groups())))
+    if hits:
+        hits.sort(key=lambda h: not h[0])  # clickable first
+        bounds = hits[0][1]
+        if stable == bounds:
+            x = (bounds[0] + bounds[2]) // 2
+            y = (bounds[1] + bounds[3]) // 2
+            print(f"tapping 继续安装 @({x},{y}) (stable across 2 dumps)", flush=True)
+            c.inject_tap(x, y, wait_finish=True)
+            break
+        stable = bounds
+    else:
+        stable = None
+    time.sleep(0.25)
 PYEOF
 
 wait "$INSTALL_PID" || true

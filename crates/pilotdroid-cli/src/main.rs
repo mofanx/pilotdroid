@@ -149,6 +149,32 @@ impl SelectorOpts {
     }
 }
 
+/// CLI usage-stats window resolution — mirrors serve-side usage_window
+/// semantics: explicit begin/end wins, otherwise `days` lookback (default 7,
+/// clamped 1..=30 since wider windows outrun upstream retention).
+fn resolve_usage_window(
+    days: Option<i64>,
+    begin_ms: Option<i64>,
+    end_ms: Option<i64>,
+    now: i64,
+) -> Result<(i64, i64)> {
+    let (b, e) = match (begin_ms, end_ms) {
+        (Some(b), Some(e)) => (b, e),
+        (None, None) => {
+            let d = days.unwrap_or(7);
+            if !(1..=30).contains(&d) {
+                bail!("--days must be 1..=30, got {d} — wider windows outrun usagestats retention");
+            }
+            (now - d * 86_400_000, now)
+        }
+        _ => bail!("--begin-ms and --end-ms must be given together"),
+    };
+    if e <= b {
+        bail!("end_ms ({e}) must exceed begin_ms ({b})");
+    }
+    Ok((b, e))
+}
+
 fn keycode_for(key: &str) -> Result<u32> {
     if let Ok(n) = key.parse::<u32>() {
         return Ok(n);
@@ -603,20 +629,7 @@ fn main() -> Result<()> {
                         .duration_since(std::time::UNIX_EPOCH)
                         .map(|d| d.as_millis() as i64)
                         .unwrap_or(0);
-                    let (b, e) = match (begin_ms, end_ms) {
-                        (Some(b), Some(e)) => (*b, *e),
-                        (None, None) => {
-                            let d = days.unwrap_or(7);
-                            if !(1..=30).contains(&d) {
-                                bail!("--days must be 1..=30, got {d} — wider windows outrun usagestats retention");
-                            }
-                            (now - d * 86_400_000, now)
-                        }
-                        _ => bail!("--begin-ms and --end-ms must be given together"),
-                    };
-                    if e <= b {
-                        bail!("end_ms ({e}) must exceed begin_ms ({b})");
-                    }
+                    let (b, e) = resolve_usage_window(*days, *begin_ms, *end_ms, now)?;
                     let pkgs = packages.as_ref().map(|cs| {
                         cs.split(',')
                             .map(|x| x.trim().to_string())
@@ -631,36 +644,17 @@ fn main() -> Result<()> {
                     println!("{}", serde_json::to_string(&ack)?);
                 }
                 AgentCmd::AppStart { pkg, activity } => {
-                    let cmdline = match activity {
-                        Some(act) => format!("am start -n {pkg}/{act}"),
-                        None => format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"),
-                    };
-                    let out = adb.shell(&serial, &cmdline)?;
-                    if out.exit_code != Some(0) {
-                        bail!(
-                            "app_start {pkg} failed (exit {:?}): {}",
-                            out.exit_code,
-                            String::from_utf8_lossy(&out.stderr)
-                        );
-                    }
+                    pilotdroid_agent::Device::with_transport(&mut adb, &serial)
+                        .app_start(pkg, activity.as_deref())?;
                     println!("{{\"op\":\"app_start\",\"pkg\":\"{}\",\"ok\":true}}", pkg);
                 }
                 AgentCmd::AppStop { pkg } => {
-                    let out = adb.shell(&serial, &format!("am force-stop {pkg}"))?;
-                    if out.exit_code != Some(0) {
-                        bail!(
-                            "app_stop {pkg} failed (exit {:?}): {}",
-                            out.exit_code,
-                            String::from_utf8_lossy(&out.stderr)
-                        );
-                    }
+                    pilotdroid_agent::Device::with_transport(&mut adb, &serial).app_stop(pkg)?;
                     println!("{{\"op\":\"app_stop\",\"pkg\":\"{}\",\"ok\":true}}", pkg);
                 }
                 AgentCmd::AppCurrent => {
-                    let out = adb.shell(&serial, "dumpsys window")?;
-                    let cur = pilotdroid_agent::parse_current_focus(&String::from_utf8_lossy(
-                        &out.stdout,
-                    ));
+                    let cur = pilotdroid_agent::Device::with_transport(&mut adb, &serial)
+                        .app_current()?;
                     match cur {
                         Some((pkg, act)) => {
                             println!("{{\"package\":\"{}\",\"activity\":\"{}\"}}", pkg, act)
@@ -832,9 +826,24 @@ mod cli_align_tests {
 
     #[test]
     fn usage_window_cli_validation() {
-        // pinned parity with serve-side semantics: inverted/odd ranges refused
-        // (days clamp is enforced at parse time in the dispatch arm)
-        let (b, e) = (1000i64, 2000i64);
-        assert!(e > b);
+        let now = 1_000_000_000_000i64;
+        // default: exactly 7d lookback ending now
+        let (b, e) = resolve_usage_window(None, None, None, now).unwrap();
+        assert_eq!((e - b, e), (7 * 86_400_000, now));
+        // days honored
+        let (b, e) = resolve_usage_window(Some(3), None, None, now).unwrap();
+        assert_eq!(e - b, 3 * 86_400_000);
+        // explicit window wins over days
+        let (b, e) = resolve_usage_window(Some(5), Some(1000), Some(2000), now).unwrap();
+        assert_eq!((b, e), (1000, 2000));
+        // out-of-clamp days refused
+        assert!(resolve_usage_window(Some(31), None, None, now).is_err());
+        assert!(resolve_usage_window(Some(0), None, None, now).is_err());
+        // single-sided begin/end refused
+        assert!(resolve_usage_window(None, Some(1), None, now).is_err());
+        assert!(resolve_usage_window(None, None, Some(2), now).is_err());
+        // inverted/zero windows refused
+        assert!(resolve_usage_window(None, Some(2000), Some(1000), now).is_err());
+        assert!(resolve_usage_window(None, Some(1000), Some(1000), now).is_err());
     }
 }
