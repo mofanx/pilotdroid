@@ -42,6 +42,7 @@ const VERIFY_OPS: &[&str] = &[
     "tap",
     "long_click",
     "swipe",
+    "swipe_points",
     "press",
     "set_text",
     "scroll",
@@ -49,6 +50,9 @@ const VERIFY_OPS: &[&str] = &[
     "pinch_out",
     "app_start",
     "app_stop",
+    "app_install",
+    "app_uninstall",
+    "app_clear",
     "exists",
     "query",
     "wait_for",
@@ -897,6 +901,41 @@ fn call_tool<T: AdbTransport>(
                     )?;
                     Ok(json!(a))
                 }
+                "swipe_points" => {
+                    // points: [[x,y],...] or [{x,y},...] — both shapes
+                    // accepted since JSON authors differ; >= 2 required.
+                    let raw = args
+                        .get("points")
+                        .and_then(Value::as_array)
+                        .context("swipe_points needs points array")?;
+                    let mut pts = Vec::with_capacity(raw.len());
+                    for (i, p) in raw.iter().enumerate() {
+                        let (x, y) = if let Some(pair) = p.as_array() {
+                            (
+                                pair.first().and_then(Value::as_f64).unwrap_or(0.0),
+                                pair.get(1).and_then(Value::as_f64).unwrap_or(0.0),
+                            )
+                        } else {
+                            (
+                                p.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+                                p.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+                            )
+                        };
+                        if x == 0.0 && y == 0.0 && i > 0 {
+                            // (0,0) mid-path is almost certainly a malformed
+                            // point — the screen origin is never a gesture
+                            // waypoint. Reject loudly rather than inject a
+                            // wild gesture to the corner.
+                            anyhow::bail!("swipe_points point {i} looks malformed (0,0)");
+                        }
+                        pts.push((x as f32, y as f32));
+                    }
+                    let a = s.swipe_points(
+                        &pts,
+                        num_arg(&args, "duration_ms").unwrap_or(300.0) as u64,
+                    )?;
+                    Ok(json!(a))
+                }
                 "press" => {
                     let a = s.press(
                         num_arg(&args, "keycode").unwrap_or(0.0) as u32,
@@ -1027,6 +1066,23 @@ fn call_tool<T: AdbTransport>(
                         }
                         None => json!({}),
                     })
+                }
+                "app_install" => {
+                    let path = str_arg(&args, "path").context("app_install needs path")?;
+                    let bypass = args
+                        .get("bypass_low_target_sdk")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    s.app_install(std::path::Path::new(&path), bypass)?;
+                    Ok(json!({"ok": true}))
+                }
+                "app_uninstall" => {
+                    s.app_uninstall(&str_arg(&args, "pkg").context("app_uninstall needs pkg")?)?;
+                    Ok(json!({"ok": true}))
+                }
+                "app_clear" => {
+                    s.app_clear(&str_arg(&args, "pkg").context("app_clear needs pkg")?)?;
+                    Ok(json!({"ok": true}))
                 }
                 "usage_access_status" => {
                     let ack = s.usage_access()?;
@@ -1488,6 +1544,9 @@ fn tools() -> Value {
         {"name":"swipe","description":"swipe (x1,y1)→(x2,y2) over duration_ms","inputSchema":schema(
             &[("x1",prop("number","")),("y1",prop("number","")),("x2",prop("number","")),("y2",prop("number","")),("duration_ms",prop("integer","default 300"))],
             &["x1","y1","x2","y2"])},
+        {"name":"swipe_points","description":"polyline swipe through waypoints (u2 swipe_points parity) — points as [[x,y],...] or [{x,y},...], constant-velocity along the path over duration_ms. Host-side interpolation, same wire as swipe","inputSchema":schema(
+            &[("points",prop("array","[[x,y],...] >= 2 waypoints")),("duration_ms",prop("integer","default 300"))],
+            &["points"])},
         {"name":"press","description":"inject KeyEvent by android keycode (back=4, home=3, recent=187)","inputSchema":schema(
             &[("keycode",prop("integer","KEYCODE_*")),("meta",prop("integer","metaState"))],&["keycode"])},
         {"name":"set_text","description":"ACTION_SET_TEXT on focused node","inputSchema":schema(
@@ -1518,6 +1577,10 @@ fn tools() -> Value {
         {"name":"app_start","description":"launch app: monkey -p pkg or am start -n pkg/activity","inputSchema":schema(
             &[("pkg",prop("string","")),("activity",prop("string","optional activity"))],&["pkg"])},
         {"name":"app_stop","description":"am force-stop pkg","inputSchema":schema(&[("pkg",prop("string",""))],&["pkg"])},
+        {"name":"app_install","description":"install a HOST-side apk file onto the device (push + pm install; DEVICE-MUTATING: adds a package). Large apks block for the push duration. MIUI-family ROMs gate shell installs behind a 10s interactive confirm dialog — the install BLOCKS until the dialog resolves (confirm it via a separate channel: dump+tap 「继续安装」); pm failure text surfaces verbatim. bypass_low_target_sdk=true adds -r -t --bypass-low-target-sdk-block for pre-23-targetSdk test fixtures (opt-in, off by default)","inputSchema":schema(
+            &[("path",prop("string","host-local apk path")),("bypass_low_target_sdk",prop("boolean","default false — opt-in low-targetSdk bypass for test fixtures"))],&["path"])},
+        {"name":"app_uninstall","description":"pm uninstall pkg (DEVICE-MUTATING: removes the package and its data)","inputSchema":schema(&[("pkg",prop("string",""))],&["pkg"])},
+        {"name":"app_clear","description":"pm clear pkg (DEVICE-MUTATING: wipes the app's data, keeps the package) — test-fixture reset","inputSchema":schema(&[("pkg",prop("string",""))],&["pkg"])},
         {"name":"app_current","description":"{package,activity} of the focused window","inputSchema":schema(&[],&[])},
         {"name":"usage_access_status","description":"probe whether app-usage statistics (UsageStatsManager) are reachable on this device — diagnostics surface, NOT automation. Returns {available,source,detail}. Visibility is per-user (user 0): work profiles / MIUI Second Space are invisible","inputSchema":schema(&[],&[])},
         {"name":"usage_stats","description":"read per-app usage statistics (PRIVACY-SENSITIVE: foreground/visible time, launch counts, last-used timestamps) aggregated per day over a time window — diagnostics surface, NOT automation. Source is the device UsageStatsManager (shell identity); buckets align to the device lazy-rollover clock, not midnight. `partial:true` means upstream retention truncated the window — absence of a day must NOT be read as non-use. Per-user (user 0) visibility only. visible_ms/launch_count are -1 when unreadable on this API level","inputSchema":schema(
@@ -3508,5 +3571,118 @@ mod tests {
             thread::sleep(Duration::from_millis(25));
         }
         assert_eq!(disarms.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn swipe_points_both_shapes_and_validation() {
+        // array-of-pairs shape
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"swipe_points","arguments":{"points":[[100,1000],[100,500],[100,1000]],"duration_ms":600}}})
+                .to_string(),
+        );
+        let ok = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(ok.contains("\"ok\":true"), "pair shape must inject: {ok}");
+
+        // object shape
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"swipe_points","arguments":{"points":[{"x":100,"y":1000},{"x":100,"y":500}]}}})
+                .to_string(),
+        );
+        let ok = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(ok.contains("\"ok\":true"), "object shape must inject: {ok}");
+
+        // single point — client-side degenerate rejection must surface
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"swipe_points","arguments":{"points":[[100,100]]}}})
+            .to_string(),
+        );
+        let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(
+            err.contains(">= 2 waypoints"),
+            "single point must error: {err}"
+        );
+
+        // missing points arg entirely
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"swipe_points","arguments":{}}})
+            .to_string(),
+        );
+        let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(
+            err.contains("needs points array"),
+            "missing points must error: {err}"
+        );
+
+        // zero-length path (same point twice)
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"swipe_points","arguments":{"points":[[100,100],[100,100]]}}})
+            .to_string(),
+        );
+        let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(err.contains("zero length"), "zero-length must error: {err}");
+    }
+
+    #[test]
+    fn app_mgmt_validation_and_injection_rejection() {
+        // missing pkg
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"app_uninstall","arguments":{}}})
+            .to_string(),
+        );
+        let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(err.contains("needs pkg"), "missing pkg must error: {err}");
+
+        // shell-injection-shaped pkg must be rejected BEFORE reaching pm —
+        // the error must be the package-validation one, never a pm result
+        for tool in ["app_uninstall", "app_clear"] {
+            let resps = serve_once(
+                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                        "params":{"name":tool,"arguments":{"pkg":"x;rm -rf /sdcard"}}})
+                .to_string(),
+            );
+            let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+            assert!(
+                err.contains("invalid package name"),
+                "{tool} must reject injection-shaped pkg: {err}"
+            );
+        }
+
+        // missing path for install
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"app_install","arguments":{}}})
+            .to_string(),
+        );
+        let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(err.contains("needs path"), "missing path must error: {err}");
+
+        // nonexistent apk path → the host-side not-found error
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"app_install","arguments":{"path":"/nonexistent/x.apk"}}})
+            .to_string(),
+        );
+        let err = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(
+            err.contains("apk not found"),
+            "missing apk must error: {err}"
+        );
+    }
+
+    #[test]
+    fn tools_list_carries_u2_p1_additions() {
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}).to_string(),
+        );
+        let text = serde_json::to_string(&resps[0]).unwrap();
+        for name in ["swipe_points", "app_install", "app_uninstall", "app_clear"] {
+            assert!(text.contains(name), "tools/list missing {name}");
+        }
     }
 }

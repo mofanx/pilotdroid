@@ -202,6 +202,12 @@ impl<T: AdbTransport> Session<T> {
         self.with_client(|c| c.swipe(x1, y1, x2, y2, ms))
     }
 
+    /// u2 `swipe_points` parity — polyline swipe through waypoints
+    /// (host-side arc-length interpolation, wire carries the points).
+    pub fn swipe_points(&mut self, pts: &[(f32, f32)], ms: u64) -> Result<InjectAck> {
+        self.with_client(|c| c.swipe_points(pts, ms))
+    }
+
     /// u2-parity long_click: DOWN at t=0, UP at `ms` — same Tap kind,
     /// wait_finish=false (compat/u2shim.py long_click semantics).
     pub fn long_click(&mut self, x: f32, y: f32, ms: u64) -> Result<InjectAck> {
@@ -537,8 +543,65 @@ impl<T: AdbTransport> Session<T> {
         Ok(self.adb.shell(&self.serial, command)?)
     }
 
+    /// u2 app_uninstall parity — `pm uninstall pkg`. Returns the pm
+    /// output verbatim ("Success"/"Failure [REASON]"); failure is an
+    /// Err so AI callers can't mistake it for success.
+    pub fn app_uninstall(&mut self, pkg: &str) -> Result<()> {
+        pm_op(self.shell(&format!("pm uninstall {}", valid_pkg(pkg)?))?)
+    }
+
+    /// u2 app_clear parity — `pm clear pkg` (reset app data). Same
+    /// Success/Failure contract as uninstall.
+    pub fn app_clear(&mut self, pkg: &str) -> Result<()> {
+        pm_op(self.shell(&format!("pm clear {}", valid_pkg(pkg)?))?)
+    }
+
+    /// u2 app_install parity — push a host apk to the device scratch
+    /// dir, `pm install` it, always clean up the pushed copy. Plain
+    /// install: re-installing an already-present same-signature apk
+    /// performs an update install (pm semantics), so no -r flag.
+    /// Large apks block for the push+install duration. MIUI-family
+    /// ROMs may gate shell installs behind an "install via USB"
+    /// prompt — the pm failure text is surfaced verbatim in that case.
+    pub fn app_install(&mut self, local: &std::path::Path, bypass_low_sdk: bool) -> Result<()> {
+        if !local.is_file() {
+            return Err(AgentError::Args(format!(
+                "apk not found: {}",
+                local.display()
+            )));
+        }
+        let remote = format!(
+            "/data/local/tmp/pilotdroid-install-{}.apk",
+            std::process::id()
+        );
+        self.adb.push(&self.serial, local, &remote)?;
+        // --bypass-low-target-sdk-block is OPT-IN: Android 14+ refuses
+        // targetSdk<23 apks, and test fixtures (ApiDemos!) are exactly
+        // that — but silently bypassing a platform security check is
+        // not this tool's call to make.
+        // -r -t are harmless everywhere; --bypass-low-target-sdk-block
+        // only exists on API34+ — passing it to older pm (HarmonyOS
+        // API31 empirically) CRASHES the install with a binder
+        // exception, so it's gated on the agent-reported sdk level.
+        let flags = if bypass_low_sdk {
+            if self.hello.sdk.unwrap_or(0) >= 34 {
+                " -r -t --bypass-low-target-sdk-block"
+            } else {
+                " -r -t"
+            }
+        } else {
+            ""
+        };
+        let out = self.shell(&format!("pm install{flags} {remote}"));
+        // Best-effort cleanup regardless of install outcome — the
+        // scratch copy must not accumulate on the device.
+        let _ = self.shell(&format!("rm -f {remote}"));
+        pm_op(out?)
+    }
+
     /// `am force-stop` (u2 app_stop parity).
     pub fn app_stop(&mut self, pkg: &str) -> Result<()> {
+        let pkg = valid_pkg(pkg)?;
         let out = self.shell(&format!("am force-stop {pkg}"))?;
         if out.exit_code == Some(0) {
             Ok(())
@@ -553,6 +616,7 @@ impl<T: AdbTransport> Session<T> {
     /// `monkey -p pkg -c LAUNCHER 1` (u2 app_start parity; `activity`
     /// switches to `am start -n pkg/activity`).
     pub fn app_start(&mut self, pkg: &str, activity: Option<&str>) -> Result<()> {
+        let pkg = valid_pkg(pkg)?;
         let cmd = match activity {
             Some(act) => format!("am start -n {pkg}/{act}"),
             None => format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"),
@@ -812,9 +876,49 @@ fn is_dead_transport(e: &AgentError) -> bool {
     )
 }
 
+/// Package names feed device shell commands — anything outside the
+/// android package charset is a shell-injection vector through MCP
+/// args. Validates to `[a-zA-Z0-9_.]` (plus the occasional `$` for
+/// inner-class activity suffixes is NOT needed at package level).
+fn valid_pkg(pkg: &str) -> Result<&str> {
+    if !pkg.is_empty()
+        && pkg.len() <= 256
+        && pkg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
+    {
+        Ok(pkg)
+    } else {
+        Err(AgentError::Args(format!("invalid package name: {pkg:?}")))
+    }
+}
+
+/// `pm install/uninstall/clear` print `Success` or `Failure [REASON]`
+/// on stdout with a zero exit code either way — the exit code is
+/// useless, the text is the contract.
+fn pm_op(out: ShellOutput) -> Result<()> {
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    if stdout.trim_start().starts_with("Success") {
+        Ok(())
+    } else {
+        Err(AgentError::Shell {
+            code: out.exit_code,
+            stderr: format!(
+                "pm: {}{}",
+                stdout.trim(),
+                if out.stderr.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | {}", String::from_utf8_lossy(&out.stderr).trim())
+                }
+            ),
+        })
+    }
+}
+
 /// `mCurrentFocus=Window{...} pkg/activity}` — string-parse without a
 /// regex dep; fallback: first bare `pkg/activity` token.
-fn parse_current_focus(dumpsys: &str) -> Option<(String, String)> {
+pub fn parse_current_focus(dumpsys: &str) -> Option<(String, String)> {
     fn split_pair(tok: &str) -> Option<(String, String)> {
         let tok = tok.trim_matches(|c: char| {
             !c.is_alphanumeric() && c != '.' && c != '/' && c != '$' && c != '_'
@@ -1476,5 +1580,38 @@ mod tests {
             MediaEvent::Toast(_)
         ));
         assert!(!s.streaming);
+    }
+}
+
+#[cfg(test)]
+mod pm_tests {
+    use super::*;
+
+    fn out(stdout: &str, code: Option<i32>) -> ShellOutput {
+        ShellOutput {
+            stdout: stdout.as_bytes().to_vec(),
+            stderr: vec![],
+            exit_code: code,
+        }
+    }
+
+    #[test]
+    fn pm_op_text_is_the_contract_not_exit_code() {
+        // pm prints Success/Failure with a zero exit either way
+        assert!(pm_op(out("Success\n", Some(0))).is_ok());
+        assert!(pm_op(out("Failure [DELETE_FAILED_INTERNAL_ERROR]\n", Some(0))).is_err());
+        // even a nonzero exit with Success text is a pass — text rules
+        assert!(pm_op(out("Success", None)).is_ok());
+    }
+
+    #[test]
+    fn valid_pkg_charset() {
+        assert!(valid_pkg("com.netease.party.huawei").is_ok());
+        assert!(valid_pkg("a").is_ok());
+        assert!(valid_pkg("").is_err(), "empty");
+        assert!(valid_pkg("x;rm -rf /").is_err(), "semicolon injection");
+        assert!(valid_pkg("x$(reboot)").is_err(), "dollar-paren");
+        assert!(valid_pkg("x y").is_err(), "space");
+        assert!(valid_pkg("x`id`").is_err(), "backtick");
     }
 }

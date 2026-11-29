@@ -6,7 +6,7 @@
 > **English**: a device-side Android automation stack — persistent binary
 > protocol + on-device batch execution, built to break uiautomator2's
 > per-call HTTP/JSON-RPC round-trip ceiling. Three surfaces over one device
-> backend: `pilotdroid-cli` (one-shot ops + stdio MCP server, 34 tools),
+> backend: `pilotdroid-cli` (one-shot ops + stdio MCP server, 38 tools),
 > a Rust facade (`pilotdroid-agent`), and a uiautomator2 drop-in Python shim
 > (`from pilotdroid import u2shim`; xpath = host-side approximation
 > subset, not the u2 plugin pipeline).
@@ -77,7 +77,7 @@ exposed to MCP clients via `stream_read`.
 | 形态 | 适合 | 开销 | 入口 |
 |---|---|---|---|
 | `pilotdroid-cli agent <op>` | 人工/脚本单发 | ~85ms/call（含 fwd+connect+HELLO） | 子进程每次拉起 |
-| `pilotdroid-cli serve`（stdio MCP） | **AI agent 一行接入** | 持久会话摊销 ~0 | `pilotdroid-cli serve` + JSON-RPC 34 工具 |
+| `pilotdroid-cli serve`（stdio MCP） | **AI agent 一行接入** | 持久会话摊销 ~0 | `pilotdroid-cli serve` + JSON-RPC 38 工具 |
 | Rust `pilotdroid-agent` facade | Rust 库内嵌 | 持久 Session | `Device::with_transport(..).session()` |
 
 另有 **u2 兼容 shim**（`compat/u2shim.py`，host 侧翻译层，`pip install ./python`
@@ -171,6 +171,11 @@ SoM 契约（som_shape/settings_random_pick/verify_exists_pred）。
 非 automation）——shell 身份直读 UsageStatsManager 的按天应用使用
 统计（前台时长/启动次数/last-used），per-user 可见性与 retention
 诚实边界见 `compat/SUPPORTED.md`。
+
+CLI 一次性子命令（脚本/CI 友好）：`devices/setup/shell/push/pull` +
+`agent install/start/stop/tap/dump/shot/press/set-text/exists/query/
+app-start/app-stop/app-current/usage-access/usage-stats/bench/stream`——
+有状态能力（watcher/快照索引/stream 会话）在架构上只属于 `serve` MCP 面。
 
 ## 实测数据（真机，同口径）
 

@@ -192,6 +192,25 @@ impl AgentClient {
         })
     }
 
+    /// Convenience: u2 `swipe_points` parity — polyline swipe through
+    /// waypoints. MOVE events are arc-length parameterized (constant
+    /// velocity along the path) ~10ms apart, same spacing heuristic as
+    /// `swipe`. Errors instead of sending a degenerate gesture: fewer
+    /// than 2 waypoints, or a zero-length path. The wire already
+    /// carries arbitrary point sequences — this is pure host-side
+    /// interpolation, no agent change.
+    pub fn swipe_points(&mut self, pts: &[(f32, f32)], duration_ms: u64) -> Result<InjectAck> {
+        let points = polyline_motion(pts, duration_ms)?;
+        self.inject(InjectReq {
+            kind: InjectKind::Swipe,
+            points,
+            wait_finish: true,
+            keycode: None,
+            meta: None,
+            backend: None,
+        })
+    }
+
     /// DUMP — returns the UI hierarchy XML.
     pub fn dump(&mut self) -> Result<String> {
         let f = self.request(
@@ -456,5 +475,139 @@ fn map_read_error(e: std::io::Error) -> AgentError {
     match e.kind() {
         ErrorKind::TimedOut | ErrorKind::WouldBlock => AgentError::Timeout,
         _ => AgentError::Io(e),
+    }
+}
+
+/// Arc-length-parameterized polyline interpolation — the pure heart of
+/// `swipe_points`, extracted for unit tests. Constant velocity along
+/// the path: MOVE events ~10ms apart land at arc-length-proportional
+/// positions, so long segments don't starve short ones. Errors on
+/// fewer than 2 waypoints or a zero-length path (degenerate gestures
+/// rejected host-side, never injected).
+fn polyline_motion(pts: &[(f32, f32)], duration_ms: u64) -> Result<Vec<MotionPoint>> {
+    if pts.len() < 2 {
+        return Err(crate::AgentError::Args(
+            "swipe_points needs >= 2 waypoints".into(),
+        ));
+    }
+    // Cumulative arc length at each waypoint.
+    let mut cum = Vec::with_capacity(pts.len());
+    cum.push(0.0f32);
+    for w in pts.windows(2) {
+        let dx = w[1].0 - w[0].0;
+        let dy = w[1].1 - w[0].1;
+        cum.push(cum.last().unwrap() + (dx * dx + dy * dy).sqrt());
+    }
+    let total = *cum.last().unwrap();
+    if total <= 0.0 {
+        return Err(crate::AgentError::Args(
+            "swipe_points path has zero length".into(),
+        ));
+    }
+    // Position at arc length `s` — piecewise-linear along the polyline.
+    let at = |s: f32| -> (f32, f32) {
+        let i = match cum.iter().position(|&c| c >= s) {
+            Some(0) | None => return *pts.last().unwrap(),
+            Some(i) => i,
+        };
+        let (s0, s1) = (cum[i - 1], cum[i]);
+        let f = if s1 > s0 { (s - s0) / (s1 - s0) } else { 0.0 };
+        (
+            pts[i - 1].0 + (pts[i].0 - pts[i - 1].0) * f,
+            pts[i - 1].1 + (pts[i].1 - pts[i - 1].1) * f,
+        )
+    };
+    let steps = ((duration_ms / 10) as usize).clamp(1, 60);
+    let mut points = Vec::with_capacity(steps + 2);
+    points.push(MotionPoint {
+        action: ACTION_DOWN,
+        x: pts[0].0,
+        y: pts[0].1,
+        t_ms: 0,
+        pid: None,
+    });
+    for i in 1..=steps {
+        let t = i as f32 / (steps + 1) as f32;
+        let (x, y) = at(total * t);
+        points.push(MotionPoint {
+            action: ACTION_MOVE,
+            x,
+            y,
+            t_ms: (duration_ms as f32 * t) as u64,
+            pid: None,
+        });
+    }
+    let last = *pts.last().unwrap();
+    points.push(MotionPoint {
+        action: ACTION_UP,
+        x: last.0,
+        y: last.1,
+        t_ms: duration_ms,
+        pid: None,
+    });
+    Ok(points)
+}
+
+#[cfg(test)]
+mod polyline_tests {
+    use super::*;
+
+    #[test]
+    fn v_shape_passes_through_middle_waypoint() {
+        // V-shape (100,1000)→(100,500)→(100,1000): the midpoint in TIME
+        // must sit near the apex (100,500) — endpoint-only interpolation
+        // would collapse this to a zero-net line and never visit y≈500.
+        let pts =
+            polyline_motion(&[(100.0, 1000.0), (100.0, 500.0), (100.0, 1000.0)], 600).unwrap();
+        assert_eq!(pts.first().unwrap().action, ACTION_DOWN);
+        assert_eq!(pts.last().unwrap().action, ACTION_UP);
+        let mid_t = 300u64;
+        let mid = pts.iter().min_by_key(|p| p.t_ms.abs_diff(mid_t)).unwrap();
+        assert!(
+            (mid.y - 500.0).abs() < 60.0,
+            "time-midpoint must pass through the V apex, got y={}",
+            mid.y
+        );
+    }
+
+    #[test]
+    fn constant_velocity_proportional_segments() {
+        // L-shape with a long leg (900px) and a short leg (100px):
+        // constant velocity means the corner (arc fraction 0.9) is
+        // crossed at ~90% of the duration, not at the waypoint-count
+        // fraction (0.5).
+        let pts = polyline_motion(&[(0.0, 0.0), (900.0, 0.0), (900.0, 100.0)], 1000).unwrap();
+        let corner_cross = pts
+            .iter()
+            .filter(|p| p.action == ACTION_MOVE)
+            .find(|p| p.y > 0.0)
+            .expect("some MOVE must enter the vertical leg");
+        assert!(
+            corner_cross.t_ms > 800,
+            "vertical leg must start after ~90% of duration, got t={}",
+            corner_cross.t_ms
+        );
+    }
+
+    #[test]
+    fn rejects_degenerate_input() {
+        assert!(polyline_motion(&[(1.0, 1.0)], 300).is_err(), "single point");
+        assert!(polyline_motion(&[], 300).is_err(), "empty");
+        assert!(
+            polyline_motion(&[(5.0, 5.0), (5.0, 5.0)], 300).is_err(),
+            "zero-length path"
+        );
+    }
+
+    #[test]
+    fn endpoints_exact_and_timing_monotonic() {
+        let pts = polyline_motion(&[(10.0, 20.0), (30.0, 40.0), (50.0, 20.0)], 300).unwrap();
+        assert_eq!((pts[0].x, pts[0].y, pts[0].t_ms), (10.0, 20.0, 0));
+        let up = pts.last().unwrap();
+        assert_eq!((up.x, up.y, up.t_ms), (50.0, 20.0, 300));
+        assert!(
+            pts.windows(2).all(|w| w[0].t_ms < w[1].t_ms),
+            "monotonic t_ms"
+        );
     }
 }

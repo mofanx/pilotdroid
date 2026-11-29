@@ -1056,3 +1056,27 @@ class TestFourFace(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPkgValidation(unittest.TestCase):
+    """t3-review M-defect pin: pkg args flow into `adb shell` command
+    lines (argv is concatenated remote-side) — unvalidated input is a
+    confused-deputy injection. u2shim must mirror facade.rs valid_pkg."""
+
+    def setUp(self):
+        self.d = _bare_device(serial="FAKE")
+
+    def test_charset_mirror_rust(self):
+        self.assertEqual(u2shim.Device._check_pkg("com.netease.party.huawei"),
+                         "com.netease.party.huawei")
+        self.assertEqual(u2shim.Device._check_pkg("a"), "a")
+        for bad in ("", "x;rm -rf /", "x$(reboot)", "x y", "x`id`",
+                    "x" * 257, "x|sh", "x>out", "x&reboot"):
+            with self.assertRaises(ValueError, msg=bad):
+                u2shim.Device._check_pkg(bad)
+
+    def test_all_pkg_entries_reject_injection(self):
+        for meth in ("app_start", "app_stop", "app_uninstall",
+                     "app_clear", "app_wait"):
+            with self.assertRaises(ValueError, msg=meth):
+                getattr(self.d, meth)("x;echo INJECTED>/data/local/tmp/inj")

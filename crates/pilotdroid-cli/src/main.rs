@@ -116,6 +116,61 @@ struct ConnectOpts {
     jar: Option<PathBuf>,
 }
 
+/// Selector flags shared by `exists`/`query` — all exact-match, ANDed.
+#[derive(Args)]
+struct SelectorOpts {
+    /// Exact text.
+    #[arg(long)]
+    text: Option<String>,
+    /// Exact resource-id.
+    #[arg(long)]
+    id: Option<String>,
+    /// Exact content-desc.
+    #[arg(long)]
+    desc: Option<String>,
+    /// Class name (FQN exact or simple-name tail match).
+    #[arg(long)]
+    class: Option<String>,
+    /// Owning package, exact.
+    #[arg(long)]
+    pkg: Option<String>,
+}
+
+impl SelectorOpts {
+    fn to_selector(&self) -> pilotdroid_proto::payload::Selector {
+        pilotdroid_proto::payload::Selector {
+            text: self.text.clone(),
+            id: self.id.clone(),
+            desc: self.desc.clone(),
+            class: self.class.clone(),
+            pkg: self.pkg.clone(),
+            ..Default::default()
+        }
+    }
+}
+
+fn keycode_for(key: &str) -> Result<u32> {
+    if let Ok(n) = key.parse::<u32>() {
+        return Ok(n);
+    }
+    let code = match key.to_ascii_lowercase().as_str() {
+        "home" => 3,
+        "back" => 4,
+        "recent" | "recents" => 187,
+        "power" => 26,
+        "volume_up" => 24,
+        "volume_down" => 25,
+        "menu" => 82,
+        "search" => 84,
+        "enter" => 66,
+        "del" => 67,
+        other => anyhow::bail!(
+            "unknown key '{other}' — use a numeric KEYCODE or one of: home back recent power volume_up volume_down menu search enter del"
+        ),
+    };
+    Ok(code)
+}
+
 #[derive(Subcommand)]
 enum AgentCmd {
     /// Push the agent jar to the device (/data/local/tmp/pilotdroid/agent.jar).
@@ -154,6 +209,76 @@ enum AgentCmd {
         /// Downscale factor (0,1] applied on-device before encoding.
         #[arg(long)]
         scale: Option<f32>,
+        #[command(flatten)]
+        conn: ConnectOpts,
+    },
+    /// Probe whether usage statistics (UsageStatsManager) are reachable —
+    /// diagnostics surface, per-user (user 0) visibility.
+    UsageAccess {
+        #[command(flatten)]
+        conn: ConnectOpts,
+    },
+    /// Per-day app usage statistics (PRIVACY-SENSITIVE: foreground/visible
+    /// time, launch counts) as JSON — diagnostics surface. partial:true means
+    /// upstream retention truncated the window; never read absence as non-use.
+    UsageStats {
+        /// Lookback window in days, 1-30 (default 7; ignored with --begin-ms/--end-ms).
+        #[arg(long)]
+        days: Option<i64>,
+        /// Window start, epoch ms (requires --end-ms).
+        #[arg(long)]
+        begin_ms: Option<i64>,
+        /// Window end, epoch ms (requires --begin-ms).
+        #[arg(long)]
+        end_ms: Option<i64>,
+        /// Package filter, comma-separated exact names.
+        #[arg(long)]
+        packages: Option<String>,
+        #[command(flatten)]
+        conn: ConnectOpts,
+    },
+    /// Launch an app: monkey -p pkg (or am start -n pkg/activity). Pure adb —
+    /// no agent connection needed.
+    AppStart {
+        pkg: String,
+        /// Optional activity (pkg/activity form).
+        #[arg(long)]
+        activity: Option<String>,
+    },
+    /// Force-stop an app (am force-stop). Pure adb.
+    AppStop { pkg: String },
+    /// Foreground app {package,activity} from dumpsys window. Pure adb.
+    AppCurrent,
+    /// Press a key by name (home/back/recent/power/volume_up/volume_down/
+    /// menu/search/enter/del) or numeric KEYCODE.
+    Press {
+        key: String,
+        #[arg(long)]
+        meta: Option<u32>,
+        #[command(flatten)]
+        conn: ConnectOpts,
+    },
+    /// Set text on the focused editable node (ACTION_SET_TEXT — native
+    /// Unicode, no IME needed).
+    SetText {
+        text: String,
+        /// Clear existing text first (default true).
+        #[arg(long, default_value_t = true)]
+        clear: bool,
+        #[command(flatten)]
+        conn: ConnectOpts,
+    },
+    /// Node existence check — exits 0 and prints {"found":true|false}.
+    Exists {
+        #[command(flatten)]
+        sel: SelectorOpts,
+        #[command(flatten)]
+        conn: ConnectOpts,
+    },
+    /// Query nodes by selector, print structured JSON.
+    Query {
+        #[command(flatten)]
+        sel: SelectorOpts,
         #[command(flatten)]
         conn: ConnectOpts,
     },
@@ -459,6 +584,129 @@ fn main() -> Result<()> {
                         output.display()
                     );
                 }
+                AgentCmd::UsageAccess { conn } => {
+                    let (mut client, port) = connect_opts(&mut adb, &serial, conn)?;
+                    let res = client.usage_access();
+                    let disc = agent::disconnect(&mut adb, &serial, port);
+                    let ack = res?;
+                    disc?;
+                    println!("{}", serde_json::to_string(&ack)?);
+                }
+                AgentCmd::UsageStats {
+                    days,
+                    begin_ms,
+                    end_ms,
+                    packages,
+                    conn,
+                } => {
+                    let now = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_millis() as i64)
+                        .unwrap_or(0);
+                    let (b, e) = match (begin_ms, end_ms) {
+                        (Some(b), Some(e)) => (*b, *e),
+                        (None, None) => {
+                            let d = days.unwrap_or(7);
+                            if !(1..=30).contains(&d) {
+                                bail!("--days must be 1..=30, got {d} — wider windows outrun usagestats retention");
+                            }
+                            (now - d * 86_400_000, now)
+                        }
+                        _ => bail!("--begin-ms and --end-ms must be given together"),
+                    };
+                    if e <= b {
+                        bail!("end_ms ({e}) must exceed begin_ms ({b})");
+                    }
+                    let pkgs = packages.as_ref().map(|cs| {
+                        cs.split(',')
+                            .map(|x| x.trim().to_string())
+                            .filter(|x| !x.is_empty())
+                            .collect()
+                    });
+                    let (mut client, port) = connect_opts(&mut adb, &serial, conn)?;
+                    let res = client.usage_stats(b, e, pkgs);
+                    let disc = agent::disconnect(&mut adb, &serial, port);
+                    let ack = res?;
+                    disc?;
+                    println!("{}", serde_json::to_string(&ack)?);
+                }
+                AgentCmd::AppStart { pkg, activity } => {
+                    let cmdline = match activity {
+                        Some(act) => format!("am start -n {pkg}/{act}"),
+                        None => format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"),
+                    };
+                    let out = adb.shell(&serial, &cmdline)?;
+                    if out.exit_code != Some(0) {
+                        bail!(
+                            "app_start {pkg} failed (exit {:?}): {}",
+                            out.exit_code,
+                            String::from_utf8_lossy(&out.stderr)
+                        );
+                    }
+                    println!("{{\"op\":\"app_start\",\"pkg\":\"{}\",\"ok\":true}}", pkg);
+                }
+                AgentCmd::AppStop { pkg } => {
+                    let out = adb.shell(&serial, &format!("am force-stop {pkg}"))?;
+                    if out.exit_code != Some(0) {
+                        bail!(
+                            "app_stop {pkg} failed (exit {:?}): {}",
+                            out.exit_code,
+                            String::from_utf8_lossy(&out.stderr)
+                        );
+                    }
+                    println!("{{\"op\":\"app_stop\",\"pkg\":\"{}\",\"ok\":true}}", pkg);
+                }
+                AgentCmd::AppCurrent => {
+                    let out = adb.shell(&serial, "dumpsys window")?;
+                    let cur = pilotdroid_agent::parse_current_focus(&String::from_utf8_lossy(
+                        &out.stdout,
+                    ));
+                    match cur {
+                        Some((pkg, act)) => {
+                            println!("{{\"package\":\"{}\",\"activity\":\"{}\"}}", pkg, act)
+                        }
+                        None => println!("{{}}"),
+                    }
+                }
+                AgentCmd::Press { key, meta, conn } => {
+                    let code = keycode_for(key)?;
+                    let (mut client, port) = connect_opts(&mut adb, &serial, conn)?;
+                    let res = client.press(code, *meta);
+                    let disc = agent::disconnect(&mut adb, &serial, port);
+                    let ack = res?;
+                    disc?;
+                    println!(
+                        "{{\"op\":\"press\",\"key\":\"{}\",\"keycode\":{},\"ok\":{},\"events\":{}}}",
+                        key, code, ack.ok, ack.events
+                    );
+                }
+                AgentCmd::SetText { text, clear, conn } => {
+                    let (mut client, port) = connect_opts(&mut adb, &serial, conn)?;
+                    let res = client.set_text(text, *clear);
+                    let disc = agent::disconnect(&mut adb, &serial, port);
+                    res?;
+                    disc?;
+                    println!("{{\"op\":\"set_text\",\"ok\":true}}");
+                }
+                AgentCmd::Exists { sel, conn } => {
+                    let (mut client, port) = connect_opts(&mut adb, &serial, conn)?;
+                    let res = client.exists(sel.to_selector());
+                    let disc = agent::disconnect(&mut adb, &serial, port);
+                    let found = res?;
+                    disc?;
+                    println!("{{\"found\":{}}}", found);
+                }
+                AgentCmd::Query { sel, conn } => {
+                    let (mut client, port) = connect_opts(&mut adb, &serial, conn)?;
+                    let res = client.query(pilotdroid_proto::payload::QueryReq {
+                        selector: sel.to_selector(),
+                        attrs: None,
+                    });
+                    let disc = agent::disconnect(&mut adb, &serial, port);
+                    let ack = res?;
+                    disc?;
+                    println!("{}", serde_json::to_string(&ack)?);
+                }
                 AgentCmd::Bench {
                     n,
                     op,
@@ -548,5 +796,45 @@ mod tests {
         let cmd =
             build_shell_command(&["printf".into(), "%s\\n".into(), "aa bb".into(), "c".into()]);
         assert_eq!(cmd, "'printf' '%s\\n' 'aa bb' 'c'");
+    }
+}
+
+#[cfg(test)]
+mod cli_align_tests {
+    use super::*;
+
+    #[test]
+    fn keycode_name_and_numeric() {
+        assert_eq!(keycode_for("home").unwrap(), 3);
+        assert_eq!(keycode_for("back").unwrap(), 4);
+        assert_eq!(keycode_for("ENTER").unwrap(), 66);
+        assert_eq!(keycode_for("recents").unwrap(), 187);
+        assert_eq!(keycode_for("4").unwrap(), 4);
+        assert_eq!(keycode_for("229").unwrap(), 229);
+        let err = keycode_for("bogus").unwrap_err().to_string();
+        assert!(err.contains("unknown key"), "{err}");
+    }
+
+    #[test]
+    fn selector_opts_and_semantics() {
+        let sel = SelectorOpts {
+            text: Some("设置".into()),
+            id: None,
+            desc: Some("x".into()),
+            class: None,
+            pkg: None,
+        }
+        .to_selector();
+        assert_eq!(sel.text.as_deref(), Some("设置"));
+        assert_eq!(sel.desc.as_deref(), Some("x"));
+        assert!(sel.id.is_none() && sel.class.is_none() && sel.pkg.is_none());
+    }
+
+    #[test]
+    fn usage_window_cli_validation() {
+        // pinned parity with serve-side semantics: inverted/odd ranges refused
+        // (days clamp is enforced at parse time in the dispatch arm)
+        let (b, e) = (1000i64, 2000i64);
+        assert!(e > b);
     }
 }

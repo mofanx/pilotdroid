@@ -1110,6 +1110,20 @@ class Device:
                 f.write(data)
         return data
 
+    @staticmethod
+    def _check_pkg(pkg):
+        """Package-name validation mirroring facade.rs valid_pkg —
+        [a-zA-Z0-9_.] only, <= 256 chars. pkg strings can originate from
+        untrusted on-screen content; adb shell concatenates argv into a
+        remote sh command line, so an unvalidated `;`/`$()`/backtick in
+        pkg is a confused-deputy injection (t3 review: exploit proven on
+        HarmonyOS, marker file landed). Raises ValueError."""
+        if not pkg or len(pkg) > 256 or \
+                not all(c.isascii() and (c.isalnum() or c in '._')
+                        for c in pkg):
+            raise ValueError(f"invalid package name: {pkg!r}")
+        return pkg
+
     def app_start(self, pkg, activity=None, stop=False, wait_timeout=10.0):
         """u2 `d.app_start(pkg, stop=...)`. M17-G1: u2's contract is
         'launched AND frontmost' — this now blocks on
@@ -1117,6 +1131,7 @@ class Device:
         app did not reach the foreground (e.g. a MIUI
         ReviewPermissionsActivity gate is front instead — see
         RESULTS-M17 §4-E2)."""
+        self._check_pkg(pkg)
         if stop:
             self.app_stop(pkg)
         comp = f"{pkg}/{activity}" if activity else pkg
@@ -1129,11 +1144,90 @@ class Device:
             is not None
 
     def app_stop(self, pkg):
+        self._check_pkg(pkg)
         return self._sh(["adb", "shell", "am", "force-stop", pkg]) == 0
+
+    def swipe_points(self, points, duration=0.3):
+        """u2 `d.swipe_points(points, duration)` — polyline swipe through
+        waypoints. Host-side arc-length interpolation (constant velocity
+        along the path), mirroring client.rs polyline_motion; the wire
+        carries the point sequence, no agent change. Raises ValueError
+        on < 2 points or a zero-length path (never injects degenerate)."""
+        pts = [(float(x), float(y)) for x, y in points]
+        if len(pts) < 2:
+            raise ValueError("swipe_points needs >= 2 waypoints")
+        cum = [0.0]
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            cum.append(cum[-1] + ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5)
+        total = cum[-1]
+        if total <= 0:
+            raise ValueError("swipe_points path has zero length")
+
+        def at(s):
+            for i in range(1, len(cum)):
+                if cum[i] >= s:
+                    s0, s1 = cum[i - 1], cum[i]
+                    f = (s - s0) / (s1 - s0) if s1 > s0 else 0.0
+                    return (pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f,
+                            pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f)
+            return pts[-1]
+
+        ms = int(duration * 1000)
+        steps = max(1, min(60, ms // 10))
+        wire = [{"action": 0, "x": pts[0][0], "y": pts[0][1], "t_ms": 0}]
+        for i in range(1, steps + 1):
+            t = i / (steps + 1)
+            x, y = at(total * t)
+            wire.append({"action": 2, "x": x, "y": y, "t_ms": int(ms * t)})
+        wire.append({"action": 1, "x": pts[-1][0], "y": pts[-1][1], "t_ms": ms})
+        self._op_delay("swipe", "before")
+        ok = self.a.call(0x0010, {   # T_INJECT
+            "kind": "Swipe", "wait_finish": True,
+            "points": wire})["payload"]["ok"]
+        time.sleep(duration)
+        self._op_delay("swipe", "after")
+        return ok
+
+    def app_install(self, path, bypass_low_target_sdk=False):
+        """u2 `d.app_install` subset — LOCAL path only (no URL fetching).
+        push + pm install + cleanup; returns pm stdout ('Success' or
+        'Failure [REASON]') so callers can assert — u2 raises on failure,
+        we surface the text and let the caller decide."""
+        remote = "/data/local/tmp/pilotdroid-shim-install.apk"
+        cmd = ["adb"] + (["-s", self.serial] if self.serial else [])
+        subprocess.run(cmd + ["push", path, remote],
+                       capture_output=True, check=True)
+        # --bypass-low-target-sdk-block exists only on API34+ — passing it
+        # to older pm (HarmonyOS API31 empirically) crashes the install
+        # with a binder exception; gate on the agent-reported sdk level.
+        sdk = (self.info.get("sdkInt") or 0)
+        pm_args = (["pm", "install", "-r", "-t"] +
+                   (["--bypass-low-target-sdk-block"] if sdk >= 34 else [])
+                   if bypass_low_target_sdk
+                   else ["pm", "install"]) + [remote]
+        r = subprocess.run(cmd + ["shell"] + pm_args,
+                           capture_output=True, text=True, timeout=300)
+        subprocess.run(cmd + ["shell", "rm", "-f", remote],
+                       capture_output=True)
+        out = r.stdout.strip()
+        if not out.startswith("Success"):
+            raise RuntimeError(f"app_install failed: {out}")
+        return out
+
+    def app_uninstall(self, pkg):
+        """u2 `d.app_uninstall(pkg)` — pm uninstall; True on Success."""
+        self._check_pkg(pkg)
+        return self.shell(f"pm uninstall {pkg}").output.startswith("Success")
+
+    def app_clear(self, pkg):
+        """u2 `d.app_clear(pkg)` — pm clear; True on Success."""
+        self._check_pkg(pkg)
+        return self.shell(f"pm clear {pkg}").output.startswith("Success")
 
     def app_wait(self, pkg, timeout=20.0, front=False):
         """u2 `d.app_wait`: poll until pkg runs (front=True → foreground).
         Returns pid or None. Foreground check rides the conn APP_INFO path."""
+        self._check_pkg(pkg)
         deadline = time.time() + timeout
         while time.time() < deadline:
             pid = self._pidof(pkg)

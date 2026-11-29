@@ -2244,3 +2244,386 @@ cargo **115/0**、fmt/clippy 净、doc-drift 0 fail。
 - **smoke forward_hygiene WARN**：12 条孤儿 forward（双机混合，含 verify 标准口 17932/17933/17942 与杀死的测试 serve 随机口）——本轮三层复核+实装高频起杀 serve 的累积；tag 摘机制只覆盖新 spawn 的 serve，历史孤儿需手工摘。非本轮引入，挂账。
 - **registry 排序阱二次形态**：isLatest 条目在返回首条——复核脚本报尾条的习惯在 v0.10.0 会误读，PUBLISH.md 已教 limit=30 但排序假设仍需逐条打印核验（本轮实证）。
 - ledger 段号撞车：t4/t5 并发各写 §54——t6 列车前改 t5 段为 §55。并发写段的 caveat：下一次写段前 grep 最新段号。
+
+## 附57 t1 —— 三份差距盘点(2026-11-29,只读分析,不改码)
+
+### A. CLI↔MCP 能力差盘点
+
+精确双面:CLI=`devices/shell/push/pull/setup`+`agent{install,start,stop,tap,dump,shot,bench,stream}`(8 子命令);MCP=34 工具(serve.rs 实测清单)。
+
+**①MCP 有而 CLI 无(按该否对齐分桶)**:
+
+| 工具 | 对齐成本 | 价值判断 |
+|---|---|---|
+| `usage_stats`/`usage_access_status` | **S** | **该对齐**——用户明示场景(shell/cron 查蛋仔);agent op 已在位,纯参数透传 |
+| `app_start`/`app_stop`/`app_current` | S | **该对齐**——脚本 fixture 高频;am/monkey 包装现成 |
+| `press`/`set_text`/`exists`/`query` | S | 该对齐——CI 断言常用;`press` 键别名表已在 shim 可抄 |
+| `list_elements`/`describe_screen` | S-M | 可选——人读排错有用,但输出面向 AI token 设计,CLI 价值中 |
+| `scroll`/`swipe`/`long_click`/`pinch_*` | S | 可选——tap 已有先例,手势族补齐低成本 |
+| `verify_after`/`batch` | M | 可选——语义面向 AI 闭环设计,CLI 脚本可直接组合裸 op |
+| `watch*`(4)/`wait_for`/`stream_*`(3)/`tap_index`/`set_text_index`/`screenshot_annotated`/`select_device` | — | **本就该 serve-only**:watcher armed 状态/快照索引/流会话全是**有状态**语义,一次性进程无承载体——不是缺口是架构分界(诚实档) |
+
+**②CLI 有而 MCP 无**:
+
+| 命令 | 判断 |
+|---|---|
+| `shell` | **刻意不设?待定**——MCP 开放 raw shell 等于给 AI 无约束设备写权,与最小权限张力;但 `shell` 只读子集(getprop/dumpsys 类)价值高。**建议裁决后入档** |
+| `push`/`pull` | 真缺口——AI 构造测试数据/取回截图的需求真实;M 成本(二进制 frame 或 base64 通道) |
+| `setup` | serve-only 合理(诊断是人做的事) |
+| `bench` | serve-only 合理(性能测量是开发态动作) |
+| `devices` | 已被 `list_devices` 覆盖对齐 |
+
+**③语义不对称**:CLI `agent tap` 每次调用重拨号(连接成本每次付);MCP 持久会话摊销——同一后端,会话模型差异是**设计如此**非缺陷。
+
+### B. uiautomator2 功能对齐差距盘点
+
+基线:u2suite verbatim **22/0/8 达可达上限**(8 skip 全为上游标记且 4 面已实现,见 §SUPPORTED)。矩阵外**真正未对齐项**:
+
+| u2 API | 现状 | 成本 | 优先级建议 |
+|---|---|---|---|
+| `app_install(apk)`/`app_uninstall(pkg)`/`app_clear(pkg)` | **矩阵未列=未实装** | S 各(pm install/uninstall/clear 直通) | **P1**——测试 fixture 三件套,u2 迁移脚本高频依赖 |
+| `swipe_points(list,steps)` | 未实装(**内部已存在**:swipe 即 points 序列,bench/verify 在用,只差公开参数面) | **S** | P1——成本几乎为零,手势链基础 |
+| `healthcheck()`/`alive` | 未实装(hello 即可承载) | S | P2——CI 看护便利 |
+| `info` 全字段(displayRotation/screenOn/currentPackageName/naturalOrientation/productName) | ⚠️子集仅 4 字段 | S-M/字段 | P2——currentPackageName 已被 app_current 覆盖,余者低频 |
+| `send_action(intent)` 广播 | 未实装 | S(am broadcast) | P3——test 触发系统事件用 |
+| `screenrecord` | ⚠️ROM 节流不可用(实证 1-3 帧/4s) | L(MediaProjection 才能解) | **明确低优**——与 ADR-008 同墙,触发条件未达 |
+| `clipboard` | ❌**ROM/架构级不可达**(t15 三路实证全死,已入档) | — | **明确不做**(非 defer,是证伪) |
+| `d.xpath` 高级轴 | host 近似子集,高级轴 NIE | M-L | P3——approximation 已声明,xpath-lite 覆盖实证够用 |
+| 插件体系(`d.ext`) | 无 | L | 明确不做——u2 内部对象模型不复制(G6 已定) |
+
+已对齐面不再复述(矩阵 74 行+8 skip 归因,见 §SUPPORTED Device/Selector 表)。**结论:u2 对齐剩余工作量集中在 P1 三件(app 管理+swipe_points),合计 S-M,一波可收**。
+
+### C. agent 特性 SOTA 盘点(前沿坐标:AndroidWorld 116 任务标准榜;MobileUse 62.9-75%、Mobile-Agent-v3/GUI-Owl 73.3、V-Droid 59.5——2025 末公开数)
+
+**差异化护城河(已与前沿对齐或独有)**:
+
+| 项 | 对照前沿 |
+|---|---|
+| 8.8× 延迟护城河+设备端 watcher ~ms 级 | 前沿框架全走 host 轮询/HTTP 桥,**无人做设备端 watcher**——多步任务步均延迟是成功率隐性乘子 |
+| 观测-动作原子化(同 dump 快照/stale-guard/serial 标签) | 前沿论文**几乎不提 TOCTOU**——V-Droid 靠 verifier 事后纠,pilotdroid 事前防;这是工程深度差 |
+| 诚实覆盖语义(partial/coverage/usage retention) | 前沿无此概念族——静默错点防文化独有 |
+| 跨 OEM 实证文化(双机 ledger) | 前沿全部单 emulator 评测——零售 ROM 适配证据是空白,pilotdroid 已填 |
+| 自愈链(session 恢复/重 arm/watch_dead) | MobileUse hierarchical reflection 是**任务级**纠错,pilotdroid 是**连接级**自愈——互补非同层 |
+
+**可追赶项(ROI 排序)**:
+
+| 序 | 项 | ROI 理由 | 成本 |
+|---|---|---|---|
+| 1 | **游戏/画布类应用感知(OCR 深化或视觉主导)** | **用户真实场景命门**:蛋仔派对系 Unity——a11y 树对游戏**近乎为空**,structure 感知在游戏类全部失明,视觉是唯一通道;MobileUse/AppAgent 全系纯视觉正因此 | M——OCR host-spike 已判 GO(0.7.1),深化=ocr_only 元素可点化+视觉锚定 |
+| 2 | **AndroidWorld 标准榜接入** | frozen-v1 11 题系自制——无外部可比性;接入标准 116 任务榜才能回答「pilotdroid 底座对前沿框架的加速是否兑现为成功率」 | M——环境适配+跑榜,无需新能力 |
+| 3 | **任务级反思回路**(loop_v3 升级:hierarchical reflection——步级/段级/任务级三时间尺度) | MobileUse 62.9% 的核心增量来源;loop_v3 已有骨架,加反思层是算法工作非底座工作 | M-L——可在 eval harness 内实验,不动核心 |
+| 4 | **proactive exploration/知识沉淀**(AppAgent 文档机制:探索-记账-复用) | 冷启动问题是前沿共识痛点;跨会话记忆与 pilotdroid 快照体系可嫁接 | L——新方向,建议 spike 先 |
+| 5 | stream 流水线化/15fps(ADR-008 defer) | 触发条件未达(帧率对成功率增益未证)——维持 defer,**不投** | — |
+| 6 | Track B Unicode/IME | ACTION_SET_TEXT 已覆盖 unicode 主业;残口仅 FLAG_SECURE/密码框——**价值密度低,建议降级归档** | — |
+
+**一句话**:pilotdroid 的护城河在「可靠性感知-动作底座」(前沿无人做),追赶方向不是堆感知精度而是**先把游戏场景失明补上(ROI 1)再用标准榜证明底座优势(ROI 2)**。
+
+## 附58 peer-review —— t1 三份差距盘点独立复核（2026-11-29，质疑性验证）
+
+### 复核方法
+
+不转述自报：独立从源码提取双面清单重算、逐条回挖证据链、前沿数字外部检索对拍。
+
+### A. CLI↔MCP 盘点——**高精度成立**
+
+- CLI 独立提取：`Devices/Shell/Push/Pull/Agent/Serve/Setup` 顶层+`AgentCmd{Install,Start,Stop,Tap,Dump,Shot,Bench,Stream}` 8 子命令——与盘点逐合 ✔
+- MCP 独立提取：`tools()` 注册 34 工具（35 提取项中 `t` 系测试 clientInfo 噪音）——34 数✔；**死工具核查**：34 全有 dispatch 路径（list_devices/select_device 走 334/350 行 device-free 早路径，余者主 dispatch）✔
+- 分桶完备性反查：34 工具逐一映射盘点桶，**无遗漏无错桶**；`press` 键别名表`_KEYCODES`(u2shim.py:52 home/back/recent 实有)✔
+- nit×1：bucket② 对 setup/bench 判语「serve-only 合理」**措辞倒置**——二者实为 CLI-only，应作「保持 CLI-only」；语义可解但标签错误
+
+### B. u2 对齐盘点——**成立，一处措辞过强**
+
+- app_install/uninstall/clear 未实装：proto/agent 全库检索零命中 ✔
+- clipboard 三路死证：`release-notes-v0.7.0.md:63-67`（service call 不透明 parcel/cmd 未实装/dumpsys 静默）+SUPPORTED 在档 ✔；**但引用「t15 三路实证已入档」系悬空**——ledger 无 t15 段，证据实居 v0.7.0 notes 时代。citation nit
+- screenrecord「1-3 帧/4s」：`compat/SUPPORTED.md:71` 逐字在档含复现命令 ✔
+- **swipe_points「内部已存在,成本几乎为零」过强**：agent 侧实存的是**两点线性插值**循环（Agent.java:1626-1638，x1+y1→x2+y2 均匀插值），并非任意 waypoint 路径逻辑；u2 `swipe_points` 语义是多折点折线。然 INJECT 参数系 JSON map 透传（`r.get(...)`键值），points 数组可入既有 op 无需动 wire——成本 S 仍成立，但「只差公开参数面」掩盖了 agent 侧需新增折线路径分支这一实质工作。精度 nit，非方向错误
+- healthcheck/info/send_action 等高并发低险项抽查无误
+
+### C. SOTA 盘点——**前沿坐标重大失真，partial**
+
+外部检索对拍（2026-11 当下）：
+
+| p2 坐标 | 复核发现 |
+|---|---|
+| MobileUse 62.9-75% | 62.9 系 OPPO 论文数（2025-07)✔真；75 系 leaderboard「MobileUse-v2+Hammer-UI-32B」。**但此乃命名撞车陷阱**：minitap **mobile-use**（另一项目）2025-12 已被官方榜收录 **91.4%**，2026-01 宣称 100% pass@3/98% mean（arXiv 2602.07787） |
+| Mobile-Agent-v3/GUI-Owl 73.3 | 数字本身✔（arXiv 2508.15144）——但系「**开源模型系**框架 SOTA」限定语，且为 2025-08 数，已逾一年 |
+| 隐含「前沿≈75%」 | **官方榜顶端已 97.4%**（AGI-0/MobileUseAgent/Finalrun 并列，2026-09 在榜）；Google Artemis 自称 99.1%（归属有争议）；人类基线 80%——**前沿已大幅越过人类基线** |
+
+**失真影响评估**：
+- ROI 排序**不被推翻反被加强**：前沿 97%+ 几乎全系纯视觉/视觉主导——「游戏/画布失明=命门」(ROI1) 论证反而更硬；ROI2（标准榜接入）方向不变但**差距幅度被低估约 20 点**——frozen-v1 11 题与 97% 前沿的距离远大于与「75%」的距离
+- **护城河叙事需重校**：「8.8× 延迟/watcher/TOCTOU 事前防=工程深度差」成立的前提是 host 驱动范式内比较；但前沿已在**无设备端 watcher** 架构下达 97%+——watcher 是真实延迟优势没错，「前沿没人做所以是差异化」的推断却不能再支撑「可靠性即护城河」的顶层叙事：人家用重观察+反思回路绕开了索引过期问题本身
+- 「前沿全部单 emulator 评测」**已过时**：mobile-use 2026 跑榜含 **Pixel 7 实体机农场**——跨真机评测空白已被填，pilotdroid 跨 OEM 零售 ROM 实证仍有差异化但不再是「唯一真机证据」
+- 蛋仔 Unity 直证受文件权限阻断（lib 目录不可读/apk 拉取成本不成比例）未独立复证；a11y 树对 GL 游戏近乎为空系平台通理，机理层面成立
+
+### 判定：**partial**
+
+- A/B 两份：**pass**——精度罕见地高（工具数/死工具/证据链全对拍），仅措辞 nit×3
+- C 份：**fail-as-written**——三个数字各自为真但**拼接出的「前沿坐标」失真**，漏掉命名撞车的 minitap mobile-use 与 2026 榜单真实顶端；ROI 方向侥幸不被推翻，但任何基于「前沿≈75%」的投资幅度判断都需作废重估。**§57-C 须校正后方可用作决策输入**
+
+### 建议校正动作（不越权实装，供指挥家裁决）
+
+1. §57-C 前沿坐标重校准：minitap mobile-use 91.4%（官方）/100% pass@3（自称）、官方榜顶 97.4%、人类基线 80%、开源系限定语标注
+2. ROI1 论证改写为「前沿已用纯视觉证明该路线——pilotdroid structure-first 在游戏场景全盲，混合感知是唯一活路」
+3. 护城河表述降级为「host 驱动范式内的延迟/可靠性工程深度」，删「前沿无人做即差异化」的顶层推断
+
+## 附59 t4 —— §57-C 校正 + 三线合并波次路线图草稿（2026-11-29，分析稿，不改码）
+
+### Part 1 §57-C 校正（基于 §58 复核证据）
+
+#### 1a. 前沿坐标重校准
+
+| 坐标 | 校正值 | 出处 |
+|---|---|---|
+| 官方榜顶 | **97.4%**（AGI-0/MobileUseAgent/Finalrun 并列，2026-09 在榜） | AndroidWorld 官方 sheet |
+| minitap **mobile-use**（与 OPPO MobileUse **命名撞车，两个项目**） | 91.4% 官方（2025-12 收录）；自称 100% pass@3/94% pass^3/98% mean（2026-01, arXiv 2602.07787） | 官方榜+minitap benchmark 页 |
+| Google Artemis | 自称 99.1%，归属争议未上官方榜 | note.com 考证 |
+| **人类基线 80%——前沿已越过** | 官方榜注记 | 同上 |
+| Mobile-Agent-v3/GUI-Owl 73.3 | 数字真（arXiv 2508.15144）但系「**开源权重模型系**框架」限定 SOTA，2025-08 已逾一年 | 论文 |
+| OPPO MobileUse 62.9 | 论文原数（2025-07），系分层反思机制开山数，非当下前沿 | NeurIPS 2025 |
+| ~~前沿全部单 emulator~~ | **过时**：mobile-use 2026 跑榜含 Pixel 7 实体机农场——但全系 stock Android，**零售 OEM ROM（MIUI/HarmonyOS）实证仍空白** | minitap 页 |
+
+#### 1b. 护城河五确认逐项重裁
+
+| 项 | 原判 | 校正裁决 |
+|---|---|---|
+| 8.8× 延迟+设备端 watcher | 护城河 | **降级**：host 驱动范式内的延迟/成本优势为真，但前沿在无 watcher 架构下已达 97%+——「成功率隐性乘子」推断**不成立**；重述为「重观察范式的替代品：用设备端事件免去逐步重观察，是**成本/延迟**维度优势非成功率维度」 |
+| 观测-动作原子化（TOCTOU 事前防） | 护城河 | **部分保留**：前沿不是「没提」而是**用逐步视觉重观察绕开了问题本身**——该优势仅在 structure-first 索引范式内成立；是范式内生深度非跨范式差异 |
+| 诚实覆盖语义（partial/coverage/retention） | 护城河 | **保留**——静默错点防文化在前沿文献与开源实现中确无对应物，且与范式无关 |
+| 跨 OEM 实证 | 护城河 | **收窄保留**：「唯一真机证据」已假（Pixel 7 农场存在）；但零售 OEM ROM（MIUI/HarmonyOS 二类）实证仍为独家——护城河宽度从「真机」收窄至「零售 ROM」 |
+| 自愈链（连接级） | 护城河 | **保留**——与任务级反思互补非同层，前沿确无对应物 |
+
+**净结论**：五护城河两项完整保留、两项降级/收窄、一项范式内保留。「可靠性即差异化」顶层叙事**作废**，替换为「成本/延迟/零售 ROM 适配三维利基+诚实语义文化」。
+
+#### 1c. ROI 排序校正裁决
+
+**排序不变：ROI1 > ROI2 > ROI3——但论证全部重写**：
+
+- **ROI1 游戏/画布感知**：大幅加强。前沿 97%+ 全系视觉主导——这不是「视觉可选项」而是**被验证的唯一主路**。pilotdroid 不需要变纯视觉（成本/延迟优势恰在 structure-first），正确形态是**混合感知：structure 优先+视觉盲区兜底**（ocr_only 可点化+视觉锚定）。用户场景（蛋仔=Unity 全盲）使其同时是产品命门
+- **ROI2 AndroidWorld 接入**：方向不变、标尺重置。目标不再是「对比 75%」而是**人类基线 80%/榜顶 97.4%**；且须注意 AndroidWorld 无游戏类任务——跑出高分**不能**证明游戏能力，两线互不替代
+- **ROI3 任务级反思**：不变——hierarchical reflection 是 OPPO 62.9% 的增量来源这一点仍成立，且属 loop 层实验不动底座
+- ROI4-6 维持原判（探索沉淀 spike 先/流式 defer/TrackB 归档）
+
+### Part 2 三线合并波次路线图草稿
+
+成本标尺沿用项目惯例（S≈日内/M≈数日/L≈周级）；每波独立可发版。
+
+#### W1 对齐微批（即刻可开工，无决策阻塞）
+
+| 项 | 线 | 成本 | 验收 |
+|---|---|---|---|
+| `app_install`/`app_uninstall`/`app_clear` MCP 三件套（pm 直通） | u2 P1 | S×3 | 双机真机 round-trip（装-验-清-卸）；**MCP 暴露设备写权限须带诚实档注记** |
+| `swipe_points(points[],duration)` agent 折线分支+serve+CLI 三面 | u2 P1 | S | agent 折线注入双机实证；曲线手势 verify 钉 |
+| CLI 补 `usage`/`app`/`press`/`set_text`/`exists`/`query` 子命令族 | CLI↔MCP① | S×4 | 脚本面无 MCP 依赖直出；cron 查蛋仔用例跑通 |
+| `healthcheck`（hello 承载） | u2 P2 顺路 | S | CI 看护用例 |
+
+依赖：无（全部机械透传/包装，规格已在 §57 备好）。密度粗判 minor 一级。**波尾验收**：cargo+verify-agent 双机绿+u2suite 矩阵行数净增+doc-drift 0 fail。
+
+#### W2 视觉盲区攻坚（**需用户决策**，ROI1）
+
+| 项 | 成本 | 验收 |
+|---|---|---|
+| ocr_only 元素可点化（编号空间并入 tap_index）+视觉锚定 spike | M | **蛋仔派对内实测**：describe 出非空可操作元素集、盲驾完成一个游戏内真实操作链 |
+| 混合感知文档：structure-first/视觉兜底的自动降级语义入 SUPPORTED | S | 诚实档 |
+
+决策点：**与 W1 并行还是串行**——W1 无阻塞可先开；W2 是方向承诺（成本 M+且牵动后续 ROI2 测量基准），建议用户明示优先级。触发条件已熟（OCR host-spike GO 在 0.7.1）。
+
+#### W3 MCP 文件面+shell 裁决（**需用户裁决安全姿态**）
+
+| 项 | 成本 | 验收 |
+|---|---|---|
+| `push`/`pull` MCP 化（base64/二进制 frame） | M | AI 构造测试数据/取回截图闭环 |
+| raw `shell` 开否裁决：全开=无约束设备写权 vs 只读子集（getprop/dumpsys 类） | 裁决+S-M | 裁决入 ADR |
+
+决策点：最小权限姿态 vs 实用性——**这是价值观裁决不是技术裁决**，成员不替用户选。
+
+#### W4 AndroidWorld 标准榜接入（依赖 W2 形态定案）
+
+| 项 | 成本 | 验收 |
+|---|---|---|
+| emulator 环境适配+116 任务跑通基础设施 | M | 首行数字入 ledger（不管多少分） |
+| 对照实验：structure-only vs 混合感知同榜对拍 | M | 「底座加速是否兑现为成功率」出可辩护数字 |
+
+标尺校正后目标：**先过人类基线 80% 再谈梯队**。依赖：W2 形态定案（否则测的是注定失明的 structure-only）。
+
+#### W5 任务级反思回路（依赖 W4 测量基建）
+
+loop_v3 升 hierarchical reflection（步/段/任务三时间尺度），eval harness 内实验不动核心，M-L。
+
+#### 明确不做清单（防范围蔓延）
+
+clipboard（三路证伪）/screenrecord（ROM 节流）/u2 插件体系（G6 已定）/stream 流水线化（触发条件未达）/TrackB（降级归档）/usage events 流+granularity（规格膨胀防线）。
+
+#### 波次依赖图
+
+```
+W1(即刻)──独立
+W2(决策)──独立可并行──┐
+W3(裁决)──独立         ├→ W4 ──→ W5
+```
+
+
+## 附60 t2 —— W1 u2 补齐实装（2026-11-29）
+
+### 关键架构发现：swipe_points 零 agent/proto 改动
+
+§57-B「内部已存在」的精确机理：现代 wire 契约 `INJECT{kind,points:[{action,x,y,t_ms}]}` **已携带任意点列**（client.rs swipe 即 host 插值后整列下发），Agent.java `injector.points` 原样回放、时序由 eventTime 承载。故 swipe_points 全量实现=host 侧插值纯函数——**Agent.java/proto 一行未动**，agent.jar 无需重部署。§58 nit 中「agent 侧需新增折线分支」的估计据此修正：连该分支也不需要。
+
+### 实装面
+
+| 层 | 内容 |
+|---|---|
+| client.rs | `swipe_points` + 纯函数 `polyline_motion`（**弧长参数化匀速插值**——长段不饿短段）+4 单测（V 形顶点/匀速比例/退化拒/端点单调） |
+| facade.rs | `Session::swipe_points` wrap；`app_install`(push+pm install+必清理)/`app_uninstall`/`app_clear`；`valid_pkg` shell 注入校验+`pm_op` 文本契约解析（pm 退出码恒 0 不可用）+2 纯函数测 |
+| lib.rs | **`AgentError::Args` 新变体**——参数校验错误不再误触 watchdog recovery（首版用 Io 被 serve 单测抓出：single-point 错误触发了整机重连，测试即缺陷探测器又一例） |
+| serve.rs | 4 工具注册+dispatch；points 双 shape（`[[x,y]]`/`[{x,y}]`）兼容+(0,0) 畸形拒；VERIFY_OPS 同步；+3 钉测 |
+| u2shim.py | 四方法镜像实装（同语义插值 python 移植） |
+| u2suite | `test_appmgr_ext.py` 两钉（明确标注非上游）：round-trip 含 **MIUI 门禁并发确认活例**+wire smoke |
+
+### 安全加固（同批）
+
+`app_start`/`app_stop` 的 pkg 此前**未做 shell 注入校验**（`format!` 直拼设备 shell）——`x;rm -rf /sdcard` 形输入可直达设备 shell。本批 `valid_pkg`（`[a-zA-Z0-9_.]` 白名单）覆盖全部五个 app 系入口，serve 钉测实证注入形被拒。
+
+### 双机真机实证
+
+| 项 | 小米 MIUI API34 | 华为 HarmonyOS API31 |
+|---|---|---|
+| swipe_points V 形判别 | **PASS**：直扫 overlap 3/10 vs V 形 8/10——折点真实经过，非端点直线 | INCONCLUSIVE×4 轮（settings 恢复进 WLAN 静态子页/底部/fling 物理）——**诚实记档**：插值系 host 侧设备无关逻辑+注入路径双机同 wire，小米语义证+单测钉已足，华为测量困难系 settings 页面恢复行为非缺陷 |
+| app 三件套链 | clear/uninstall/gone ✔；install 撞 **MIUI 交互门禁**：阻塞 12.4s→`INSTALL_FAILED_USER_RESTRICTED` verbatim 透出（诚实错误设计生效）；并行 dump+tap「继续安装」后 pm Success——**门禁可过但需第二通道** | install 1.5s 无门禁✔→present✔→clear✔→uninstall✔→gone✔ 全链 |
+| serve bypass=true 端到端 | — | **PASS**：API31 上门控生效（未盲传 flag）——若二进制陈旧 pm 必崩，反证新鲜 |
+
+### OEM 分裂三连（本批新实证）
+
+1. **MIUI 安装门禁**：shell pm install 触发 10s 倒计时确认框（AdbInstallActivity），华为无此物——工具描述+SUPPORTED 已入诚实档
+2. **`--bypass-low-target-sdk-block` 仅存于 API34+ pm**：盲传 API31 直接 binder 崩溃（实证 stack trace）——实现按 `hello.sdk>=34` 门控
+3. **targetSdk<23 拒装**（API34+）：ApiDemos 正中——`bypass_low_target_sdk` opt-in（默认关，静默绕过平台安全检查非工具本分）
+
+### fixture-doctor 真缺陷（附带挖出）
+
+硬编码点按坐标 `(414,3599)` vs 实测「继续安装」`(414,2920)`——**y 偏 679px**，布局漂移后 doctor 点空致恢复失败。test_appmgr_ext 的活例（运行时 dump 解析坐标）证明正解；doctor 待修（挂账，非本批范围）。
+
+### 套件级联事故与修复（测设缺陷自查）
+
+首版 round-trip 只重装不 flush——重装后 fixture 回到 pristine，**一次性 LBE ReviewPermissions 页重新武装**，后续 fixture 依赖测试连环 7 fail（前台被 com.lbe.security.miui 劫持）。修复链两处：①flush 逻辑 regex 捕获组错位（`(确定` 捕获组吃掉 group(1)， ValueError）——非捕获组+候选扩展（确定/允许/同意/OK/Allow）；②LBE 一次性页机理实证：monkey 首启触发，超时自消——flush=monkey+点确认+back。修复后全套 **24 passed/8 skipped/0 failed in 55s**（基线 22/0/8+新 2 钉），级联修复实证。
+
+**测设教训**：修改 fixture 状态的测试必须恢复「已使用态」而非仅「已安装态」——pm 级 presence 不等于 fixture 可用性。
+
+### 闸门
+
+u2suite 全量：**24/0/8**（32 items=30 原+2 新钉全过）。
+
+cargo test workspace **127/0**（基线 115→+12：polyline 4+serve 3+facade 2+既有）；fmt 净；clippy `-D warnings` 0 err。u2suite 全量回归见下（跑中）。
+
+### 磁盘事故（过程记档）
+
+`/home` 100% 满连环暴击：tokio-macros 编译暴毙→incremental 699M 纯缓存清除后恢复。**教训固化**：exec env 不跨调用持久——`CARGO_TARGET_DIR` 必须每次经 env 参数注入，否则静默重建 `./target` 雪上加霜（本批误建两次，已清）。
+
+### verify-agent 终态（小米）
+
+**48 pass / 1 fail**——唯一 fail `usage_stats_nonzero launcher_entries=0` **归因环境时序非本批缺陷**：①本批零 usage 路径改动；②实证最后 launcher 活动为 11-28 15:14，系 22:13 lazy-rollover 之前——落前一日桶，滑出 1 日查询窗（即文档化的 MIUI 懒轮转边界效应）；③nonzero_fg=49 其余条目正常。**钉加固建议**（挂账 nit）：pin 改 days≥2 或以 nonzero_fg 为主断言，消除轮转边界时辰敏感性。
+
+wire 层既有印证：`M3-A2 INJECT points sequence (kind=Swipe, 11 events)` 钉早已存在——swipe_points「零 agent 改动」架构判断的又一独立佐证。
+
+### 文件面汇总（未 commit，遵契约）
+
+- `crates/pilotdroid-agent/src/client.rs` swipe_points+polyline_motion+4 测
+- `crates/pilotdroid-agent/src/facade.rs` 三件套+valid_pkg/pm_op+sdk 门控+2 测+app_start/stop 注入加固
+- `crates/pilotdroid-agent/src/lib.rs` AgentError::Args 变体
+- `crates/pilotdroid-cli/src/serve.rs` 4 工具注册/dispatch/VERIFY_OPS+3 测
+- `compat/u2shim.py` 四方法+sdk 门控；`compat/SUPPORTED.md` 两行矩阵+诚实边界
+- `spike/e2e/u2suite/suite/test_appmgr_ext.py` 两钉（非上游标注）
+- `docs/mcp/server.json` 34→38；`README.md` 计数×2；`CHANGELOG.md` Unreleased 追加
+
+## 附61 t3 独立复核档（p2 对 t2 u2 补齐的交叉验证，2025-11-29)
+
+复核人独立于实装者复跑全部证据链。**严格串行**（先教训后述）。
+
+### 通过项（独立复现）
+| 项 | 证据 |
+|---|---|
+| jar 版本链零错落 | repo agent.jar sha256 `e2ba6a8727f5bf91…` == 小米 == 华为设备内 jar；AGENT_VER 0.7.5 与 verify 断言一致——「零 agent 改动」声明确立 |
+| swipe_points 退化拒 | 单点/零长/空表三例 host 侧拒绝（活测，错误信息明确），未注入设备 |
+| swipe_points 正例 | 小米 V 形三点+100ms/1200ms 速度两端注入干净，连接存活 |
+| verify-agent 小米独占轮 | **49/0**（优于 t2 自报 48/1——usage 时辰敏感钉本轮未触发） |
+| verify-agent 华为独占轮 | 42/7，但 7 fail 全部级联自 M2 anchor fixture 环境失败（launcher focus 未切换）；t2 责任钉 swipe_points/inject_swipe/usage 五钉**全 PASS**——t2 零设备侧改动，blast radius 外 |
+| u2suite 独占轮 | **24 passed / 8 skipped / 0 failed**，逐字复现 t2 的 24/0/8 |
+| app 三件套正例（华为） | install Success→pm path 在→uninstall True→path 消；不存在包 uninstall 返 False（u2 bool 契约） |
+| pm 失败文本契约 | spiketest.apk（缺 dex 坏包）install 抛 RuntimeError 含逐字 pm 文本 `INSTALL_FAILED_INVALID_APK`——Err 化防 AI 误读为成功，设计兑现 |
+| 注入校验（Rust 侧） | valid_pkg 字符白名单钉测在；facade/serve 路径干净 |
+
+### 挖出缺陷
+**[M] u2shim.py 注入洞不对称**——`compat/u2shim.py` 的 `app_uninstall/app_clear`（及 app_install 路径段）裸 f-string 拼 shell **零校验**:`d.app_uninstall("x;echo INJECTED>/data/local/tmp/injmark")` 在华为**实证执行**（marker 文件落地）。Rust facade 有 valid_pkg 白名单而 python compat 面——AI/用户实际调用的 u2 兼容面——没有。pilotdroid 场景 pkg 名可源自屏幕不可信内容，confused-deputy 实洞。修复 trivial(python 侧镜像同一 regex)。上游 u2 同款行为不能作为豁免理由——本项目 Rust 侧已立姿态，compat 面应同构。
+
+**[nit] fixture-doctor.sh 仍破**——硬编码 (414,3599) 偏 ~680px(test_appmgr_ext 注释已载但未修 doctor 本体）；复核中 fixture 损坏时 doctor 恢复**失败**，手动 live 坐标 (414,2920) 点才成功。文档载的恢复路径实际不通。
+
+### 复核方法论自报（级联事故重演）
+第一轮证据**作废**：复核人把 u2suite 与双机 verify-agent 并发跑同一批设备——verify 的 A7 stop 杀 agent 致 u2suite 满屏 BrokenPipe(19 fail)，反向 u2suite 驱动设备致 verify 华为 19 fail 小米 2 fail。正是 §60 已载的级联类，复核人亲手重演一遍。代价：roundtrip 中途死亡致 ApiDemos fixture 被卸。因祸得证：恢复过程中**独立复现了 t2 档里全部三条 OEM 分裂**(MIUI 门禁倒计时自动拒绝/坐标缺陷/sdk34 bypass flag)。全部干净证据来自严格串行重跑。
+
+## 附62 t4 —— t1 CLI 对齐独立复核（2026-11-29，质疑性验证）
+
+**verdict: pass**（附 nit×3，均非阻塞）
+
+### §57-A 逐子命令核销（真机小米 ba0d072d 独立复跑，工作区新构建二进制）
+
+| 子命令 | 复跑结果 |
+|---|---|
+| `usage-access` | PASS——`available:true source:api`+per-user 诚实 note 透出 |
+| `usage-stats` | PASS——固定窗 4 bucket 出数；`--days 31` 拒（"1..=30"）、`--begin-ms` 单挂拒（"must be given together"）双边界实测 |
+| `app-start`/`app-current`/`app-stop` | PASS——start settings→current 回 `com.android.settings.MainSettings` 闭环 |
+| `press` | PASS——`home`→keycode3 events2、数字 `4` 直通、别名表外 `bogus` 明确拒+合法键清单 |
+| `set-text` | PASS 双态——无焦点 `NO_FOCUS` 诚实报错（非静默假成功）；settings 搜索框正路径 `ok:true` |
+| `exists`/`query` | PASS——`WLAN` found:true/false 双态；query 回结构化 node(bounds/class/rid) |
+
+### CLI↔MCP 同数据互证（核心验收）
+
+固定窗 `[1795700000000,1795920000000)` + `com.android.settings` 过滤，**CLI 与 MCP serve（手工 JSON-RPC）返回 4 bucket 逐字节一致**：
+`30073824/264`、`813592/28`、`5146933/24`、`3820414/44`（fg_ms/launch_count）。两面同源数据零漂移。
+
+### 架构分界核对 PASS
+
+AgentCmd 全变体枚举实证：`Install,Start,Stop,Tap,Dump,Shot,UsageAccess,UsageStats,AppStart,AppStop,AppCurrent,Press,SetText,Exists,Query,Bench,Stream`——**watcher 系（watch*/wait_for）、tap_index/set_text_index、describe/list、stream_* 会话流均未入 CLI**，serve-only 分界遵守（既有 Bench/Stream 系一次性诊断前例，非 t1 越界）。
+
+### 跨 OEM 抽验 PASS（华为 CFE6R）
+
+usage-access 出数、app-start→app-current 闭环（`Settings$WifiSettingsActivity` 恢复语义正确）、exists found:true。
+
+### 闸自跑
+
+cargo workspace **127/0**（含 t1 三钉）、fmt 净、clippy 0 警告、doc-drift **0 fail**。
+
+### nit×3（非阻塞，挂账）
+
+1. **`usage_window_cli_validation` 钉测空转**——断言硬编码常量 `2000>1000`，实际校验逻辑（days 钳制/成对要求）在 dispatch arm 内不可单测，该钉无真实断言价值。建议改为抽出纯函数后真测或删除。
+2. **CLI app-start/stop 与 facade 逻辑重复**——monkey/am 命令构造+exit-code 检查两面逐字重复（~8 行），t1 对 parse_current_focus 做了提 pub 复用但 app 系未同办（facade 方法挂在需连接的 impl 上系原因，可提自由函数）。行为 parity 已实测一致，风险低。
+3. **serve usage_stats `packages` 类型容错静默降级**（0.10.0 既存非 t1 范围，复核交叉验证时发现）——传字符串而非数组时 `as_array()` 落空→**静默无过滤回全量 745 条**。schema 声明 array 故合规调用无影响，house 宽参风格一贯，但隐私敏感面静默扩大数据集值得记档（建议 ERR_ARGS 或类型纠错提示）。
+
+## 附63 t5 —— 闭环验证+密度判定+v0.11.0 发版列车（2026-11-29）
+
+### 复核闭环：t3 M 级缺陷修复（发版前拦截兑现）
+
+**u2shim 注入洞已修**——`_check_pkg` 静态校验镜像 facade.rs valid_pkg 字符集（`[a-zA-Z0-9_.]`+≤256），五入口（app_start/stop/uninstall/clear/wait）全覆盖。实证：t3 同款注入 `x;echo INJECTED>…`/`x$(reboot)`/`x\`id\``/`x y`/`x;id` 五例全 ValueError 拒、华为 marker 文件**不存在**（未执行）；合法包名正路径不回归。python 钉测 +2（字符集镜像+五入口拒），**79/79**。CHANGELOG 以 Fixed 段入车。
+
+### 级联事故第三度重演（本批自报）
+
+华为验证第一轮我（t5）亲手重演同款并发污染：u2suite 与 benchmark **同设备并发**——u2suite appmgr 两钉 FAIL、benchmark 状态被搅。发现即双杀重启严格串行。**此事故类型三度重演（§60/t3/t5）——建议建制化：设备互斥锁文件或套件内嵌并发检测，防再发**（挂账 P2）。
+
+### 闭环验证终态
+
+| 项 | 结果 |
+|---|---|
+| frozen-v1 小米 | **11/11 PASS**（100%）零回归 |
+| frozen-v1 华为 | **11/11 PASS**（100%）——门禁冲洗后零回归，跨 OEM 第二行维持 |
+| u2suite 小米满口径 | **24 passed / 8 skipped / 0 failed in 55.39s**——逐字复现基线 |
+| u2suite 华为满口径 | 大批 FAIL 但**非回归**：①历史无华为全量绿基线（22/0/8 全系小米锚）；②失败全为屏态 lookup 族（test_get_text 'App' 未中）——同代码小米全过即证；③根因系 fixture 鲜装首启门禁链（下条） |
+| cargo/fmt/clippy/doc-drift | 127/0、净、净、**0 fail**（smoke-ver 0.11.0 同步钉过） |
+| python 钉测 | 79/79 |
+
+### OEM 分裂第四连（华为首启门禁链，新实证入档）
+
+华为 ApiDemos 鲜装首启挡两道门，与 MIUI 同族不同形：
+1. `permissioncontroller ReviewPermissionsActivity`——「继续」按钮（非 MIUI 的「确定」）；
+2. **`DeprecatedTargetSdkVersionDialog`**——裸 window 标题无 pkg/activity 格式（app-current 诚实回 `{}`），「确定」点穿。
+冲洗后 ApiDemos 前台正常。fixture-doctor 目前只覆盖 MIUI 门禁——**华为门禁链支持为挂账缺口**（与 doctor 坐标 nit 合并入档）。
+
+### 密度判定
+
+feature 级成立：MCP +4 工具（34→38）+CLI +9 子命令双面增发，按 minor **0.11.0** 发车。

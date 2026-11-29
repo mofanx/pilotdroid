@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-11-29
+
+### Added
+
+- CLI 对齐(§57-A):`agent` 子命令新增 `usage-access`/`usage-stats`/
+  `app-start`/`app-stop`/`app-current`/`press`/`set-text`/`exists`/
+  `query`——app 系纯 adb 零 agent 依赖;press 键别名表(home/back/
+  enter…);usage 系透传 partial/retention 诚实字段。watcher/快照索引/
+  stream 维持 serve-only(有状态架构分界,非缺口)
+
+- u2 对齐 W1(§57-B P1):MCP 新增 `app_install`/`app_uninstall`/
+  `app_clear`/`swipe_points` 四工具(34→38)——swipe_points 系 host
+  弧长参数化匀速插值,wire 与 swipe 同通道**零 agent 改动**;app 三件
+  套 pm 直通,Success/Failure 文本契约。`app_install` 安全姿态:
+  bypass_low_target_sdk opt-in(默认关)+API34 门控(API31 pm 盲传
+  该 flag 会崩,实证);MIUI 交互确认门禁阻塞行为已入 SUPPORTED 诚实档。
+  同批加固:app_start/app_stop pkg shell 注入校验(此前未校验)
+
+
+### Fixed
+
+- u2shim 安全加固(t3 复核 M 级):`app_start`/`app_stop`/`app_uninstall`/
+  `app_clear`/`app_wait` pkg 参数补 `_check_pkg` 白名单校验(镜像 facade
+  valid_pkg)——adb shell argv 远端拼接实质是 sh 命令行,未校验 pkg 系
+  confused-deputy 注入洞(华为实证 marker 落地);python 钉测 79/79
+
+
 ## [0.10.0] — 2026-11-28
 
 ### Added

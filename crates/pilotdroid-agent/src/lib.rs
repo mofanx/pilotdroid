@@ -11,7 +11,7 @@ mod manager;
 mod stream;
 
 pub use client::AgentClient;
-pub use facade::{is_interactive, Device, ElemInfo, ScrollDir, Session};
+pub use facade::{is_interactive, parse_current_focus, Device, ElemInfo, ScrollDir, Session};
 pub use manager::{
     embedded_jar_path, AgentManager, AGENT_DIR, AGENT_JAR_BYTES, AGENT_JAR_REMOTE,
     AGENT_MAIN_CLASS, AGENT_SOCKET, MEDIA_SOCKET,
@@ -46,6 +46,11 @@ pub enum AgentError {
     /// Watchdog recovery could not restore the agent (docs/02 §4.6).
     #[error("watchdog recovery failed at {stage}: {detail}")]
     Recover { stage: &'static str, detail: String },
+    /// Client-side argument validation failure — NOT a transport
+    /// problem: must never trigger watchdog recovery (is_dead_transport
+    /// deliberately excludes it).
+    #[error("invalid arguments: {0}")]
+    Args(String),
     #[error("unimplemented: {0}")]
     Unimplemented(&'static str),
 }
