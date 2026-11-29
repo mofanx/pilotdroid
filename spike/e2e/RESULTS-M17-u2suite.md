@@ -3148,3 +3148,47 @@ argv 形式**活体注入命中**(marker 落盘)。推论:**一切 `_sh(["adb","
 2. argv 零防护方法论入 AGENTS.md 硬规则;
 3. `pidof` 拼接点补登记+防御性校验;
 4. 审计清单补「非 pkg 型变参」枚举法说明。
+
+## 附75 v0.12.0+v0.12.1 双连列车全档(t5,2025-11-29)
+
+### 闭环验证电池(发件闸)
+
+| 面 | 结果 |
+|---|---|
+| u2suite 小米 | 24 pass/0 fail/8 skip exit 0(含 t5 三处修复后 u2shim) |
+| verify-agent 小米 | 49/0 |
+| verify-agent 华为 | 43/6——**§2142 已入档环境特征非回归**(历史 42/7 同族;verify 小米专用闸定位;agent.jar 本批零改动blast radius 外) |
+| frozen-v1 | 小米 11/11+华为 11/11 双机(describe_tap_direct 首轮 flake 复跑消) |
+| regression-pin | fast 0.764/5.6px quality 0.854/4.5px 双 PASS |
+| 三件套 | fmt/clippy 0/135 tests/doc-drift PASS(闸抓 smoke VER 漂移已修) |
+
+### t4 缺口闭合(发件前置)
+
+set_ime/screenrecord time_limit/_pidof 三处修复,活体复测:注入拒出+正例存活+fixproof 不落盘。
+
+### v0.12.0 四面发件
+
+commit `faebb29`+tag push;CI 7 资产;PyPI 索引可见;registry latest 0.12.0;hb-tap `cc92721` 四面一致自检;~/.local/bin sha `a5b17681` 逐字一致;install-smoke 9/9 真机。
+
+### 重磅过程增量:pip 全新安装态实证抓真缺陷→v0.12.1
+
+**`pilotdroid[ocr]` extra 缺 onnxruntime**——rapidocr 3.x 引擎为可选装(不在其
+install_requires),0.12.0 extra 装完 sidecar 报 `onnxruntime is not installed`。
+**开发机系统级已装 onnxruntime 造成依赖性遮蔽**——dev 全绿而 pip 用户破窗,
+正是「安装后新会话实证」闸的存在意义。压缩 patch 列车:extra 直列 onnxruntime
+→0.12.1 四面同 bump→CI 7 资产→PyPI→registry 0.12.1(JWT 过期重登)→tap `1698f1c`
+→本机 sha `8f5fa085`→**0.12.1 一次装终证:全新 venv `pip install pilotdroid[ocr]`
+→sidecar 推理 9 items/377ms 文本全对**。
+
+### 环境事故档
+
+/home 100% 满+EDQUOT:清 repo-local target(AGENTS.md 成例)+pip cache 释 400M;
+/tmp/ct-pilotdroid 3.7G(CACHEDIR.TAG 认证纯缓存,三日零活动无 cargo 进程)清除释 tmpfs——
+EDQUOT 真凶:tmpfs 写 wheel 超限非配额。**磁盘水位已是发件基础设施级风险,攒治理批**。
+
+### 方法论增量
+
+1. 套件串行纪律复核人也会犯:本轮 verify 华为与 u2suite 并发一度 41/8 污染,
+   干净串行后 43/6 归位环境基线——**并发污染 pattern=mass found:false 级联,识谱**;
+2. post-install 实证必须含**全新 venv 一次装**(非补装)——依赖性遮蔽只有干净环境能照出;
+3. doc-drift 闸本批二度抓真漂移(smoke VER),闸费效比持续为正。
