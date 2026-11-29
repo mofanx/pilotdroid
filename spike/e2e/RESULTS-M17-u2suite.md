@@ -2627,3 +2627,17 @@ cargo workspace **127/0**（含 t1 三钉）、fmt 净、clippy 0 警告、doc-d
 ### 密度判定
 
 feature 级成立：MCP +4 工具（34→38）+CLI +9 子命令双面增发，按 minor **0.11.0** 发车。
+
+### 发版四面证据（v0.11.0）
+
+| 面 | 证据 |
+|---|---|
+| tag/assets | `v0.11.0` 发布非 draft；7 assets 齐（linux/macos/windows 三 cli+whl+sdist+agent.jar+SHA256SUMS）；body 系真 notes 非 dependabot 流水 |
+| PyPI | `pilotdroid 0.11.0` index 可见+`--no-cache-dir` 实装 import ok+bootstrap 二进制落位 |
+| install-smoke | **9/0 PASS**——pip 链/import/符号面/错误提示/bootstrap 真链/release 二进制/setup+serve 握手全绿（首轮 2/5 系 pip 缓存陈旧非缺陷，`--no-cache-dir` 独立证伪后复跑转绿——smoke 首轮缓存敏感性记档） |
+| registry | `0.11.0 active isLatest`（limit=30  curl 复核，避开分页阱） |
+| tap | `mofanx/homebrew-pilotdroid` formula bump 0.11.0+双 sha256 对 SHA256SUMS 逐字，已 push |
+| 本机 | `~/.local/bin/pilotdroid-cli` 0.11.0——sha256 `fd87de98…` 与发布资产逐字节一致 |
+| CI | ci/codeql/pypi 三流水线 completed/success |
+
+**W1 波次收关**：CLI 对齐 9 子命令+MCP 34→38 +u2shim 安全闭环四面发件完成；§57-59 盘点稿随本车入库。
