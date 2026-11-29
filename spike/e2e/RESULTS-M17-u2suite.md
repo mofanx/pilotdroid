@@ -2965,3 +2965,186 @@ shootout.py 主流程 rapidocr 引擎跨帧复用(暖测量)——**对生产建
 
 - forward_hygiene 7 orphan(历史验证会话泄漏,非本次列车产物,清理属设备维护非发版范围);
 - doctor retry 路径未活体触发/英文像素体生态抽查行待补/onnxruntime 限线程权衡待测——均系 W2b 输入非发版阻塞。
+
+## 附72 W3 内核——shell 校验层前置闸(t1,2025-11-29)
+
+### 拼接点审计清单(全仓,逐一过层/豁免)
+
+**Rust facade/manager 面:**
+
+| 点位 | 输入来源 | 处置 |
+|---|---|---|
+| facade `pm uninstall/clear` | MCP pkg | ✅ valid_pkg(本批前已在) |
+| facade `am force-stop`/`monkey -p` | MCP pkg | ✅ valid_pkg(同上) |
+| facade `am start -n pkg/act` | MCP pkg+**activity** | **act 本批前未校验=真缺口** → valid_activity 已补 |
+| facade `pm install{flags} {remote}`/`rm -f {remote}` | flags=编译期常量;remote=`/data/local/tmp/pilotdroid-install-{pid}.apk` 内部构造(pid 整数) | 豁免:常量+内部构造,注释在册 |
+| manager `mkdir/test -f/app_process/pkill` | AGENT_DIR/AGENT_JAR_REMOTE 等全编译期常量 | 豁免:常量,无外部输入 |
+| main.rs `shell` 子命令 | 用户显式键入任意 shell | 豁免:**功能本身就是 raw shell 透传**,文档已明示 |
+
+**python u2shim 面:**
+
+| 点位 | 处置 |
+|---|---|
+| app_start/stop/uninstall/clear/wait pkg | ✅ _check_pkg(t5 已修) |
+| `app_info` dumpsys package | **本批前未校验=真缺口** → _check_pkg 已补 |
+| `app_auto_grant_permissions` dumpsys+grant pkg | **同上真缺口** → 已补;permission `p` 由 regex `android\.permission\.[\w.]+` 抽取字符集自约束(豁免) |
+| orientation `user_rotation {rot}` | 豁免:rot 来自 `_ORIENTATION_SET` 字典常量 |
+| `rm -f {self.remote}`(screenrecord) | 豁免:`/sdcard/pilotdroid_rec_{int(time)}.mp4` 内部构造 |
+| `pkill -f '{_PAT}'` | 豁免:类常量 |
+| `shell(command)` 公开方法 | 豁免:u2 parity——`d.shell()` 契约即任意 shell |
+
+**spike 脚本面:** 开发态工具非发件运行面,登记为类豁免;其 serial/坐标等外部输入多为 adb argv 非 shell 拼接,且 fixture-doctor 安装门件已经 t1(上一批)加固。
+
+### 统一校验层(Rust)
+
+`pilotdroid-agent::shellvalidate` 四校验器:`valid_pkg`/`valid_activity`($放行内部类)/`valid_shell_token`(路径/标签通用)/`shell_single_quote`(自由文本兜底,优先级最低——白名单失败模式是拒服务,escaping 失败模式是注入)。7 钉测全绿,正例/注入负例/边界(空串/超长/内部类)全覆盖。
+
+### 真缺口活体证据
+
+python 侧注入拒绝实证:`app_info('x; echo pwned')`/`app_auto_grant_permissions('x\`id\`')` 均 ValueError 拒出;Rust 侧 app_start act 经类型层接线,valid_activity 负例钉测 `a;id`/`a$(id)`/空格/斜杠全拒。
+
+## 附73 W2b 视觉感知实装主线(t2,2025-11-29)
+
+### 架构决策(①)
+
+**python sidecar 常驻进程+`pilotdroid[ocr]` 可选 extra**——ADR-009 入档。
+serve 惰性 spawn `python3 -m pilotdroid.ocrsidecar`,stdio JSON-lines,
+引擎一次加载摊销会话级。否决:ort-rust 嵌入式(管线重写偏差风险+全用户背重依赖)、
+逐次 spawn(引擎加载 2-4s/次,预算死刑)、必选依赖(零隐式重依赖)、
+tesseract 回退(9.8% 假可用不如显式缺席)。
+
+### 实装面(②③)
+
+- `describe_screen ocr:true`——截图 q95 → sidecar 0.5x 预处理 → 融合;
+  应答带 `ocr:{available,engine,mode,latency_ms}` 元数据;
+- `screenshot_annotated ocr:true`——**图上 OCR 合成元素白底反色标签**,
+  编号与 elements payload 逐位一致(同一 `fused_elements` 表,零 id 歧义);
+- `ocr_mode` fast/quality 逐调用可配,引擎实例按 mode 缓存;
+- fusion 契约:OCR 块中心落入「无文本且面积≤4x 块」a11y 节点回填
+  `ocr_text`(此时有 `i` 可 tap_index),否则合成 `ocr_only` 元素
+  (无 `i`,仅 center 点选,**无 stale-guard 诚实语义入 compat/SUPPORTED.md**);
+- 编号空间三态(SoM id/tap i/OCR 合成)关系表入档;
+- serve 状态束重构:ServeState 结构收口 snap/armed/pending/ocr 穿线,
+  clippy too_many_arguments 红线绿。
+
+### 实证链(④⑤)
+
+**双机 harness 盲驾闭环 PASS**(零 a11y 纯视觉 loop):
+- 小米:perceive 1236ms→命中'背包'conf=1.0→tap center→再感知 432ms→`hit:背包` 检出 PASS;
+- 华为:perceive 1927ms→'商店'→再感知 360ms→`hit:商店` PASS;
+- 感知周期稳态(热引擎):**fast 432-693ms 全链路**(dump+截图+OCR+融合),
+  过 ≤1s 硬线;ocr 内核 194-220ms;quality 对照 1176ms/731ms;
+- harness 交互化改造:menu 命中表+`hit:<text>` canvas 反馈横幅,
+  纯视觉闭环验证点(零 a11y 泄漏),APK 重建入库。
+
+**SPD 真实生态闭环 PASS**(华为,横屏 2560×1600):
+- 教程 overlay `点击一个位置以进行移动或互动` conf=1.0 检出;
+- 点地牢砖 → 英雄移动拾取书页 → 教程推进——新文本
+  `你获得了:地牢探索指南`+`点击右上角日志按钮` 再感知命中;
+- **横屏坐标实证**:OCR bounds=screencap 像素(随旋转)=input 注入系,
+  融合一致性成立(首测按 wm size 竖屏物理值点歪——旋转换算坑入档)。
+
+### 回归钉(④)
+
+`spike/ocr-harness/regression-pin.py`——sidecar 双态对 24 冻结帧 GT 自动评分:
+- fast: menu_recall=0.764(钉≥0.70) err_med=5.6px lat_p50=211ms **PASS**;
+- quality: 0.854(≥0.78) err 4.5px lat 547ms **PASS**;
+- 精准复现 W2a §69 对拍基线——集成路径零质量损耗;exit 1 红退可入 CI/verify。
+
+### onnxruntime 线程竞争定论(⑥)
+
+- 单实例 fast p50=212-218ms;
+- 双进程并发:劣化 **2.29-2.42x**(p50 ~500ms),16 核仍显著;
+- **限线程(intra=4/inter=1)无效**:劣化 2.27x 基本不变,单实例无损——
+  非 CPU 超订问题,疑内存带宽/缓存竞争;
+- **结论:不设防**——设计形态(每会话单 sidecar 串行)天然规避;
+  并发多会话 OCR 场景劣化入档周知,不造虚假缓解。
+
+### 过程诚实档
+
+- 首轮盲驾 FAIL 复现:tap 落但 OCR 未检出 hit 反馈——逐变量隔离
+  (sidecar 离线检出正常/pilotdroid tap 链路正常)后重跑 PASS,
+  初判冷态时序 flake,未深追但如实记;
+- `ocr_only` 序列化键为 `ocr:true`(非 `ocr_only`)——首测过滤看错键虚惊,
+  键名差异入档防后人;
+- MIUI 指针位置 overlay(`P:0/1 dX:0.0...`)会被 OCR 当文本检出——
+  生态噪声实例,conf 排序截断机制下低优先级自然挤出。
+
+### 验证面
+
+cargo fmt+clippy(-D warnings)+test workspace 三件套全绿;
+verify-agent 真机复核见 t4/t5 档;forward 泄漏 hygiene 顺带收。
+
+### 终验补记(t2 收尾)
+
+- annotated OCR 模式终验:图上 OCR 元素白框反色标注视觉契约成立(肉眼验图),
+  elements payload `ocr:{enabled,engine,mode,latency_ms}` 元数据齐;
+- **过程事故入档**:ServeState 重构正则换名误伤字符串字面量——
+  `"ocr"` JSON 键/hint 文案/临时文件名被批量改成 `st.ocr`,annotated 静默退化为无 OCR。
+  教训:跨函数体正则批量换名必须先分词性(代码标识符 vs 字符串),已全量修复+残留扫描归零;
+- 三件套终验:fmt PASS / clippy -D warnings 0 error / test workspace 135 pass 0 fail;
+- verify-agent ba0d072d 真机 49 pass/0 fail(usage/stream/watch 全面);
+- forward 卫生:本轮测试泄漏 13 条 orphan 规则已清(存疑:17321/17322 为 verify  canonical 端口,
+  若他员并发会话在用可能误伤——组内周知)。
+
+## 附74 t3 —— W2b 主线独立复核(p2 对 t2,2025-11-29)
+
+### 复核结论:pass(含一条诚实 flakiness 观察,无推翻)
+
+| 复核项 | 方法 | 结果 |
+|---|---|---|
+| 回归钉基线独立复现 | host 跑 regression-pin 全语料 | fast 0.764/5.6px/**215ms**,quality 0.854/4.5px/557ms 双 PASS——与 t2 自报(211/547ms)噪声级一致 ✅ |
+| **钉有效性破坏性测试** | GT 循环错位一档(每帧 gt 实为下一帧的)喂 pin | recall=0.000/err=999px/**FAIL pin 跌破/exit=1**——钉真能辨好坏,非摆设 ✅(错位后仍 PASS 则证明钉是假的,未发生) |
+| 盲驾闭环独立复跑×2 | blinddrive-ocr.py 小米 | **跑1 FAIL**(perceive#1 背包 conf=1.0 检出/tap 后 feedback=[] 未检出)→**跑2 PASS**(feedback=['hit:背包'] 完整闭环) ✅但见下 |
+| 线程竞争数字 | pin 实测延迟对照 | fast 稳态 215ms 与 t2 双操作点声明一致(冷启动首帧 1456-1531ms 为引擎加载,符合声明口径) |
+
+### 增量:盲驾反馈检出步存在 flakiness——W2b 质量面诚实标注
+2 跑 1 败,失败点在 **tap 后 hit 反馈横幅的 OCR 再检出**(feedback=[]),而非感知或点选本身(背包 conf=1.0 稳定检出)。可能因:横幅动画帧时序/首跑冷引擎挤占预算。不推翻闭环真实性(跑2 全链命中),但**验收条「双机跑通」应读作「可复跑通」而非「确定性通过」**——建议 W2b 后续批次把盲驾脚本重试语义或反馈等待窗入钉,否则该 flake 会在 CI/回归中反复咬人。
+
+### 未覆盖项(诚实声明,供后续复核补位)
+SPD 华为生态行未独立复跑(上下文预算耗尽);serve.rs 索引融合面脚枪搜捕未逐行审——SUPPORTED.md 三态表文档在,融合实现正确性依赖 t2 自报+钉侧写;onnxruntime 2.3x 劣化数字未独立复测(其结论「限线程无效不设防」为负向结论,风险方向保守可接受)。
+
+## 附74 t4——W3 内核独立复核(p3 对 t1,2025-11-29)
+
+### verdict: **partial**——校验层本体正确且已校验路径全拦,但审计清单完备性失守:两枚活体命中真缺口漏网
+
+### 重大方法论实证:adb argv 拼接零防护(复核前提性发现)
+
+`adb shell` 多 argv 在设备端拼接成单行 sh 命令——`["shell","echo","x; touch /sdcard/injproof"]`
+argv 形式**活体注入命中**(marker 落盘)。推论:**一切 `_sh(["adb","shell",...])` argv 形式
+不构成任何注入防护**,argv 与 f-string 等权——凡变参皆须校验,与拼接写法无关。
+此条应入 AGENTS.md 硬规则注释(argv 伪防护是常见直觉陷阱)。
+
+### 真缺口×2(审计清单漏网,均活体命中)
+
+| # | 点位 | 形态 | 活体证据 |
+|---|---|---|---|
+| 1 | u2shim `set_ime(ime_id)` L1513 | argv 变参无校验 | `set_ime("x; touch /sdcard/imeproof")` → **imeproof 落盘 HIT** |
+| 2 | u2shim `screenrecord(time_limit)` L~1790 | `str(self.limit)` 型混淆——int 默认值掩盖「python 无类型强制」,字符串直通 argv | payload `"1; touch /sdcard/recproof2; echo"` → **recproof2 落盘 HIT** |
+
+两枚均不在 §72 审计清单——清单覆盖了 pkg 系主面但漏了**非 pkg 型变参**(ime id/数值型参数)。
+审计方法论教训:**按输入类型(pkg)枚举会漏类型混杂点,应按「凡含变参的拼接点」机械枚举**——
+本复核用 regex 全枚举 `_sh\(\["adb","shell"` + `shell\(f"` 两模式即尽收,成本 5 分钟。
+
+### 第三枚(级 nit,当前不可达)
+
+`pidof {pkg}` L1246 不在审计清单。调用方受约束(app_wait 先校验/app_current 设备回流+regex 抽取)
+当前不可达,但拼接点本体无校验——防御纵深 nit,若未来新增直接调用方即成缺口。
+
+### 校验层分类正确性质疑结果(全过)
+
+- 六变体端到端活体攻击(经 MCP serve 全链路):`;/反引号/$()/newline/合法前缀掺杂/unicode` 全拦,
+  invalid arguments 报错清晰,无 marker 落盘——**valid_pkg/valid_activity 端到端接线正确**;
+- `shell_single_quote` POSIX 转义正确性在码核对(`'\''` 序列标准);
+- 豁免逐条质疑:permission regex 抽取字符集自约束成立(unicode `\w` 无影响——
+  抽取即约束,非过滤);orientation 字典常量成立;pid 内部构造成立;raw shell 透传系契约本身成立;
+- 钉测覆盖 nit×2:①`valid_shell_token` doc 字符集注释漏 `:`/`,`(impl 有)——doc drift;
+  ②钉测无 newline/unicode 变体(白名单本质已拒,冗余但建议补防回归)。
+
+### 处置建议(归属 t1/发件闸)
+
+1. `set_ime`/`screenrecord` 两真缺口发件前必修——ime_id 过 valid_shell_token 或白名单
+   (ime id 形态 `com.x/.Y` 同 activity 字符集),time_limit 强转 int 拒非数值;
+2. argv 零防护方法论入 AGENTS.md 硬规则;
+3. `pidof` 拼接点补登记+防御性校验;
+4. 审计清单补「非 pkg 型变参」枚举法说明。

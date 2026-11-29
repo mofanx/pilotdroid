@@ -124,6 +124,9 @@ pub fn run<T: AdbTransport, R: std::io::BufRead + Send + 'static, W: Write>(
     // conn stays broken; armed rules are kept (not dropped) so the next
     // epoch change re-arms them once the agent heals.
     let mut demux_dead = false;
+    // OCR sidecar 惰性 spawn——首个 ocr:true 调用才付引擎加载;
+    // 不用 OCR 的会话零成本。
+    let mut ocr_sidecar: Option<OcrSidecar> = None;
 
     // stdin → channel: lines() blocks forever otherwise, and the demux
     // needs timed wakeups while push-armed watchers exist. The reader
@@ -391,8 +394,15 @@ pub fn run<T: AdbTransport, R: std::io::BufRead + Send + 'static, W: Write>(
                         }
                     },
                 };
-                let (v, dead) =
-                    call_tool(s, id, &name, args, &mut snapshot, &mut armed, &mut pending);
+                let (v, dead) = {
+                    let mut st = ServeState {
+                        snap: &mut snapshot,
+                        armed: &mut armed,
+                        pending: &mut pending,
+                        ocr: &mut ocr_sidecar,
+                    };
+                    call_tool(s, id, &name, args, &mut st)
+                };
                 // Dead control conn (e.g. replaced by a newer conn —
                 // ADR-007 last-connector-wins): drop it so the NEXT
                 // tools/call lazily reconnects and re-claims the agent,
@@ -620,73 +630,105 @@ fn num_arg(args: &Value, k: &str) -> Option<f64> {
     args.get(k).and_then(Value::as_f64)
 }
 
-/// `describe_screen ocr:true` — tesseract presence is probed once per
-/// process (a missing binary can't appear mid-session).
-fn tesseract_available() -> bool {
-    static OK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *OK.get_or_init(|| {
-        std::process::Command::new("tesseract")
-            .arg("--version")
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .status()
-            .map(|s| s.success())
-            .unwrap_or(false)
-    })
+/// OCR sidecar — rapidocr python 常驻子进程,stdio JSON-lines 协议。
+/// 架构决策(ledger §73):python sidecar+`pilotdroid[ocr]` 可选 extra,
+/// 零隐式重依赖;brew/纯二进制用户装 python+extra 即可,缺失时诚实
+/// 降级+可行动 hint,绝不静默回退 tesseract(W2a 矩阵实证 9.8% 死区)。
+/// 引擎一次性加载摊销到进程生命周期——每次调用 spawn 会付 2-4s
+/// 引擎初始化,感知周期预算直接死刑。
+pub struct OcrSidecar {
+    child: std::process::Child,
+    stdin: std::process::ChildStdin,
+    stdout: std::io::BufReader<std::process::ChildStdout>,
 }
 
-/// tesseract TSV (`--psm 11`) → merged line blocks, mirroring
-/// `ocr_spike.py`: level-5 word rows with conf ≥ 40 and at least one
-/// alphanumeric char, grouped by (block, par, line).
-fn ocr_blocks(img: &std::path::Path) -> Result<Vec<som::OcrBlock>> {
-    let out = std::process::Command::new("tesseract")
-        .arg(img)
-        .args(["stdout", "--psm", "11", "tsv"])
-        .output()
-        .context("spawn tesseract")?;
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    type Words = Vec<(i32, i32, i32, i32, f32, String)>;
-    let mut words: std::collections::BTreeMap<(String, String, String), Words> = Default::default();
-    for ln in stdout.lines().skip(1) {
-        let c: Vec<&str> = ln.split('\t').collect();
-        if c.len() < 12 || c[0] != "5" {
-            continue;
-        }
-        let Ok(conf) = c[10].parse::<f32>() else {
-            continue;
-        };
-        let txt = c[11].trim();
-        if conf < 40.0 || !txt.chars().any(|ch| ch.is_alphanumeric()) {
-            continue;
-        }
-        let (Ok(x), Ok(y), Ok(w), Ok(h)) = (
-            c[6].parse::<i32>(),
-            c[7].parse::<i32>(),
-            c[8].parse::<i32>(),
-            c[9].parse::<i32>(),
-        ) else {
-            continue;
-        };
-        words
-            .entry((c[2].into(), c[3].into(), c[4].into()))
-            .or_default()
-            .push((x, y, w, h, conf, txt.to_string()));
-    }
-    Ok(words
-        .into_values()
-        .map(|mut ws| {
-            ws.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
-            let l = ws.iter().map(|w| w.0).min().unwrap();
-            let t = ws.iter().map(|w| w.1).min().unwrap();
-            let r = ws.iter().map(|w| w.0 + w.2).max().unwrap();
-            let b = ws.iter().map(|w| w.1 + w.3).max().unwrap();
-            som::OcrBlock {
-                text: ws.iter().map(|w| w.5.clone()).collect::<Vec<_>>().join(" "),
-                bounds: [l, t, r, b],
-                conf: ws.iter().map(|w| w.4).sum::<f32>() / ws.len() as f32,
+impl OcrSidecar {
+    /// 探测+spawn——sidecar 打印 {"ready":true} 首行才算可用。
+    /// 失败(无 python3/无 rapidocr)返回 None,调用侧走降级 hint。
+    fn spawn() -> Option<Self> {
+        use std::process::{Command, Stdio};
+        let mut child = Command::new("python3")
+            .args(["-m", "pilotdroid.ocrsidecar"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()) // rapidocr INFO 日志 noise——协议只在 stdout
+            .env("PYTHONUNBUFFERED", "1")
+            .spawn()
+            .ok()?;
+        let stdin = child.stdin.take()?;
+        let stdout = child.stdout.take()?;
+        let mut reader = std::io::BufReader::new(stdout);
+        let mut first = String::new();
+        // 就绪行阻塞读——sidecar 引擎加载 1-3s;python 缺失/崩溃时
+        // EOF 或错误立即返回,不会挂住(进程退出即 EOF)。
+        use std::io::BufRead;
+        match reader.read_line(&mut first) {
+            Ok(0) | Err(_) => {
+                let _ = child.kill();
+                return None;
             }
+            Ok(_) => {}
+        }
+        if !first.contains("\"ready\"") {
+            let _ = child.kill();
+            return None;
+        }
+        Some(OcrSidecar {
+            child,
+            stdin,
+            stdout: reader,
         })
-        .collect())
+    }
+
+    /// 一帧 OCR:写入请求行,读回应行。items bounds 已是原分辨率。
+    fn scan(&mut self, png: &std::path::Path, mode: &str) -> Result<(Vec<som::OcrBlock>, u64)> {
+        use std::io::{BufRead, Write};
+        let req = serde_json::json!({"png": png, "mode": mode});
+        writeln!(self.stdin, "{}", req).context("sidecar write")?;
+        self.stdin.flush().ok();
+        let mut line = String::new();
+        let n = self.stdout.read_line(&mut line).context("sidecar read")?;
+        if n == 0 {
+            anyhow::bail!("ocr sidecar exited");
+        }
+        let v: Value = serde_json::from_str(&line).context("sidecar json")?;
+        if let Some(e) = v.get("error") {
+            anyhow::bail!("ocr sidecar: {}", e.as_str().unwrap_or("error"));
+        }
+        let lat = v.get("latency_ms").and_then(Value::as_u64).unwrap_or(0);
+        let items = v
+            .get("items")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let blocks = items
+            .iter()
+            .filter_map(|it| {
+                let g = |k: &str| it.get(k).and_then(Value::as_i64).map(|v| v as i32);
+                Some(som::OcrBlock {
+                    text: it.get("text")?.as_str()?.to_string(),
+                    bounds: [g("x0")?, g("y0")?, g("x1")?, g("y1")?],
+                    conf: it.get("conf").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+                })
+            })
+            .collect();
+        Ok((blocks, lat))
+    }
+}
+
+impl Drop for OcrSidecar {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+    }
+}
+
+/// serve 会话可变状态束——call_tool 穿线用(snap/armed/pending/ocr),
+/// 避免参数随面膨胀(clippy too_many_arguments 红线)。
+struct ServeState<'a> {
+    snap: &'a mut Option<Snap>,
+    armed: &'a mut HashMap<u32, ArmedRule>,
+    pending: &'a mut VecDeque<MediaEvent>,
+    ocr: &'a mut Option<OcrSidecar>,
 }
 
 /// Index-snapshot payload: interactive elements + layout signature +
@@ -869,9 +911,7 @@ fn call_tool<T: AdbTransport>(
     id: Value,
     name: &str,
     args: Value,
-    snap: &mut Option<Snap>,
-    armed: &mut HashMap<u32, ArmedRule>,
-    pending: &mut VecDeque<MediaEvent>,
+    st: &mut ServeState,
 ) -> (Value, bool) {
     let r: std::result::Result<Value, anyhow::Error> =
         (|| -> std::result::Result<Value, anyhow::Error> {
@@ -972,7 +1012,7 @@ fn call_tool<T: AdbTransport>(
                         "interactive_only": interactive,
                         "elements": sn.elements,
                     });
-                    *snap = Some((
+                    *st.snap = Some((
                         sn.elements,
                         sn.layout_sig,
                         pkg,
@@ -983,10 +1023,10 @@ fn call_tool<T: AdbTransport>(
                 }
                 "tap_index" => {
                     let i = num_arg(&args, "i").context("tap_index needs i")? as usize;
-                    let (els, _, _, src, _) = snap.as_ref().context(
+                    let (els, _, _, src, _) = st.snap.as_ref().context(
                         "no element snapshot — call list_elements or describe_screen first",
                     )?;
-                    check_snapshot(s, snap.as_ref().unwrap(), Some(i))?;
+                    check_snapshot(s, st.snap.as_ref().unwrap(), Some(i))?;
                     let e = els.get(i).with_context(|| {
                         format!(
                             "index {i} out of range — re-observe ({} cached from {src})",
@@ -999,10 +1039,10 @@ fn call_tool<T: AdbTransport>(
                 }
                 "set_text_index" => {
                     let i = num_arg(&args, "i").context("set_text_index needs i")? as usize;
-                    let (els, _, _, src, _) = snap.as_ref().context(
+                    let (els, _, _, src, _) = st.snap.as_ref().context(
                         "no element snapshot — call list_elements or describe_screen first",
                     )?;
-                    check_snapshot(s, snap.as_ref().unwrap(), Some(i))?;
+                    check_snapshot(s, st.snap.as_ref().unwrap(), Some(i))?;
                     let e = els.get(i).with_context(|| {
                         format!(
                             "index {i} out of range — re-observe ({} cached from {src})",
@@ -1152,7 +1192,7 @@ fn call_tool<T: AdbTransport>(
                          everything → instant spurious hit)"
                     );
                     // Pre-attach the media conn: the agent pushes WATCH_HIT
-                    // onto the pending media socket — without it attached,
+                    // onto the st.pending media socket — without it attached,
                     // a hit fired before the first watch_events call is
                     // silently dropped (§4.8/§4.9).
                     s.watch_attach()?;
@@ -1162,7 +1202,7 @@ fn call_tool<T: AdbTransport>(
                     let ack = s.watch_arm(sel.clone(), &action, timeout_ms)?;
                     // gen tagged post-call — the arm itself may have
                     // healed a dead agent, and the id belongs to it.
-                    armed.insert(
+                    st.armed.insert(
                         ack.watch_id,
                         ArmedRule {
                             push,
@@ -1178,11 +1218,11 @@ fn call_tool<T: AdbTransport>(
                 "watch_disarm" => {
                     let id =
                         num_arg(&args, "watch_id").context("watch_disarm needs watch_id")? as u32;
-                    // Forward only for ids armed in the tracked map — a
+                    // Forward only for ids st.armed in the tracked map — a
                     // stale/unknown id must not reach the agent: after a
                     // recovery the restarted agent re-allocated that id
                     // to a live watcher (t5 nit (a), stale-disarm hole).
-                    if armed.remove(&id).is_some() {
+                    if st.armed.remove(&id).is_some() {
                         Ok(json!({"disarmed": s.watch_disarm(id)?}))
                     } else {
                         Ok(json!({"disarmed": false}))
@@ -1191,10 +1231,10 @@ fn call_tool<T: AdbTransport>(
                 "watch_events" => {
                     // Demux leftovers first (non-push hits, frames,
                     // failed-push events) — pull is the degrade path.
-                    if let Some(ev) = pending.pop_front() {
+                    if let Some(ev) = st.pending.pop_front() {
                         match ev {
                             MediaEvent::WatchHit(h) => {
-                                armed.remove(&h.watch_id);
+                                st.armed.remove(&h.watch_id);
                                 Ok(json!({"type": "watch_hit", "hit": h}))
                             }
                             MediaEvent::Frame(f) => Ok(json!({
@@ -1208,8 +1248,8 @@ fn call_tool<T: AdbTransport>(
                                     ("waited_ms".into(), json!(d.waited_ms)),
                                     ("error".into(), json!(d.error)),
                                 ]);
-                                if armed.contains_key(&d.watch_id) {
-                                    rearm_dead(s, armed, d.watch_id, &mut p);
+                                if st.armed.contains_key(&d.watch_id) {
+                                    rearm_dead(s, st.armed, d.watch_id, &mut p);
                                 }
                                 Ok(json!({"type": "watch_dead",
                                           "dead": Value::Object(p)}))
@@ -1220,7 +1260,7 @@ fn call_tool<T: AdbTransport>(
                             .watch_recv(num_arg(&args, "timeout_ms").map(|v| (v as u64).max(500)))
                         {
                             Ok(MediaEvent::WatchHit(h)) => {
-                                armed.remove(&h.watch_id);
+                                st.armed.remove(&h.watch_id);
                                 Ok(json!({"type": "watch_hit", "hit": h}))
                             }
                             Ok(MediaEvent::Frame(f)) => Ok(json!({
@@ -1234,8 +1274,8 @@ fn call_tool<T: AdbTransport>(
                                     ("waited_ms".into(), json!(d.waited_ms)),
                                     ("error".into(), json!(d.error)),
                                 ]);
-                                if armed.contains_key(&d.watch_id) {
-                                    rearm_dead(s, armed, d.watch_id, &mut p);
+                                if st.armed.contains_key(&d.watch_id) {
+                                    rearm_dead(s, st.armed, d.watch_id, &mut p);
                                 }
                                 Ok(json!({"type": "watch_dead",
                                           "dead": Value::Object(p)}))
@@ -1252,31 +1292,37 @@ fn call_tool<T: AdbTransport>(
                 }
                 "describe_screen" => {
                     let xml = s.dump()?;
-                    // Same-dump snap fill: `i` in this output is directly
+                    // Same-dump st.snap fill: `i` in this output is directly
                     // consumable by tap_index — the guard then covers
                     // exactly describe→tap, not a second dump's drift.
-                    fill_snap(s, &xml, snap, "describe_screen");
+                    fill_snap(s, &xml, st.snap, "describe_screen");
                     let ml = num_arg(&args, "max_label").map(|v| v as usize);
                     if args.get("ocr").and_then(Value::as_bool).unwrap_or(false) {
-                        // OCR tier (host-side, optional): screenshot →
-                        // local tesseract TSV → geometric fusion into
-                        // the same element space. Degrades gracefully —
-                        // no tesseract = normal describe + a hint,
-                        // never an error.
-                        if !tesseract_available() {
+                        // OCR tier: screenshot → rapidocr sidecar →
+                        // geometric fusion. 速态/质态双操作点(ledger §69):
+                        // ocr_mode fast(默认,det480+nocls ~270ms级) /
+                        // quality(默认 det ~1s级,menu 检出 +9pp)。
+                        // 降级诚实:无 sidecar 绝不回退 tesseract 死引擎。
+                        let mode = str_arg(&args, "ocr_mode").unwrap_or_else(|| "fast".into());
+                        if st.ocr.is_none() {
+                            *st.ocr = OcrSidecar::spawn();
+                        }
+                        let Some(sc) = st.ocr.as_mut() else {
                             let mut v = som::describe(&xml, ml);
                             v["ocr"] = json!({
                                 "available": false,
-                                "hint": "tesseract not on PATH — install \
-                                         tesseract-ocr to enable ocr:true",
+                                "hint": "rapidocr sidecar unavailable — install python3 + pip install pilotdroid[ocr] to enable ocr:true",
                             });
                             return Ok(v);
-                        }
+                        };
                         let tmp = std::env::temp_dir()
                             .join(format!("pilotdroid-ocr-{}.jpg", std::process::id()));
                         let (_f, _b) = s.screenshot(Some(&tmp), 95, Some(1.0))?;
-                        let blocks = ocr_blocks(&tmp)?;
-                        Ok(som::describe_ocr(&xml, ml, &blocks))
+                        let (blocks, lat) = sc.scan(&tmp, &mode)?;
+                        let mut v = som::describe_ocr(&xml, ml, &blocks);
+                        v["ocr"] = json!({"available": true, "engine": "rapidocr",
+                                          "mode": mode, "latency_ms": lat});
+                        Ok(v)
                     } else {
                         Ok(som::describe(&xml, ml))
                     }
@@ -1285,11 +1331,44 @@ fn call_tool<T: AdbTransport>(
                     let quality = num_arg(&args, "quality").unwrap_or(80.0) as u8;
                     let path = str_arg(&args, "path").map(PathBuf::from);
                     let xml = s.dump()?;
-                    fill_snap(s, &xml, snap, "screenshot_annotated");
+                    fill_snap(s, &xml, st.snap, "screenshot_annotated");
                     // scale fixed at 1.0 — bounds are display px (same
                     // contract as compat/som.py).
                     let (_fmt, jpeg) = s.screenshot(None, quality, Some(1.0))?;
-                    let data = som::annotate(&jpeg, &xml, quality)?;
+                    // ocr:true——同一截图过 sidecar 融合,图上 OCR
+                    // 合成元素反色标签,编号空间与 elements 一致。
+                    let ocr_on = args.get("ocr").and_then(Value::as_bool).unwrap_or(false);
+                    let mut ocr_meta = json!({"enabled": false});
+                    let (data, desc) = if ocr_on {
+                        if st.ocr.is_none() {
+                            *st.ocr = OcrSidecar::spawn();
+                        }
+                        if let Some(sc) = st.ocr.as_mut() {
+                            let tmp = std::env::temp_dir()
+                                .join(format!("pilotdroid-ocr-{}.jpg", std::process::id()));
+                            std::fs::write(&tmp, &jpeg)?;
+                            let mode = str_arg(&args, "ocr_mode").unwrap_or_else(|| "fast".into());
+                            let (blocks, lat) = sc.scan(&tmp, &mode)?;
+                            ocr_meta = json!({"enabled": true, "engine": "rapidocr",
+                                              "mode": mode, "latency_ms": lat});
+                            (
+                                som::annotate_ocr(&jpeg, &xml, &blocks, quality)?,
+                                som::describe_ocr(&xml, None, &blocks),
+                            )
+                        } else {
+                            ocr_meta = json!({"enabled": false, "available": false,
+                                "hint": "rapidocr sidecar unavailable — install python3 + pip install pilotdroid[ocr]"});
+                            (
+                                som::annotate(&jpeg, &xml, quality)?,
+                                som::describe(&xml, None),
+                            )
+                        }
+                    } else {
+                        (
+                            som::annotate(&jpeg, &xml, quality)?,
+                            som::describe(&xml, None),
+                        )
+                    };
                     if let Some(p) = &path {
                         std::fs::write(p, &data)
                             .with_context(|| format!("write {}", p.display()))?;
@@ -1298,11 +1377,11 @@ fn call_tool<T: AdbTransport>(
                     // tap_index space) so a labelled box on the image
                     // resolves straight to an action index — no second
                     // describe needed and no id-vs-i footgun.
-                    let desc = som::describe(&xml, None);
                     Ok(json!({
                         "format": "jpeg", "bytes": data.len(), "path": path,
                         "b64": path.is_none().then(|| b64(&data)),
                         "elements": desc["elements"].clone(),
+                        "ocr": ocr_meta,
                     }))
                 }
                 "verify_after" => {
@@ -1320,7 +1399,7 @@ fn call_tool<T: AdbTransport>(
                     let aargs = action.get("args").cloned().unwrap_or_else(|| json!({}));
                     let settle = num_arg(&args, "settle_ms").unwrap_or(500.0) as u64;
                     let before_sig = s.layout_signature().ok();
-                    let (v2, dead2) = call_tool(s, Value::Null, tool, aargs, snap, armed, pending);
+                    let (v2, dead2) = call_tool(s, Value::Null, tool, aargs, st);
                     if dead2 {
                         return Err(pilotdroid_agent::AgentError::Io(std::io::Error::new(
                             std::io::ErrorKind::BrokenPipe,
@@ -1609,10 +1688,10 @@ fn tools() -> Value {
         {"name":"stream_read","description":"read n frames (default 1); to_dir = file bypass","inputSchema":schema(
             &[("n",prop("integer","default 1")),("to_dir",prop("string","write frame_{seq}.jpg here"))],&[])},
         {"name":"stream_stop","description":"stop stream; returns {frames_sent,dropped}","inputSchema":schema(&[],&[])},
-        {"name":"describe_screen","description":"SoM-lite perception: a11y tree → token-budget map — dense element ids (document order) ↔ bounds center ↔ label/rid/simple-class/flags C=clickable K=checked S=selected F=focused D=disabled. Each element also carries `i` = the list_elements/tap_index/set_text_index/verify_after.match.i interactive index — feed it straight to tap_index: this call refreshes the index snapshot from the SAME dump, so describe→tap_index is atomic (stale-guarded). Element `id`/`#n` is SoM space (tap by center only), `i` is tap space. ocr:true adds host-side tesseract fusion (optional dep — degrades to normal output + hint when absent): canvas/image text becomes ocr_only elements tappable by center. Same numbering space as screenshot_annotated and compat/som.py","inputSchema":schema(
-            &[("max_label",prop("integer","label char cap, default 28")),("ocr",prop("boolean","OCR text fusion tier, needs local tesseract, default false"))],&[])},
-        {"name":"screenshot_annotated","description":"SoM-lite perception: screenshot JPEG with the describe_screen element ids drawn as numbered boxes at their bounds (scale fixed 1.0; path = file bypass preferred, else base64). Response also carries the same-dump `elements` array — each element has `id` (the image label, SoM space) and `i` (the tap_index/set_text_index space): to act on a labelled box read its `i` from `elements`, never feed `id` straight to tap_index (they diverge whenever a non-interactive node precedes an interactive one)","inputSchema":schema(
-            &[("path",prop("string","output file")),("quality",prop("integer","1-100, default 80"))],&[])},
+        {"name":"describe_screen","description":"SoM-lite perception: a11y tree → token-budget map — dense element ids (document order) ↔ bounds center ↔ label/rid/simple-class/flags C=clickable K=checked S=selected F=focused D=disabled. Each element also carries `i` = the list_elements/tap_index/set_text_index/verify_after.match.i interactive index — feed it straight to tap_index: this call refreshes the index snapshot from the SAME dump, so describe→tap_index is atomic (stale-guarded). Element `id`/`#n` is SoM space (tap by center only), `i` is tap space. ocr:true adds rapidocr fusion (python sidecar, `pip install pilotdroid[ocr]` — degrades to normal output + honest hint when absent, no tesseract fallback): canvas/image text becomes ocr_only elements tappable by center (no stale-guard, re-perceive after action). ocr_mode fast(default ~270ms)/quality(+9pp menu recall ~1s). Same numbering space as screenshot_annotated and compat/som.py","inputSchema":schema(
+            &[("max_label",prop("integer","label char cap, default 28")),("ocr",prop("boolean","OCR text fusion tier, needs python3 + pip install pilotdroid[ocr], default false")),("ocr_mode",prop("string","fast (default, ~270ms) | quality (+9pp menu recall, ~1s)"))],&[])},
+        {"name":"screenshot_annotated","description":"SoM-lite perception: screenshot JPEG with the describe_screen element ids drawn as numbered boxes at their bounds (scale fixed 1.0; path = file bypass preferred, else base64). Response also carries the same-dump `elements` array — each element has `id` (the image label, SoM space) and `i` (the tap_index/set_text_index space): to act on a labelled box read its `i` from `elements`, never feed `id` straight to tap_index (they diverge whenever a non-interactive node precedes an interactive one). ocr:true fuses rapidocr canvas/image text into BOTH the image (white inverted labels for ocr_only elements) and the elements array — same numbering space as describe_screen ocr","inputSchema":schema(
+            &[("path",prop("string","output file")),("quality",prop("integer","1-100, default 80")),("ocr",prop("boolean","OCR fusion tier — white inverted labels for ocr_only elements, default false")),("ocr_mode",prop("string","fast (default) | quality"))],&[])},
         {"name":"verify_after","description":"closed-loop verify (no u2 equivalent): run one action op → settle_ms → assert on fresh dump. action={tool,args} (side-effect/read ops only); expect={exists:<sel>} and/or {absent:<sel>} and/or {text:<s>} and/or {layout_changed:<bool>} and/or {state:{match:{text|desc|class|i},checked|selected|enabled|focused:bool}} — the state kind asserts widget flags after the action (tap ok≠effect); match.i uses the same interactive index space as list_elements (ANDs with other match keys, never short-circuits); returns {action,checks,pass}","inputSchema":schema(
             &[("action",prop("object","{tool,args} — e.g. {tool:'tap',args:{x,y}}")),("settle_ms",prop("integer","default 500")),("expect",prop("object","{exists|absent|text|layout_changed|state}"))],
             &["action","expect"])},

@@ -8,7 +8,7 @@
   (Details: CONTRIBUTING.md "worktree/磁盘" section.)
 - Verify commands: `cargo test --workspace`, `cargo fmt --all --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`,
-  `agent/scripts/verify-agent.sh <serial> <port>`, `pilotdroid-cli -s <serial> setup`.
+  `agent/scripts/verify-agent.sh <serial> <port>`, `pilotdroid-cli -s <serial> setup`, `PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py` (OCR 引擎回归钉,纯 host 无需设备,exit 1=pin 跌破).
 - Forward hygiene: killed `serve`/bench sessions leak `adb forward` rules —
   `pilotdroid setup` step 6 lists orphans; remove listed ones only.
 - Embedded jar: `agent/agent.jar` is committed and compiled into
@@ -41,3 +41,12 @@
   `try_clone` shows the client a half-open socket (read timeout) instead
   of FIN — that race produced the `dead_agent_recovery_exhausted`
   Timeout-vs-Io CI flake (fixed db62975).
+
+## Shell 拼接硬规则(W3,ledger §72)
+
+凡经 `adb shell`/u2shim `shell()` 拼接进远端 sh 命令行的**外部输入**(MCP 入参/屏幕文本/网络数据),必须过统一校验层或登记豁免:
+- Rust:`pilotdroid_agent::shellvalidate` — `valid_pkg`/`valid_activity`/`valid_shell_token`/`shell_single_quote`(兜底,优先级最低);
+- python:`u2shim.Device._check_pkg`(新类型输入参照 Rust 层补齐同族校验器);
+- 豁免仅限三类且必须注释注明:编译期常量/内部构造(如 pid/时间戳路径)/regex 已约束字符集的二次抽取;
+- `shell` 子命令与 `d.shell()` 的 raw 透传属功能契约本身,不在此列;
+- 新增 shell 触点未过层 = review 拒收,与 fmt/clippy 同级硬闸。

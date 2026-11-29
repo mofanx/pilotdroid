@@ -11,6 +11,7 @@ use pilotdroid_adb::{AdbTransport, ShellOutput};
 use pilotdroid_proto::payload::*;
 
 use crate::{
+    shellvalidate::{valid_activity, valid_pkg},
     AgentClient, AgentError, AgentManager, MediaClient, MediaEvent, Result, AGENT_SOCKET,
     MEDIA_SOCKET,
 };
@@ -156,7 +157,9 @@ impl<T: AdbTransport> Device<T> {
     pub fn app_start(&mut self, pkg: &str, activity: Option<&str>) -> Result<()> {
         let pkg = valid_pkg(pkg)?;
         let cmd = match activity {
-            Some(act) => format!("am start -n {pkg}/{act}"),
+            // act 是 MCP 入参直通——t1 审计前未校验,`am start -n`
+            // 单行拼接下同注入面(ledger §72)。
+            Some(act) => format!("am start -n {pkg}/{}", valid_activity(act)?),
             None => format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"),
         };
         let out = self.shell(&cmd)?;
@@ -932,23 +935,6 @@ fn is_dead_transport(e: &AgentError) -> bool {
         e,
         AgentError::Io(_) | AgentError::Protocol(pilotdroid_proto::ProtocolError::Io(_))
     )
-}
-
-/// Package names feed device shell commands — anything outside the
-/// android package charset is a shell-injection vector through MCP
-/// args. Validates to `[a-zA-Z0-9_.]` (plus the occasional `$` for
-/// inner-class activity suffixes is NOT needed at package level).
-fn valid_pkg(pkg: &str) -> Result<&str> {
-    if !pkg.is_empty()
-        && pkg.len() <= 256
-        && pkg
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
-    {
-        Ok(pkg)
-    } else {
-        Err(AgentError::Args(format!("invalid package name: {pkg:?}")))
-    }
 }
 
 /// `pm install/uninstall/clear` print `Success` or `Failure [REASON]`

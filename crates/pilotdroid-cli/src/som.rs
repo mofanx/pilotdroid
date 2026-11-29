@@ -263,6 +263,12 @@ const MAX_OCR_BLOCKS: usize = 40;
 /// label-sized tree node back-fills `ocr_text`; an unclaimed block
 /// becomes a synthetic `ocr_only` element (tap by `center`).
 pub fn describe_ocr(xml: &str, max_label: Option<usize>, blocks: &[OcrBlock]) -> Value {
+    emit(&fused_elements(xml, blocks), max_label)
+}
+
+/// a11y 枚举+OCR 融合后的元素表——describe_ocr 与 annotate_ocr
+/// 共用同一编号空间(图标签=elements payload id,零 id-vs-i 歧义)。
+pub fn fused_elements(xml: &str, blocks: &[OcrBlock]) -> Vec<El> {
     let mut els = enumerate(xml);
     let mut blks: Vec<&OcrBlock> = blocks.iter().collect();
     blks.sort_by(|a, b| b.conf.total_cmp(&a.conf));
@@ -323,7 +329,7 @@ pub fn describe_ocr(xml: &str, max_label: Option<usize>, blocks: &[OcrBlock]) ->
             });
         }
     }
-    emit(&els, max_label)
+    els
 }
 
 fn contains(bounds: Option<[i32; 4]>, x: i32, y: i32) -> bool {
@@ -535,6 +541,45 @@ pub fn annotate(jpeg: &[u8], xml: &str, quality: u8) -> Result<Vec<u8>> {
     if skipped > 0 {
         eprintln!("pilotdroid-som: {skipped} elements skipped (no/degenerate bounds)");
     }
+    Ok(buf)
+}
+
+/// `screenshot_annotated ocr:true`——同一图内画 a11y 元素+OCR
+/// 合成元素(ocr_only 白底黑字反色标签),编号与 describe_ocr
+/// elements payload 逐位一致(同一 fused_elements 表)。
+pub fn annotate_ocr(jpeg: &[u8], xml: &str, blocks: &[OcrBlock], quality: u8) -> Result<Vec<u8>> {
+    let img = image::load_from_memory_with_format(jpeg, ImageFormat::Jpeg)
+        .context("decode screenshot jpeg")?
+        .to_rgb8();
+    let els = fused_elements(xml, blocks);
+    let mut img = img;
+    for e in &els {
+        let Some(b) = e.bounds else { continue };
+        let (l, r) = (b[0].min(b[2]), b[0].max(b[2]));
+        let (t, bot) = (b[1].min(b[3]), b[1].max(b[3]));
+        if r <= l || bot <= t {
+            continue;
+        }
+        let color = if e.ocr_only {
+            [255, 255, 255] // ocr_only 反色——一眼区分合成元素
+        } else {
+            PALETTE[(e.id - 1) % PALETTE.len()]
+        };
+        rect_outline(&mut img, l, t, r, bot, color, 3);
+        let tag = e.id.to_string();
+        let tw = tag.len() as i32 * 6 - 1;
+        fill_rect(&mut img, l, (t - 14).max(0), l + tw + 8, t.max(14), color);
+        let fg = if e.ocr_only {
+            [0, 0, 0]
+        } else {
+            [255, 255, 255]
+        };
+        draw_digits(&mut img, l + 4, (t - 12).max(0) + 1, &tag, fg);
+    }
+    let mut buf = Vec::with_capacity(jpeg.len());
+    JpegEncoder::new_with_quality(&mut buf, quality)
+        .encode_image(&img)
+        .context("encode annotated jpeg")?;
     Ok(buf)
 }
 

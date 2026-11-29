@@ -45,6 +45,10 @@ public class HarnessActivity extends Activity {
         private final float stroke;
         private final Typeface qingke, kuaile;
         private boolean gtWritten = false;
+        // 盲驾闭环:menu 项命中表(首绘后不变——rnd 按 seed 确定性重放)
+        private final java.util.ArrayList<Rect> hitRects = new java.util.ArrayList<>();
+        private final java.util.ArrayList<String> hitTexts = new java.util.ArrayList<>();
+        private String tapped = null;
 
         // menu-like items (clickable role) + noise items
         private static final String[] MENU = {"开始游戏", "继续冒险", "设置", "商店", "背包", "退出"};
@@ -119,6 +123,24 @@ public class HarnessActivity extends Activity {
                 Log.e(TAG, "draw error", e);
             }
 
+            // 盲驾视觉反馈:命中菜单项后画横幅——纯 canvas,
+            // 零 a11y,只能被 OCR 感知链读到(闭环验证点)
+            if (tapped != null) {
+                float density2 = getResources().getDisplayMetrics().density;
+                Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                fp.setTypeface(kuaile);
+                fp.setTextSize(28 * density2);
+                fp.setColor(Color.WHITE);
+                Paint sp2 = new Paint(fp);
+                sp2.setStyle(Paint.Style.STROKE);
+                sp2.setStrokeWidth(3 * density2);
+                sp2.setColor(Color.rgb(10, 10, 30));
+                String fb = "hit:" + tapped;
+                float fx = W * 0.10f, fy = H * 0.94f;
+                canvas.drawText(fb, fx, fy, sp2);
+                canvas.drawText(fb, fx, fy, fp);
+            }
+
             if (!gtWritten && W > 0) {
                 gtWritten = true;
                 writeGt(items, W, H);
@@ -174,6 +196,30 @@ public class HarnessActivity extends Activity {
             it.put("sizeSp", px / getResources().getDisplayMetrics().density);
             it.put("font", face == qingke ? "qingke" : "kuaile");
             items.put(it);
+            if (role.equals("menu")) {
+                Rect hr = new Rect((int)(x + bounds.left) - pad, (int)(y + bounds.top) - pad,
+                                   (int)(x + bounds.right) + pad, (int)(y + bounds.bottom) + pad);
+                int[] loc2 = new int[2];
+                getLocationOnScreen(loc2);
+                // 命中表用 view 局部坐标——MotionEvent 同坐标系
+                hitRects.add(hr);
+                hitTexts.add(text);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent ev) {
+            if (ev.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                int tx = (int) ev.getX(), ty = (int) ev.getY();
+                for (int i = hitRects.size() - 1; i >= 0; i--) {
+                    if (hitRects.get(i).contains(tx, ty)) {
+                        tapped = hitTexts.get(i);
+                        invalidate();
+                        return true;
+                    }
+                }
+            }
+            return true;
         }
 
         private void writeGt(JSONArray items, int W, int H) {

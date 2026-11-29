@@ -1035,6 +1035,7 @@ class Device:
 
     def app_info(self, pkg):
         """u2 `d.app_info(pkg)` subset: versionName/versionCode/flags."""
+        self._check_pkg(pkg)
         out = self.shell(f"dumpsys package {pkg}").output
         def grab(key):
             m = re.search(key + r"=([^\s]+)", out)
@@ -1242,6 +1243,7 @@ class Device:
         <pkg>` alone misses custom `android:process` names and
         `:remote`-only states — u2 consults running-tasks, so we fall
         back to a `ps` scan (same source as `app_list_running`)."""
+        self._check_pkg(pkg)  # 防御纵深:当前调用方受约束,拼接点本体仍须过层(t4 nit)
         out = self.shell(f"pidof {pkg}").output.strip().split()
         if out:
             return int(out[0])
@@ -1509,6 +1511,13 @@ class Device:
     def set_ime(self, ime_id):
         """u2 `d.set_ime(ime_id)` — switch default input method
         (`ime list -s` for ids). Returns the `ime set` exit code."""
+        # t4 复核真缺口:adb argv 设备端拼单行 sh(argv 零防护活体实证),
+        # ime_id 变参直通即注入。ime id 形态 `com.x/.YService`,
+        # 字符集同 activity(多一个 `/` 组件分隔)。
+        if not ime_id or len(ime_id) > 512 or \
+                not all(c.isascii() and (c.isalnum() or c in '._$/')
+                        for c in ime_id):
+            raise ValueError(f"invalid ime id: {ime_id!r}")
         return self._sh(["adb", "shell", "ime", "set", ime_id])
 
     def ime_list(self):
@@ -1539,6 +1548,7 @@ class Device:
         """u2 `d.app_auto_grant_permissions(pkg)` — `pm grant` every
         permission the manifest requests; non-runtime perms fail
         harmlessly (pm exits nonzero, ignored)."""
+        self._check_pkg(pkg)
         out = self.shell(f"dumpsys package {pkg}").output
         m = re.search(r"requested permissions:(.*?)"
                       r"(?:install permissions|runtime permissions|"
@@ -1778,7 +1788,9 @@ class _ScreenRecord:
     /sdcard via /system/bin/screenrecord, SIGINT-finalize + pull."""
 
     def __init__(self, dev, output, time_limit):
-        self.dev, self.output, self.limit = dev, output, time_limit
+        # t4 复核真缺口:str(self.limit) 直通 argv(拼接零防护),
+        # int() 强转拒非数值——型混淆注入闭合。
+        self.dev, self.output, self.limit = dev, output, int(time_limit)
         self.remote = f"/sdcard/pilotdroid_rec_{int(time.time())}.mp4"
 
     def __enter__(self):

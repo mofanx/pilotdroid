@@ -244,3 +244,37 @@ benchmark/suite 跑旧 targetSdk app 前需先放行（openatx u2 官方
   显式 unavailable。定位:这是 diagnostics/观测面,与自动化核心
   宣称无涉;前瞻式「是否进前台」用 `app_current`+`watch`,
   本面只答回溯式「用了多久/开过没有」。
+
+## OCR 感知面编号空间与 `ocr_only` 诚实语义(W2b,v0.12.0)
+
+**三套编号空间关系**(describe_screen/screenshot_annotated 共用):
+
+| 空间 | 字段 | 用途 | 覆盖 |
+|---|---|---|---|
+| SoM 空间 | `id`(图标签同值) | 人眼/VLM 读图引用,tap by `center` | 全部元素含 ocr_only |
+| tap 空间 | `i` | `tap_index`/`set_text_index`/`verify_after.match.i` | **仅 a11y 树元素** |
+| OCR 合成 | ocr_only 元素 `i` 不存在(序列化无 `i` 键) | 只能按 `center` 坐标点选 | 画布/图像文本 |
+
+**`ocr_only` 诚实语义**——它是像素级合成元素,无 a11y 节点背书:
+
+1. **无 stale-guard**:`tap_index` 的 layout/pkg 漂移保护基于 a11y dump
+   比对;ocr_only 无树节点,**像素内容漂移不可检测**——按 center 点选
+   是 fire-and-forget,消费者必须在动作后重新感知(verify_after 或
+   再次 describe)闭环,不得假设「还是那帧」;
+2. `clickable:false` 恒真(无节点无所谓 clickable)——它只承诺
+   「这帧这里有这几个像素字」,不承诺可点性;命中语义由应用定;
+3. 坐标系 = **screencap 截图像素 = input 注入坐标系**(随当前旋转),
+   与 a11y bounds 同空间——融合匹配(中心点落宿主)依赖此一致性;
+4. `ocr_conf` 为识别置信度(0-1),fusion 按 conf 降序截断
+   MAX_OCR_BLOCKS=40(状态栏噪声通常低 conf 被自然挤出);
+5. 宿主回填:OCR 块中心落入「无文本且面积 ≤4x 块」的 a11y 节点时
+   不造合成元素,而是回填该节点 `ocr_text`——此时元素有 `i`
+   可 tap_index,stale-guard 照常生效。
+
+**双操作点**:`ocr_mode` fast(默认,det480+nocls,实测感知周期
+稳态 430-690ms)/quality(默认 det,~1.2s,menu 检出 +9pp)。
+小字号文本(<28sp 级)fast 态可能漏检——质量敏感场景用 quality。
+
+**依赖诚实前置**:python3+`pip install 'pilotdroid[ocr]'`(ADR-009);
+缺失时 `ocr.available:false`+hint,**无 tesseract 回退**(死引擎,
+9.8% 召回假可用不如显式缺席)。

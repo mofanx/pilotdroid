@@ -112,6 +112,16 @@ warn（M12 起；stdout 仍只有 JSON-RPC，不污染协议流）。**两个 se
 经官方 python `mcp` SDK 与 Devin CLI 实测握手通过（`spike/e2e/mcp_client_check.py`
 + `agent_e2e_transcript.txt`）；initialize 应答同时透出 `agentVer`（设备 jar 版本）。
 
+### OCR 视觉感知（v0.12.0，a11y 盲区场景）
+
+游戏/画布/GL 直绘界面没有 a11y 节点——`describe_screen`/`screenshot_annotated`
+的 `ocr:true` 模式用 rapidocr 把像素文本融合回感知面：画布文字成为
+`ocr_only` 合成元素（按 `center` 点选），`ocr_mode` fast（稳态 430-690ms
+全链路）/quality（检出 +9pp）双操作点。集成形态为 python sidecar+
+可选 extra（ADR-009）：`pip install 'pilotdroid[ocr]'`，不用 OCR 零依赖；
+brew/纯二进制用户需系统 python3+该 extra。诚实语义（无 stale-guard、
+编号空间三态）见 `compat/SUPPORTED.md`。
+
 ### AI agent loop 模板（M31）
 
 weditor/u2inspector 在 AI 时代的等效物不是 GUI 查看器，而是一段可跑的

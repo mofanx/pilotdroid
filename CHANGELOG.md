@@ -6,6 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-11-29
+
+### Added
+
+- **OCR 视觉感知面**:`describe_screen`/`screenshot_annotated` 新增 `ocr:true`
+  模式——rapidocr 融合画布/图像文本为可点选元素(ADR-009 python sidecar+
+  `pilotdroid[ocr]` 可选 extra,零隐式重依赖);`ocr_mode` fast/quality 双操作点;
+  ocr_only 诚实语义+编号空间三态入 compat/SUPPORTED.md;
+- W3 shell 校验层:`shellvalidate` 四校验器(Rust)+统一拼接点审计,
+  硬规则入 AGENTS.md(未过层=review 拒收);
+- `spike/ocr-harness/regression-pin.py` GT 回归钉+blinddrive-ocr.py 盲驾实证脚本。
+
+### Fixed
+
+- shell 注入真缺口×4 闭合:`app_start` activity 直通、`app_info`/
+  `app_auto_grant_permissions` pkg 漏网(t1);`set_ime` ime_id、
+  `screenrecord` time_limit 型混淆(t4 复核活体命中,t5 闭合);
+  `_pidof` 拼接点防御纵深补校验。
+
+### Changed
+
+- `describe_screen ocr:true` 引擎换血:tesseract(12 配置矩阵实证最高召回
+  9.8% 死区)→rapidocr 3.x(W2a 对拍当选,速态 268ms/menu 76.4%)。
+
+### Removed
+
+- tesseract OCR 集成路径(死引擎移除,无回退——诚实缺席优于伪可用)。
+
 ## [0.11.2] — 2026-11-29
 
 ### Fixed
