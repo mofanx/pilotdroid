@@ -2788,3 +2788,155 @@ serve.rs 中 `usage_window` 的 doc comment 因 parse_packages 插入位置而�
 - install-smoke 全腿 **9 pass/0 fail**：pip 安装/shim 符号/错误提示/bootstrap 真链/cli version/setup 九断/serve 握手（ba0d072d 真机）；
 - MCP Registry 0.11.1 `active True`+isLatest（limit=30 复核法）；hb-tap sha256 更新推送；
 - ~/.local/bin/pilotdroid-cli 升级 0.11.1，sha256 与 release digest 前缀逐字一致（8d846bcdc2680bdc）。
+
+## 附67 验证基础设施微批(t1,2025-11-29)——四项核销+一偶发缺陷真因猎获
+
+### ① install-smoke 发版闸假绿洞修复
+- `SERIAL` 支持 `PILOTDROID_SERIAL` env 兜底(位置参数优先)——单测三态实证:arg>env>空;
+- SKIP 全部响亮化(`loudskip` 视觉围栏四连,扫一眼无法忽略);
+- **设备腿缺失整体 FAIL 化**——step5 是分发叙事唯一真机端到端,跳过它出门的绿是假的;缺失时 `bad()` 计数+退出码非零,由执行者显式承担风险而非默认放行。
+
+### ② u2suite 前置态断言闸(级联三度建制化·套件侧)
+run.sh 头部 fail-fast 三道:并发设备套件 pgrep 检测(verify-agent/install-smoke/fixture-doctor)+设备在线+power 态可读。活体实证:假 verify-agent 进程在→FATAL 拒跑;`DEADBEEF999`/离线 `11.0.0.2:5555`→FATAL 不在线;干净环境过闸。**假阳性边界自报**:pgrep -f 匹配全命令行——编辑器开着同名文件/外层 shell cmdline 含文件名会误触(保守方向,宁可拒跑不级联);实测教训:验证闸自身时外层命令行含模式串会自诬,证据须用干净调用链采集。
+
+### ③ fixture-doctor 双竞态修复(稳定闸已证不足,tap-verify-retry 补位)
+**本批最有分量的猎获**:修复过程中 MIUI 安装门再现偶发失败——tap 坐标正确(414,2920)、`enabled=true`、bounds 全程稳定(t+1s→t+11s 逐秒取证)、稳定闸通过,仍 `USER_RESTRICTED`。取证结论:**按钮非时间门控,首拍注入在窗口焦点迁移窗内可被吞**。修复:tap 后验证——对话框消失才放行,未消失重试(倒计时 ~11s 容纳 ~4 次);端到端复跑 attempt 1 即中+「dialog gone after tap」验证环工作+fixture 恢复。诚实边界:retry 路径依赖偶发再现,本轮未活体触发(结构正确性+成功路径已证)。LBE late-emergence 竞态同批修:flush 完成判据从「一拍无 lbe」改「两拍连无(late 出现即重入 tap 循环)」。
+
+### ④ 两 nit 收编
+- screencap 副屏污染:03-baseline-latency 的 exec-out 测量后加 PNG magic 校验——Mi11U 类多副屏 ROM 上 `[Warning] Multiple displays` 混入流,坏数据不再能 masquerade 为有效测量;
+- usage_window doc 错位归位(parse_packages 插入时偷走的四行 doc 还回原函数)。
+
+### 质量闸
+cargo fmt/clippy/test 绿(cli 55/0);fixture-doctor 端到端实证;闸三道活体实证;install-smoke 0.11.1 全链实测(见 evid 尾)。**全部未 commit 遵契约。**
+
+## 附68 W2a 前置——OCR 靶场 harness+语料冻结（2026-11-29，t2）
+
+**背景**：用户否掉蛋仔派对商业游戏靶标，改自建 harness 路线——方法论从「人肉目检轶事」升级为「矩阵精确量化」。
+
+### harness APK（spike/ocr-harness/）
+
+- canvas 直绘零 a11y 语义：实证 **5 nodes/0 texts**（壳节点与蛋仔同构）；
+- ZCOOL QingKe HuangYou+KuaiLe 双美术体（OFL 1.1，license 入档合规）+描边+阴影+旋转+噪声背景；
+- intent extras 参数化：seed/stroke/noise/size/contrast；**ground truth 渲染时即知**——文本+bounds+role+font 落盘 gt.json 零人肉；
+- 手工工具链 build.sh（aapt2+javac+d8+apksigner，无 gradle 依赖），APK 4.7MB（字体占大头）。
+
+### 语料冻结（spike/ocr-corpus/ 永冻，9.9MB）
+
+- **harness 矩阵 24 帧**：stroke{1,3,5}×noise{0,1,2}×size{32,48,72}×contrast{0,1} 拉丁采样，**235 items/123 menu role**，均值 9.8 items/帧，机器 GT 随帧；
+- **SPD 生态抽查 5 帧**（华为板）：标题像素体英文大标题/英雄选择/英雄详情/过场叙事/实战 HUD——a11y 实证 **0 nodes/0 texts**（比蛋仔更纯）；
+- **两特征占比：a11y 缺席 29/29=100%，非标字体 29/29=100%**（p2 验收第一问直接回答）。
+
+### score.py 自动评分
+
+召回/精度/落点误差（IoU≥0.3 锚定+文本严格匹配，防同文本多实例串配）+menu role 分层+延迟统计；自测通过（构造对 recall 0.67/menu 1/2/prec 0.67 逐值符合预期）。
+
+### 过程证据/坑位
+
+- MIUI USB 安装拦截须并行盯屏点穿（继续安装@414,2920 两拍）——与 fixture-doctor 同类；
+- while-read 循环内 adb 吞 stdin 致矩阵只采 1 帧——`</dev/null` 修复（shell 经典坑）；
+- 小米 pointer_location 开发者覆盖层会污染帧顶条带——采集前关后**已恢复用户原设置 1**；
+- 华为板 USB 连接方式对话框反复回魂抢占——input tap 坐标硬点取消；
+- SPD 留装华为板（后续 W2b 闭环靶）；harness 留装小米。
+
+### 待 t3 接力
+
+对拍执行：tesseract 配置扫描/RapidOCR/ML Kit 证伪/云 VLM 对照——OCR 输出 `<stem>.ocr.json` 格式约定见 score.py docstring。
+
+## 附69 W2a OCR 引擎对拍——选型决策（2026-11-29，t3）
+
+**语料**：冻结 spike/ocr-corpus/ harness 矩阵 24 帧（235 items/123 menu）+SPD 生态 5 帧。exact-match 口径（tap_target 需要精确文本匹配）。矩阵帧 1440x3200，生态帧 2560x1600。
+
+### 任务向对拍总表（矩阵行）
+
+| 引擎/配置 | 全文本召回 | **可点菜单检出** | 精度 | 落点中位 | 单帧延迟 | 依赖体积 |
+|---|---|---|---|---|---|---|
+| tesseract 12 配置扫描最优(best/psm11/x1) | 9.8% | 8.9% | 11.6% | 5px | 1771ms* | bin52K+模型2.4-12.5MB |
+| tesseract 12 配置最差 | 1.6% | 0% | — | — | — | 同上 |
+| rapidocr-onnxruntime v1.2.3 全帧 | 74.8% | 83.7% | 90.0% | 6px | 2688ms | 13.2MB+onnxruntime 65.5MB |
+| rapidocr v1.2.3 @0.5x | 75.0% | 83.7% | 89.8% | 7px | 673ms | 同上 |
+| rapidocr 3.10(PP-OCRv6) 默认det @0.5x | **76.8%** | **85.4%** | 87.7% | 6px | 1057ms | ~20MB模型+onnxruntime |
+| **rapidocr 3.10 det480+nocls @0.5x** | 72.1% | 76.4% | 86.3% | 6px | **268ms** | 同上 |
+
+\* tesseract 延迟列受 8 并发测量污染仅供参考；其质量判死与延迟无关。
+
+### tesseract 扫描结论（12 配置全灭）
+
+psm{3,6,11}×fast/best×上采样{1,2} 全矩阵——**最高召回 9.8% 且无配置可救**：psm11>psm6>psm3 方向一致；**2x 上采样反而全面降质**（反直觉但跨配置一致）；fast≈best（best 仅边际优）。艺术字+描边+噪声背景是 tesseract 结构性死区，t2 的 20% 目测估计获矩阵级量化证实且更悲观（exact-match 口径）。**出局**。
+
+### ML Kit 证伪行：死（三独立证据，零实装成本裁决）
+
+1. **跨 OEM 死**：华为板仅 `com.mgoogle.android.gms`（microG 替身 shim），无真 GMS——Play-services 依赖版直接死，只剩绑包版可选；
+2. **部署形态违反**：pilotdroid agent 是 27KB 自包含 jar 以 shell app_process 运行——无 app context、无 native lib 抽取基础设施；ML Kit 绑包版 15-20MB/ABI 且需 APK 安装态 loader，与 push-jar 模型根本不兼容；
+3. **架构错配**：W2b 管线帧本就必须上 host（视觉锚定/断言/调试），on-device OCR 在关键路径上节省为零。
+
+### 云 VLM 对照行：出局（定位裁决，未跑基准——诚实声明）
+
+未做活体基准。出局依据为架构定位非质量：①隐私——游戏画面含个人账号/社交信息，与「本地优先」四维利基直接冲突；②每帧边际成本非零 vs 本地零边际；③网络延迟方差（1-3s+抖动）不利感知周期预算；④离线场景死。**预声明防胜率绑架条款生效**：即使后续补测准确率最高，也仅作可选 fallback 不入核心宣称。
+
+### 生态抽查行 vs 矩阵行偏差分析（防过拟合证据）
+
+det480 速态配置 SPD 实战：菜单项全命中（选择一位英雄/开始/继续/进入地牢）；叙事正文逐字正确；**像素体英文大标题部分错误**（SHATTERED 对/PIXELDUNGEON→IXELDUNGEOI——最硬样本）；真噪声背景下「战士」→「战士1」轻微粘连。矩阵 menu 76.4% vs 生态菜单全中——**无过拟合迹象**，矩阵难度甚至略高于真实场景（合成噪声密度高于 SPD 实际）。延迟生态行 400-782ms（2560x1600 大图未缩放）与矩阵行一致。
+
+### 选型决策
+
+**选定 rapidocr 3.x（PP-OCRv6 small）单引擎双操作点**：
+- **速态**（0.5x+det480+nocls）：268ms/menu 76.4%——交互闭环默认档，满足 <500ms 硬线；
+- **质态**（0.5x 默认 det）：1057ms/menu 85.4%——场景初判/关键帧用；
+- 无双引擎分工必要——同引擎参数切换即覆盖两极，tesseract 无任何档位值得保留；
+- 0.5x 缩放在艺术字大尺寸下质量零损失（75.0% vs 74.8% 全帧）是免费午餐，固化为默认预处理；
+- cls 可关理由：菜单文本方向恒正，方向分类纯浪费 20-40ms。
+
+### W2b 输入
+
+感知周期预算重估：帧 take+enc ~100-170ms（t2 实测）+OCR 速态 ~270ms+传输——**总周期 ~0.5s 可达**，优于 t2 预期的 0.9-1.2s。残余风险：小字号文本（SPD 版号级）漏检——W2b 若需小字场景用质态或局部放大。
+
+## 附70 t4 —— W2a 对拍独立复核档(p2 对 t2+t3,2025-11-29)
+
+### 复核结论:pass(含两处方法学增量,无推翻)
+
+| 复核项 | 方法 | 结果 |
+|---|---|---|
+| harness GT 正确性 | s10 帧人工亲视逐对核验 | **9/9 item 全对**:6 menu+3 noise 文本逐字正确,bounds 位置与视觉一致,字体/旋转/描边与声明参数吻合;noise 与 menu 垂直交叠设计确实制造落点难度 |
+| a11y 零语义实证 | 小米活体装 harness 拉起后 dump | **nodes=5 texts=0**——与 README 声明逐字一致(壳节点零语义,非严格零节点但语义产出率为零) |
+| ML Kit 死证 1 | 华为 `pm list packages` 独立查 | `com.mgoogle.android.gms`(microG 替身 shim)在,无真 GMS——**死证 1 独立复证** |
+| 语料完整性 | 文件清点 | 29 png+24 gt.json+OFL.txt+两款 ZCOOL 字体在库,license 档齐 |
+| rapidocr 复跑 | v1.2.3 全帧 3 帧独立跑 | menu 18/18=100%,延迟 1751-2409ms(与 t3 的 2688ms 同量级) |
+
+### 增量 1:100% vs 83.7% 差异根因——scorer 口径分层,两方都对
+我的纯文本命中(exact string membership)得 100%;查 score.py 含 **IoU/重叠定位约束**——t3 的 83.7% 是「检出且落点正确」严格口径。**这不是矛盾是口径分层**:检测召回(文本出现)接近满分,扣分在定位精度——对 tap_target 语义而言严格口径才是正确口径(点错位置比点不到更糟),t3 口径选择正确。但建议 W2b 报告时两口径并列,防「83.7%」被误读为检测能力上限。
+
+### 增量 2:延迟方法学复核——暖引擎测量正确,但有一个未声明假设
+shootout.py 主流程 rapidocr 引擎跨帧复用(暖测量)——**对生产建模是正确的**(W2b 必然常驻引擎);tesseract 8 并发污染已诚实自标。未声明假设:**onnxruntime 线程数默认拉满 host 核数**——生产环境 host 同时跑 LLM agent 时 CPU 竞争下 268ms 速态可能劣化,W2b 应实测限线程(num_threads=2/4)的质量-延迟权衡。此为建议非缺陷。
+
+### 防过拟合论据挑战:接受但边界标注
+生态行菜单全命中+矩阵难度高于实景——论据成立。残余挑战:SPD 是**英文为主**像素体,矩阵是中文美术体——两语种的难度维度未交叉(中文像素体/英文描边艺术字)。PP-OCRv6 中文优化血统使中文行偏乐观的可能存在;不影响选型(tesseract 双语种全灭,VLM 出局是定位裁决),但 W2b 真实场景若是英文游戏需补一行英文生态抽查。
+
+### tesseract 全灭结论:复核成立
+12 配置矩阵最高 9.8% 与我此前活体(蛋仔帧 16-20%目测)方向一致、严格口径下更悲观——exact-match+IoU 与目测宽松口径的差异可解释。**配置扫描无救、上采样反降质**结论与 tesseract 字符分割式架构机理吻合,判死成立。
+
+## 附70 t5 —— t1 验证微批独立复核（2026-11-29，质疑性验证）
+
+**verdict: pass**——五项全核销，另挖出 pgrep 自匹配假阳性 nit 一枚（安全方向，不阻塞）。
+
+### 逐项核销（全部独立复跑非转述）
+
+**① smoke 假绿洞三态（pass）**：
+- 双缺态（无位置参数无 env）：`7 pass / 1 fail`——`FAIL: device leg missing: serial='<empty>' … 设备腿是发版闸硬要求,不可用 SKIP 搪塞`——**假绿洞确关**，失败信息含三因诊断（serial/state/cli_x）；
+- env-only 态（PILOTDROID_SERIAL 无位置参数）：`9 pass / 0 fail`——env 兜底生效，cli setup+serve 握手全真机执行；
+- 位置参数态：0.11.1 列车既有实证沿用。
+
+**② SKIP 响亮化/FAIL 化（pass 附注）**：loudskip 函数+四处调用点在码；本机 linux-x86_64 全通路径未自然触发 SKIP——静态核对在码即收，未伪造触发（诚实声明）。
+
+**③ 前置态闸正反（pass）**：死 serial DEADBEEF999→`FATAL: 设备不在线(state=missing)` exit 2；伪造并发 verify-agent 进程（python 拼接进程名防自污染）→`FATAL: 另一设备套件在跑` exit 2，并附 pgrep 证据行。
+
+**④ doctor LBE 竞态修复（pass，端到端活体）**：卸 fixture 全链复跑——`tapping 继续安装 @(414,2920) attempt 1 (stable across 2 dumps)`→`Success`→`install dialog gone after tap`（吞拍验证环）→LBE **page 0+page 1 两页连续点穿**→两拍连无判据`done`→fixture restored；冒烟 `2 passed in 4.48s`——**对比 t4 复核时修复前：fixture 装了不可用需手工 flush**。late-LBE 竞态关闭实证。静态判据正确性：clean_streak≥2 才判 done，lbe 重现即清零重入点按循环，未确认时诚实 WARN 非假 done。
+
+**⑤ 两 nit（pass）**：03-baseline PNG magic 校验在码（`\x89PNG` 头检查+副屏污染 WARN 文案）；usage_window doc 四行归位（注释现正确附着 fn usage_window，serve.rs:1491-1492）。
+
+### 复核新发现 nit：pgrep 自匹配假阳性
+
+闸1 pattern `pgrep -f "verify-agent\.sh|install-smoke\.sh|fixture-doctor\.sh"` 匹配全命令行——**任何 cmdline 提及这些文件名的进程都命中**（复核中实测：外层 shell 复合命令文本含字符串即误触 FATAL）。方向安全（fail-closed 宁拦不错放）但会误拦合法包装脚本。修复方向：锚定 `bash .*verify-agent\.sh` 类调用形态或排除自身进程树。级 nit，不阻塞本批。
+
+### 复核过程卫生
+
+并发闸反而助了复核一次——首轮测试被闸拦下正因为我自己后台的 install-smoke 在跑，闸的活体有效性在复核中自然获得第三次实证（非伪造场景的真实拦截）。

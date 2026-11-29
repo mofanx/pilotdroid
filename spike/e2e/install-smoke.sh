@@ -9,13 +9,20 @@
 # 用法: spike/e2e/install-smoke.sh [serial]   每步打印 PASS/FAIL，末尾汇总。
 set -u
 # 被测发布版本；下个 milestone 只需改这一处（或 env 覆盖）。
-VER="${PILOTDROID_SMOKE_VER:-0.11.1}"
-SERIAL="${1:-}"
+VER="${PILOTDROID_SMOKE_VER:-0.11.2}"
+SERIAL="${1:-${PILOTDROID_SERIAL:-}}"
 ADB=(adb); [ -n "$SERIAL" ] && ADB+=( -s "$SERIAL" )
 V="$(mktemp -d)"; trap 'rm -rf "$V"' EXIT
 pass=0; fail=0
 ok()  { echo "PASS: $1"; pass=$((pass+1)); }
 bad() { echo "FAIL: $1"; fail=$((fail+1)); }
+# SKIP 响亮化(发版闸假绿洞修复):静默 SKIP 曾让设备腿从未执行却总体
+# 绿色出门——SKIP 必须视觉上无法忽略。
+loudskip() {
+  echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+  echo "!! SKIP: $1"
+  echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+}
 
 echo "=== 0. PyPI index 可见性轮询（publish 后索引传播有延迟）==="
 python3 -m venv "$V/venv"
@@ -48,7 +55,7 @@ root = ET.fromstring('<hierarchy><node text="OK" bounds="[0,0][1,1]"/></hierarch
 assert u2shim._xp_eval(root, "OK"), "_xp_eval shorthand miss"
 PY
 else
-  echo "SKIP: Device.xpath check gated on VER>=0.6.3 (VER=$VER lacks xpath-lite)"
+  loudskip "Device.xpath check gated on VER>=0.6.3 (VER=$VER lacks xpath-lite)"
 fi
 
 echo "=== 3. pip-only 用户的错误提示可行动（应指到 pilotdroid-cli 而非 pilotdroid setup）==="
@@ -68,7 +75,7 @@ if [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ]; then
   "$V/venv/bin/pilotdroid-cli" --version \
     && ok "bootstrap download→verify→exec" || bad "bootstrap chain"
 else
-  echo "SKIP: bootstrap 下载路径按 host platform 取 asset，本机非 linux-x86_64"
+  loudskip "bootstrap 下载路径按 host platform 取 asset，本机非 linux-x86_64"
 fi
 
 echo "=== 4. release 二进制 --version（linux x86_64，对照步）==="
@@ -80,7 +87,7 @@ if [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ]; then
     && "$V/pilotdroid-cli-linux-x86_64" --version \
     && ok "cli --version" || bad "cli download/--version"
 else
-  echo "SKIP: 非 linux-x86_64 host，改手动验证对应平台 asset"
+  loudskip "非 linux-x86_64 host，改手动验证对应平台 asset"
 fi
 
 echo "=== 5. CLI setup + serve MCP 握手（需设备）==="
@@ -95,7 +102,10 @@ if [ -n "$SERIAL" ] && "${ADB[@]}" get-state >/dev/null 2>&1 && [ -x "$CLI" ]; t
     | "$CLI" -s "$SERIAL" serve 2>/dev/null | grep -q '"tools"' \
     && ok "serve MCP handshake + tools/list" || bad "serve MCP handshake"
 else
-  echo "SKIP: 无 serial/设备或 CLI 未就绪"
+  # 设备腿缺失整体 FAIL 化(发版闸假绿洞):本节是分发叙事唯一的
+  # 真机端到端验,跳过它出门的"绿"是假的。无设备环境应显式失败,
+  # 由执行者决定补设备还是接受风险——而不是默认放行。
+  bad "device leg missing: serial='${SERIAL:-<empty>}' state=$("${ADB[@]}" get-state 2>&1 | head -1) cli_x=$([ -x "$CLI" ] && echo y || echo n) — 设备腿是发版闸硬要求,不可用 SKIP 搪塞"
 fi
 
 echo "=== summary: $pass pass / $fail fail ==="

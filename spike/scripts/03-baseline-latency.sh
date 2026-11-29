@@ -22,3 +22,13 @@ adb "${SEL[@]}" shell 'wc -c /sdcard/uidump.xml'
 run_n "screencap to device file"    5 adb "${SEL[@]}" shell screencap -p /sdcard/sc.png
 run_n "exec-out screencap pipe"     5 sh -c "adb ${SEL[*]+-s $DEV} exec-out screencap -p > '$OUT/sc.png'"
 ls -l "$OUT/sc.png"
+# Mi11U 副屏 caveat (ledger §66 nit): xiaomi multi-display devices mix
+# `[Warning] Multiple displays were found` into the exec-out stream —
+# the piped PNG is silently CORRUPT on those devices. Validate magic
+# bytes so a corrupt measurement can never masquerade as valid data;
+# the correct capture path on affected ROMs is device-file + pull.
+if [ -f "$OUT/sc.png" ] && ! head -c8 "$OUT/sc.png" | grep -q $'\x89PNG'; then
+    echo "WARN: exec-out screencap output is NOT a valid PNG (multi-display" \
+        "stderr pollution — Mi11U 副屏 class defect). Numbers above measure a" \
+        "corrupt stream; use device-file+pull path on this ROM." >&2
+fi

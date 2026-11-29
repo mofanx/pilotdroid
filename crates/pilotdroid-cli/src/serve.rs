@@ -1465,10 +1465,6 @@ fn call_tool<T: AdbTransport>(
     }
 }
 
-/// Resolve the usage_stats time window: explicit begin/end wins, else
-/// `days` lookback ending now. Pinned semantics: end must exceed begin;
-/// days clamped 1..=30 — a wider window only deepens the retention-truncation
-/// lie (OEMs keep ~5-10 daily files), so refuse it honestly.
 /// usage_stats packages arg — explicit type contract: a mistyped `packages`
 /// (string instead of array, or non-string elements) must not silently
 /// degrade to "no filter" and dump every package's usage. Wrong-shape input
@@ -1489,6 +1485,10 @@ fn parse_packages(args: &Value) -> Result<Option<Vec<String>>> {
     }
 }
 
+/// Resolve the usage_stats time window: explicit begin/end wins, else
+/// `days` lookback ending now. Pinned semantics: end must exceed begin;
+/// days clamped 1..=30 — a wider window only deepens the retention-truncation
+/// lie (OEMs keep ~5-10 daily files), so refuse it honestly.
 fn usage_window(args: &Value) -> anyhow::Result<(i64, i64)> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

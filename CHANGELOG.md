@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.2] — 2026-11-29
+
+### Fixed
+
+- 验证基础设施微批(ledger §67):install-smoke serial `PILOTDROID_SERIAL`
+  env 兜底+SKIP 响亮化+设备腿缺失 FAIL 化(发版闸假绿洞关闭);
+  u2suite 前置态断言闸(并发占用/设备在线/power 态 fail-fast);
+  fixture-doctor MIUI 安装门 tap-verify-retry(首拍吞注入竞态)+LBE
+  late-emergence 两拍连无判据;screencap exec-out PNG magic 校验
+  (副屏 stderr 污染不再 masquerade 坏数据)。
+- 本版**无运行时行为变更**——二进制与 0.11.1 逻辑等价(仅 serve.rs
+  一处 doc 注释归位);发版载体为 spike 验证链修复+W2a OCR 资产入库。
+
+### Added(spike 资产,不计入版本语义)
+
+- `spike/ocr-harness/`:OCR 靶场 harness APK(canvas 直绘+ZCOOL 美术
+  字体矩阵+自动 ground truth 标注)+`spike/ocr-corpus/` 冻结语料
+  29 帧(24 harness+5 SPD 生态)+shootout 对拍执行器——W2a 选型
+  决策证据链(rapidocr 3.x 当选,ledger §69/70)。
+
 ## [0.11.1] — 2026-11-29
 
 ### Fixed

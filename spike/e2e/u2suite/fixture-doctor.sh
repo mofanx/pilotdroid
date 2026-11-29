@@ -71,6 +71,7 @@ except Exception as e:
     sys.exit(0)  # install may still succeed if user taps manually
 
 deadline = time.time() + 20
+taps = 0
 # Transient-layout guard (ledger §61): a dump captured mid-animation once
 # produced stale bounds ~680px off and the tap missed the button. Only tap
 # when the SAME bounds are seen in two consecutive dumps ~250ms apart, and
@@ -82,6 +83,9 @@ while time.time() < deadline:
     except Exception:
         time.sleep(0.15); continue
     if 'securitycenter' not in xml:
+        if taps > 0:
+            print("install dialog gone after tap — proceed", flush=True)
+            break
         time.sleep(0.15); continue
     hits = []
     for m in re.finditer(r'<node[^>]*text="继续安装"[^>]*>', xml):
@@ -97,9 +101,18 @@ while time.time() < deadline:
         if stable == bounds:
             x = (bounds[0] + bounds[2]) // 2
             y = (bounds[1] + bounds[3]) // 2
-            print(f"tapping 继续安装 @({x},{y}) (stable across 2 dumps)", flush=True)
+            print(f"tapping 继续安装 @({x},{y}) attempt {taps+1} (stable across 2 dumps)", flush=True)
             c.inject_tap(x, y, wait_finish=True)
-            break
+            taps += 1
+            # Tap-verify-retry (ledger §64-nit): MIUI can swallow the first
+            # injected tap during the window-focus transition — correct
+            # coords + enabled=true yet USER_RESTRICTED anyway. After a
+            # successful tap the dialog VANISHES; if it's still here on the
+            # next scan the tap was swallowed and we retry (auto-deny hits
+            # ~11s, room for ~4 attempts).
+            stable = None
+            time.sleep(1.0)
+            continue
         stable = bounds
     else:
         stable = None
@@ -130,15 +143,29 @@ except Exception:
 # ReviewPermissionsActivity is MULTI-PAGE (clipboard/sensors page,
 # then sms/contacts/location page …) — loop taps until lbe leaves
 # the foreground or we run out of pages/attempts.
-deadline = time.time() + 20
+# LATE-EMERGENCE RACE fix (ledger §66 残余): the old loop broke the
+# moment lbe was absent from ONE dump — but the review activity can
+# emerge AFTER that first clean read (launch timing variance), leaving
+# the fixture gated behind an untapped page. Flush is only complete
+# when lbe is absent in TWO consecutive dumps ~1s apart; any lbe
+# reappearance re-enters the tap loop.
+deadline = time.time() + 30
 page = 0
+clean_streak = 0
+flushed = False
 while time.time() < deadline and page < 8:
     try:
         xml = c.dump()['payload'].get('xml', '')
     except Exception:
         time.sleep(0.3); continue
     if 'lbe.security.miui' not in xml:
-        break
+        clean_streak += 1
+        if clean_streak >= 2:
+            flushed = True
+            break
+        time.sleep(1.0)
+        continue
+    clean_streak = 0
     hit = None
     for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
         if m.group(1) == '确定':
@@ -152,7 +179,7 @@ while time.time() < deadline and page < 8:
     c.inject_tap(x, y, wait_finish=True)
     page += 1
     time.sleep(0.8)
-print("done", flush=True)
+print("done" if flushed else "WARN: LBE flush unconfirmed (late page may remain)", flush=True)
 PYEOF
 
 say "fixture restored: $PKG"
