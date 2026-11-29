@@ -2940,3 +2940,28 @@ shootout.py 主流程 rapidocr 引擎跨帧复用(暖测量)——**对生产建
 ### 复核过程卫生
 
 并发闸反而助了复核一次——首轮测试被闸拦下正因为我自己后台的 install-smoke 在跑，闸的活体有效性在复核中自然获得第三次实证（非伪造场景的真实拦截）。
+
+## 附71 v0.11.2 patch 列车全档(t6,2025-11-29)
+
+### 四面发件证据
+
+| 面 | 证据 |
+|---|---|
+| commit+tag | `6f9cd74`+v0.11.2 已 push;bump 四面(Cargo/pyproject/server.json×2/smoke VER)+CHANGELOG fold |
+| release CI | 7 资产全上(linux/macos/win cli+agent.jar+whl+sdist+SHA256SUMS);agent.jar sha `e2ba6a87` 与 0.11.1 逐字一致——**无运行时变更声明获二进制级实证** |
+| PyPI | pypi.yml `46232782132` success;索引 try1 可见;**draft→publish 手动一步**(release.yml 产 draft,publish 才触发 pypi 链——流程定性非缺陷) |
+| install-smoke | 二轮 **9 pass/0 fail**:pip install 0.11.2/shim 符号/错误提示/bootstrap 真链/cli download+version/setup 九断/serve 握手(ba0d072d);首轮 8/1 唯一 fail 为 step4 gh TLS 握手超时(网络瞬断,重跑自消——step3b bootstrap 下载链本就实证同路径) |
+| MCP Registry | mcp-publisher v1.8.16 publish 成功;latest endpoint 复核 `0.11.2` |
+| hb-tap | `d37ee7a` 推送——**顺带修复猎获的上列车真缺陷**:0.11.1 formula url 指 v0.11.0 资产而 sha256 为 0.11.1 值,brew install 必 mismatch;本版 version/url/sha256×2 四面一致 |
+| ~/.local/bin | 0.11.2 落位 sha256 `04720121d1ca20d091c5d20af3e27861457a0205f63b8fd8534c01d19a5a2859` 与 SHA256SUMS 逐字一致(text-busy 经 rename 替换法绕过) |
+
+### 列车方法学增量(防再发)
+
+1. **hb-tap 错位缺陷模式**:version/url/sha256 是三组独立字段,上列车只 bump 了 version+单侧 sha——**tap 更新必须四面同改**,建议下批加 formula 自检脚本(url 版本段==version 字段断言)入 train checklist;
+2. draft release 不触发 pypi 链——`gh release edit --draft=false` 是列车必要一步,非异常;
+3. step4 gh TLS 超时为已知环境 flake(两列车三度现身),smoke 步内重试或降级为 WARN 攒下批。
+
+### 本批遗留(诚实档)
+
+- forward_hygiene 7 orphan(历史验证会话泄漏,非本次列车产物,清理属设备维护非发版范围);
+- doctor retry 路径未活体触发/英文像素体生态抽查行待补/onnxruntime 限线程权衡待测——均系 W2b 输入非发版阻塞。
