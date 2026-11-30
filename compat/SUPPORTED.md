@@ -189,7 +189,13 @@ benchmark/suite 跑旧 targetSdk app 前需先放行（openatx u2 官方
   分层成 ACK vs 效果断言，u2 无此能力；`match.i` 归
   `list_elements` 同一 interactive 编号空间（即 `tap_index`/
   `set_text_index` 消费的空间）、
-  与其余 match 键 AND 组合，纯 text/desc/class match 搜全树）、
+  与其余 match 键 AND 组合，纯 text/desc/class match 搜全树；
+  **失败语义（W5）**：text/exists/absent check 失败时携带
+  `expected`/`actual_texts`（同一 fresh dump 提取，去重截断）
+  与 `near_miss`（互为子串即标——文本细微差异是最常见失败形态），
+  state check `found:false` 时携带 `near_candidates`（满足部分
+  match 键的前 2 个元素摘要，空数组=无近邻即真不在）；
+  pass=true 一律不携带（零 token 税））、
   `watch_arm{push}`（上条）。
 - **编号空间对照（三空间，勿混用）**：
   | 空间 | 产出面 | 过滤规则 | 消费面 |
@@ -205,7 +211,11 @@ benchmark/suite 跑旧 targetSdk app 前需先放行（openatx u2 官方
   `list_elements`/`describe_screen`/`screenshot_annotated` 均以
   自身 dump 同构填充（describe 系自 0.8.2 起——describe→tap_index
   原子消费同一 layout，无 TOCTOU 窗；stale-guard 仍护观测→动作
-  间漂移并以快照来源名报错）。`id` 仅供中心点
+  间漂移并以快照来源名报错——stale 错误自 W5 起单行列出
+  差异类型（`diff=pkg|layout|element`）、触发元素最后已知状态
+  （`target={text,class,bounds}`，index 消费场景快照内可取即给）
+  与恢复指引「re-observe with describe_screen/list_elements,
+  then retry with fresh index」）。`id` 仅供中心点
   坐标路径与截图标注对照；`ocr_only` 合成元素无 `i`（无 a11y
   节点，仅 center 可点、先天无 stale-guard）。快照携带
   **设备 serial 标签**——`select_device` 切换后作废旧快照/armed
@@ -275,6 +285,13 @@ benchmark/suite 跑旧 targetSdk app 前需先放行（openatx u2 官方
 **双操作点**:`ocr_mode` fast(默认,det480+nocls,实测感知周期
 稳态 430-690ms)/quality(默认 det,~1.2s,menu 检出 +9pp)。
 小字号文本(<28sp 级)fast 态可能漏检——质量敏感场景用 quality。
+
+**低置信降级语义(W5,阈值 conf<0.85 经验值)**:`tap_text` OCR 命中
+但低置信时结果携带 `confidence_note`(建议 quality 重试/重感知,
+艺术字体 fast 态精度劣化快);零命中报错候选附 conf 并末尾带
+`hint`(exact:false 子串 / quality 模态两条出路);
+`describe_screen ocr:true` 低置信元素占比 >30% 时顶层携带
+`ocr_quality_note` 一条(≤30% 静默,token 税原则)。
 
 **依赖诚实前置**:python3+`pip install 'pilotdroid[ocr]'`(ADR-009);
 缺失时 `ocr.available:false`+hint,**无 tesseract 回退**(死引擎,

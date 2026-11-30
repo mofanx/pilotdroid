@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-11-30
+
+### Added
+
+- **W5 错误语义可行动性升级(三类,纯信息增广非破坏变更)**——失败路径
+  才携带新字段,pass/命中语义与检查逻辑零改动,正确路径零 token 税:
+  1. `verify_after` 失败结构化 actual vs expected diff:text/exists/absent
+     check 失败时携带 `expected`/`actual_texts`(同一 fresh dump 提取,去重,
+     每项≤40 字符、总≤400 字符)与 `near_miss`(与实际文本互为子串即标——
+     文本细微差异是最常见失败形态);state check `found:false` 时携带
+     `near_candidates`(满足部分 match 键或占据 `match.i` 槽位的前 2 个元素
+     {text,class,bounds} 摘要,空数组=无近邻即真不在);
+  2. stale 错误上下文快照:单行 JSON-ish 列出差异类型
+     (`diff=pkg|layout|element`)、触发元素最后已知状态
+     (`target={text,class,bounds}`,index 消费场景从快照直取,无则略)
+     与恢复指引「re-observe with describe_screen/list_elements, then
+     retry with fresh index」;
+  3. OCR 低置信降级建议(阈值 conf<0.85,W2a 对拍语料经验分界):
+     `tap_text` OCR 命中低置信时结果携带 `confidence_note`;零命中报错
+     候选附 conf 并末尾带 `hint`(exact:false/quality 模态出路,仅 OCR 面);
+     `describe_screen ocr:true` 低置信元素占比 >30% 时顶层携带
+     `ocr_quality_note`(≤30% 静默)。
+
 ## [0.14.0] — 2026-11-30
 
 ### Added
