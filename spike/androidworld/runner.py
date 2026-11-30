@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""子集跑批器——全输出落盘取证(t7 纪律)。用法: runner.py <serial> [任务名过滤]"""
+import sys, time, json, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import awdrive, tasks
+
+def run_task(serial, t, log):
+    g = awdrive.Guardrails(max_steps=12, timeout_s=120)
+    sess = awdrive.Session(serial)
+    rec = {"task": t["name"], "serial": serial}
+    try:
+        t["setup"](serial)
+        time.sleep(1.0)
+        # setup 生效确认——非达标初态是任务前提
+        if t["kind"] == "toggle" and t["probe"](serial) == t["goal"]:
+            rec.update(result="INVALID", why="setup-ineffective")
+            return rec, g
+        if t["kind"] == "toggle":
+            out = awdrive.policy_toggle(sess, g, t["cat"], t["goal"],
+                                        lambda: t["probe"](serial))
+        elif t["kind"] == "slider_max":
+            out = awdrive.policy_slider_max(sess, g, t["cat"])
+        elif t["kind"] == "slider_min":
+            out = awdrive.policy_slider_min(sess, g, t["cat"])
+        elif t["kind"] == "openapp":
+            out = awdrive.policy_open_app(sess, g, t["pkg"])
+        else:
+            out = {"ok": False, "why": "no-policy"}
+        time.sleep(1.5)
+        ok = t["validate"](serial)
+        rec.update(result="PASS" if ok else "FAIL", why=out.get("why", ""),
+                   steps=g.steps, dur=round(time.time() - g.t0, 1))
+    except Exception as e:
+        rec.update(result="ERROR", why=str(e)[:120], steps=g.steps)
+    finally:
+        sess.close()
+    return rec, g
+
+def main():
+    serial = sys.argv[1]
+    filt = sys.argv[2] if len(sys.argv) > 2 else ""
+    os.makedirs("/tmp/awbatch", exist_ok=True)
+    logpath = f"/tmp/awbatch/{serial[:4]}-{int(time.time())}.jsonl"
+    rows = []
+    for t in tasks.TASKS:
+        if filt and filt not in t["name"]:
+            continue
+        rec, g = run_task(serial, t, logpath)
+        rec["trace"] = g.trace
+        rows.append(rec)
+        line = json.dumps({k: v for k, v in rec.items()}, ensure_ascii=False)
+        with open(logpath, "a") as f:
+            f.write(line + "\n")
+        print(f"{rec['task']}: {rec['result']} ({rec.get('why','')}) {rec.get('dur','')}s", flush=True)
+    np_ = sum(1 for r in rows if r["result"] == "PASS")
+    nf = sum(1 for r in rows if r["result"] == "FAIL")
+    print(f"== {np_} pass / {nf} fail / {len(rows)-np_-nf} other of {len(rows)} == log:{logpath}")
+
+if __name__ == "__main__":
+    main()

@@ -263,7 +263,14 @@ const MAX_OCR_BLOCKS: usize = 40;
 /// label-sized tree node back-fills `ocr_text`; an unclaimed block
 /// becomes a synthetic `ocr_only` element (tap by `center`).
 pub fn describe_ocr(xml: &str, max_label: Option<usize>, blocks: &[OcrBlock]) -> Value {
-    emit(&fused_elements(xml, blocks), max_label)
+    describe_fused(&fused_elements(xml, blocks), max_label)
+}
+
+/// `emit` surface for callers already holding the fused table —
+/// serve's describe_screen OCR tier needs the same elements for the
+/// low-confidence ratio (W5 ③): one fusion, no double parse.
+pub fn describe_fused(els: &[El], max_label: Option<usize>) -> Value {
+    emit(els, max_label)
 }
 
 /// a11y 枚举+OCR 融合后的元素表——describe_ocr 与 annotate_ocr

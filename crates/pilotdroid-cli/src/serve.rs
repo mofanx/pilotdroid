@@ -35,6 +35,13 @@ const PUSH_POLL_MS: u64 = 150;
 /// through `watch_events` — the documented degrade path.
 const PENDING_CAP: usize = 64;
 
+/// OCR low-confidence watermark behind the W5 ③ degrade hints
+/// (tap_text `confidence_note` / zero-hit `hint` / describe_screen
+/// `ocr_quality_note`). 经验分界:W2a 对拍语料中 fast 态 menu 检出
+/// 76.4%,误读块 conf 分布集中在 ~0.8 以下、真命中集中其上——经验值,
+/// 实证调优空间入 nit。
+const OCR_CONF_LOW: f32 = 0.85;
+
 /// Ops allowed inside `verify_after.action` — side-effect or read ops
 /// only; no batch/verify recursion, no stream/watch lifecycle tools
 /// (their acks don't map onto the action result envelope).
@@ -774,19 +781,26 @@ fn check_snapshot<T: AdbTransport>(
         snap.4,
         s.serial()
     );
+    // W5 ②: stale errors carry the drift type, the triggering
+    // element's last-known state (when an index op triggered the
+    // guard — snap.0 IS the snapshot vector, so tap_index/
+    // set_text_index context is always reachable here) and the
+    // recovery recipe — a bare "stale" forced the AI to guess which
+    // re-observe step it needed.
+    const REOBSERVE: &str =
+        "re-observe with describe_screen/list_elements, then retry with fresh index";
+    let tgt = stale_target(snap, want_i);
     let cur_pkg = s.app_current().ok().flatten().map(|(p, _)| p);
     anyhow::ensure!(
         cur_pkg == snap.2,
-        "snapshot stale — focused app changed ({:?} → {cur_pkg:?}); re-observe \
-         (list_elements/describe_screen)",
+        "snapshot stale — focused app changed ({:?} → {cur_pkg:?}); diff=pkg{tgt}; {REOBSERVE}",
         snap.2
     );
     // one dump yields both the layout signature AND the element list.
     let cur = s.list_elements(true)?;
     anyhow::ensure!(
         cur.layout_sig == snap.1,
-        "snapshot stale — layout changed since {src}; re-observe \
-         (list_elements/describe_screen)"
+        "snapshot stale — layout changed since {src}; diff=layout{tgt}; {REOBSERVE}"
     );
     if let Some(i) = want_i {
         // Signature deliberately ignores text (a ticking clock must not
@@ -799,13 +813,37 @@ fn check_snapshot<T: AdbTransport>(
             anyhow::ensure!(
                 old.class == new.class && old.text == new.text && old.desc == new.desc,
                 "snapshot stale — element {i} changed since {src} \
-                 ('{}' → '{}'); re-observe (list_elements/describe_screen)",
+                 ('{}' → '{}'); diff=element{tgt}; {REOBSERVE}",
                 old.text,
                 new.text
             );
         }
     }
     Ok(())
+}
+
+/// W5 ② stale-error element context: the triggering element's
+/// last-known state as compact JSON-ish suffix — empty fields elided
+/// (有则给,无则略;ElemInfo carries no resource-id, so `class` stands
+/// in as the identity hint). Empty string when the caller is not an
+/// index op or the index is out of the snapshot — never fabricated.
+fn stale_target(snap: &Snap, want_i: Option<usize>) -> String {
+    let Some(i) = want_i else {
+        return String::new();
+    };
+    let Some(e) = snap.0.get(i) else {
+        return String::new();
+    };
+    let mut parts = Vec::new();
+    if !e.text.is_empty() {
+        parts.push(format!("text:{:?}", e.text));
+    }
+    if !e.class.is_empty() {
+        parts.push(format!("class:{}", e.class));
+    }
+    let [l, t, r, b] = e.bounds;
+    parts.push(format!("bounds:[{l},{t},{r},{b}]"));
+    format!("; target={{{}}}", parts.join(","))
 }
 
 /// Fill the index snapshot from a dump a perception op just took —
@@ -1166,21 +1204,39 @@ fn call_tool<T: AdbTransport>(
                             })
                         })
                         .collect();
-                    anyhow::ensure!(
-                        !matches.is_empty(),
-                        "no element with text {text:?} — visible: {:?}",
-                        els.iter()
+                    // W5 ③ zero-hit: OCR-face candidates carry their
+                    // conf (a near-threshold candidate tells the AI the
+                    // text IS there but misread) plus an actionable
+                    // hint — substring/quality-mode are the two escapes.
+                    if matches.is_empty() {
+                        let cands: Vec<String> = els
+                            .iter()
                             .filter_map(|e| {
                                 let t = if !e.text.is_empty() {
                                     e.text.clone()
                                 } else {
                                     e.ocr_text.clone().unwrap_or_default()
                                 };
-                                (!t.is_empty()).then_some(t)
+                                if t.is_empty() {
+                                    return None;
+                                }
+                                Some(match e.conf {
+                                    Some(c) => format!("{t}(conf={c:.2})"),
+                                    None => t,
+                                })
                             })
                             .take(12)
-                            .collect::<Vec<_>>()
-                    );
+                            .collect();
+                        let mut msg = format!("no element with text {text:?} — visible: {cands:?}");
+                        if ocr_on {
+                            msg.push_str(
+                                "; hint: no exact match — candidates shown with conf; \
+                                 if target text visible in screenshot but missed here, \
+                                 try exact:false (substring) or ocr_mode \"quality\"",
+                            );
+                        }
+                        anyhow::bail!(msg);
+                    }
                     anyhow::ensure!(
                         matches.len() == 1,
                         "text {text:?} ambiguous — {} matches: {:?}",
@@ -1196,9 +1252,26 @@ fn call_tool<T: AdbTransport>(
                         .or_else(|| e.bounds.map(|b| [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]))
                         .context("matched element has neither center nor bounds")?;
                     let a = s.tap(cx as f32, cy as f32)?;
-                    Ok(json!({"text": e.text, "ocr_text": e.ocr_text,
+                    let mut out = json!({"text": e.text, "ocr_text": e.ocr_text,
                               "ocr_only": e.ocr_only, "center": [cx, cy],
-                              "ocr": ocr_on, "result": a}))
+                              "ocr": ocr_on, "result": a});
+                    // W5 ③: a hit whose OCR confidence sits below the
+                    // watermark gets a degrade note — the tap may land
+                    // on a misread position/text, so the next step is
+                    // spelled out instead of discovered by trial.
+                    if let Some(c) = e.conf {
+                        if c < OCR_CONF_LOW {
+                            out.as_object_mut().unwrap().insert(
+                                "confidence_note".into(),
+                                json!(format!(
+                                    "low-confidence match (conf={c:.2}) — if the tap misses, \
+                                     retry with ocr_mode \"quality\" or re-perceive; artistic \
+                                     fonts degrade fast-mode accuracy"
+                                )),
+                            );
+                        }
+                    }
+                    Ok(out)
                 }
                 "set_text_index" => {
                     let i = num_arg(&args, "i").context("set_text_index needs i")? as usize;
@@ -1482,7 +1555,25 @@ fn call_tool<T: AdbTransport>(
                             .join(format!("pilotdroid-ocr-{}.jpg", std::process::id()));
                         let (_f, _b) = s.screenshot(Some(&tmp), 95, Some(1.0))?;
                         let (blocks, lat) = sc.scan(&tmp, &mode)?;
-                        let mut v = som::describe_ocr(&xml, ml, &blocks);
+                        let els = som::fused_elements(&xml, &blocks);
+                        // W5 ③: when over 30% of the OCR-fused elements
+                        // sit below the confidence watermark the whole
+                        // perception is suspect — one top-level note
+                        // beats per-element guesswork. ≤30% stays silent
+                        // (token 税原则:正确路径不加注).
+                        let total = els.iter().filter(|e| e.conf.is_some()).count();
+                        let low = els
+                            .iter()
+                            .filter(|e| e.conf.is_some_and(|c| c < OCR_CONF_LOW))
+                            .count();
+                        let mut v = som::describe_fused(&els, ml);
+                        if total > 0 && low * 10 > total * 3 {
+                            v["ocr_quality_note"] = json!(format!(
+                                "{low}/{total} OCR elements below conf {OCR_CONF_LOW} — \
+                                 fast mode degrades on artistic fonts; retry with \
+                                 ocr_mode \"quality\" or re-perceive"
+                            ));
+                        }
                         v["ocr"] = json!({"available": true, "engine": "rapidocr",
                                           "mode": mode, "latency_ms": lat});
                         Ok(v)
@@ -1582,13 +1673,39 @@ fn call_tool<T: AdbTransport>(
                     std::thread::sleep(Duration::from_millis(settle));
                     let expect = args.get("expect").context("verify_after needs expect")?;
                     let mut checks = Vec::new();
+                    // W5 ①: failing text-ish checks carry actual vs
+                    // expected context extracted from ONE lazily-taken
+                    // fresh dump shared across all failing checks —
+                    // failure path only, a passing verify never pays
+                    // the extra dump (零成本原则).
+                    let mut texts_cache: Option<Vec<String>> = None;
                     if let Some(sel_v) = expect.get("exists") {
                         let found = s.exists(selector_of(sel_v))?;
-                        checks.push(json!({"kind":"exists","pass":found,"found":found}));
+                        let mut c = json!({"kind":"exists","pass":found,"found":found});
+                        if !found {
+                            let texts = shared_texts(s, &mut texts_cache);
+                            augment_text_diff(
+                                &mut c,
+                                sel_v.clone(),
+                                sel_v.get("text").and_then(Value::as_str),
+                                &texts,
+                            );
+                        }
+                        checks.push(c);
                     }
                     if let Some(sel_v) = expect.get("absent") {
                         let found = s.exists(selector_of(sel_v))?;
-                        checks.push(json!({"kind":"absent","pass":!found,"found":found}));
+                        let mut c = json!({"kind":"absent","pass":!found,"found":found});
+                        if found {
+                            let texts = shared_texts(s, &mut texts_cache);
+                            augment_text_diff(
+                                &mut c,
+                                sel_v.clone(),
+                                sel_v.get("text").and_then(Value::as_str),
+                                &texts,
+                            );
+                        }
+                        checks.push(c);
                     }
                     if let Some(t) = expect.get("text").and_then(Value::as_str) {
                         let sel = Selector {
@@ -1596,7 +1713,12 @@ fn call_tool<T: AdbTransport>(
                             ..Default::default()
                         };
                         let found = s.exists(sel)?;
-                        checks.push(json!({"kind":"text","pass":found,"found":found}));
+                        let mut c = json!({"kind":"text","pass":found,"found":found});
+                        if !found {
+                            let texts = shared_texts(s, &mut texts_cache);
+                            augment_text_diff(&mut c, json!(t), Some(t), &texts);
+                        }
+                        checks.push(c);
                     }
                     if let Some(want) = expect.get("layout_changed").and_then(Value::as_bool) {
                         let pass = match (before_sig, s.layout_signature().ok()) {
@@ -1674,11 +1796,52 @@ fn call_tool<T: AdbTransport>(
                                 }
                             }
                         }
-                        checks.push(json!({
+                        let mut check = json!({
                             "kind": "state", "pass": pass,
                             "found": found.is_some(),
                             "mismatched": Value::Object(mismatched),
-                        }));
+                        });
+                        // W5 ①: found=false 时给出 near_candidates —
+                        // 同一 list_elements 中满足部分 match 键(或占据
+                        // match.i 槽位但其余键不合)的前 2 个元素摘要。
+                        // AI 借此分辨「选择器写错」(有近邻)与「元素真
+                        // 不在」(空数组——空本身即诊断)。
+                        if found.is_none() {
+                            let mut cands: Vec<Value> = Vec::new();
+                            let mut ord = 0usize;
+                            for e in &els {
+                                let inter = e.is_interactive();
+                                let pos_hit = inter && mi == Some(ord);
+                                if inter {
+                                    ord += 1;
+                                }
+                                let key_hits: Vec<bool> = [
+                                    t.as_ref().map(|v| e.text.contains(v)),
+                                    d.as_ref().map(|v| e.desc.contains(v)),
+                                    c.as_ref().map(|v| e.class == *v),
+                                ]
+                                .into_iter()
+                                .flatten()
+                                .collect();
+                                let keys_all = key_hits.iter().all(|h| *h);
+                                let full = keys_all && (mi.is_none() || pos_hit);
+                                let any_hit = pos_hit || key_hits.iter().any(|h| *h);
+                                if !full && any_hit {
+                                    cands.push(json!({
+                                        "text": e.text, "class": e.class,
+                                        "bounds": e.bounds,
+                                    }));
+                                    if cands.len() == 2 {
+                                        break;
+                                    }
+                                }
+                            }
+                            check
+                                .as_object_mut()
+                                .unwrap()
+                                .insert("near_candidates".into(), json!(cands));
+                        }
+                        checks.push(check);
                     }
                     anyhow::ensure!(!checks.is_empty(), "expect had no recognized check");
                     let pass = a_ok && checks.iter().all(|c| c["pass"] == true);
@@ -1703,6 +1866,74 @@ fn call_tool<T: AdbTransport>(
         Err(e) => {
             let dead = is_dead_conn(&e);
             (tool_err(id, e), dead)
+        }
+    }
+}
+
+/// Lazily-taken visible-text extraction shared across a verify_after's
+/// failing text-ish checks — one dump per verify at most, failure
+/// path only (W5 ①). A failed dump degrades to an empty list rather
+/// than failing the verify itself.
+fn shared_texts<T: AdbTransport>(
+    s: &mut Session<T>,
+    cache: &mut Option<Vec<String>>,
+) -> Vec<String> {
+    if cache.is_none() {
+        *cache = Some(s.dump().map(|x| visible_texts(&x)).unwrap_or_default());
+    }
+    cache.as_ref().cloned().unwrap_or_default()
+}
+
+/// verify_after failure diff (W5 ①): visible texts from ONE fresh
+/// dump — deduped, per-item ≤40 chars (…-truncated), total ≤400
+/// chars. Token-capped because the list rides every failing
+/// text-ish check; happy-path verifies never pay for it.
+fn visible_texts(xml: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut total = 0usize;
+    for e in som::enumerate(xml) {
+        if e.text.is_empty() || out.contains(&e.text) {
+            continue;
+        }
+        let mut t = e.text.clone();
+        if t.chars().count() > 40 {
+            t = t.chars().take(39).collect::<String>() + "…";
+        }
+        let n = t.chars().count();
+        if total + n > 400 {
+            break;
+        }
+        total += n;
+        out.push(t);
+    }
+    out
+}
+
+/// W5 ①: augment a FAILING exists/absent/text check with the expected
+/// value, the actual visible texts, and `near_miss` when one actual is
+/// a substring-sibling of the expectation — the most common failure
+/// shape is a subtly-miswritten text, which a bare `pass:false` can't
+/// tell apart from a wrong screen. pass=true never carries these.
+fn augment_text_diff(
+    check: &mut Value,
+    expected: Value,
+    expected_text: Option<&str>,
+    texts: &[String],
+) {
+    let Some(o) = check.as_object_mut() else {
+        return;
+    };
+    o.insert("expected".into(), expected);
+    o.insert("actual_texts".into(), json!(texts));
+    if let Some(want) = expected_text {
+        if want.is_empty() {
+            return;
+        }
+        if let Some(hit) = texts
+            .iter()
+            .find(|a| a.as_str() != want && (a.contains(want) || want.contains(a.as_str())))
+        {
+            o.insert("near_miss".into(), json!(hit));
         }
     }
 }
@@ -1831,9 +2062,9 @@ fn tools() -> Value {
         {"name":"dump","description":"UI hierarchy XML","inputSchema":schema(&[],&[])},
         {"name":"list_elements","description":"flattened indexed element list [{i,text,desc,class,bounds,clickable,editable,scrollable}] + widget state flags emitted non-default only (checked/selected/focused:true, enabled:false) — agent observation surface; interactive_only (default true) keeps clickable/editable/scrollable nodes","inputSchema":schema(
             &[("interactive_only",prop("boolean","filter to interactive nodes, default true"))],&[])},
-        {"name":"tap_index","description":"tap element i from the latest element snapshot — refreshed by list_elements/describe_screen/screenshot_annotated (bounds center); fails with 'snapshot stale' if layout/pkg drifted — re-observe","inputSchema":schema(
+        {"name":"tap_index","description":"tap element i from the latest element snapshot — refreshed by list_elements/describe_screen/screenshot_annotated (bounds center); fails with 'snapshot stale' if layout/pkg drifted — the error names the diff type (pkg/layout/element), the target element's last-known state, and the re-observe recipe","inputSchema":schema(
             &[("i",prop("integer","element index"))],&["i"])},
-        {"name":"tap_text","description":"tap element by visible text in ONE atomic perceive→match→tap cycle — no snapshot needed, no cross-call TOCTOU. exact(default true)=full-string match else substring; ocr:true scans via rapidocr sidecar so ocr_only elements (game/canvas text, i:None in tap_index space) become tappable. Ambiguous or zero matches fail with the candidate/visible text list","inputSchema":schema(
+        {"name":"tap_text","description":"tap element by visible text in ONE atomic perceive→match→tap cycle — no snapshot needed, no cross-call TOCTOU. exact(default true)=full-string match else substring; ocr:true scans via rapidocr sidecar so ocr_only elements (game/canvas text, i:None in tap_index space) become tappable. Ambiguous or zero matches fail with the candidate/visible text list (ocr:true dresses candidates with conf and appends an exact:false/quality-mode hint); an ocr hit below conf 0.85 carries confidence_note","inputSchema":schema(
             &[("text",prop("string","visible text to tap")),("exact",prop("boolean","default true")),("ocr",prop("boolean","scan with rapidocr sidecar, default false")),("ocr_mode",prop("string","fast|quality, default fast"))],
             &["text"])},
         {"name":"set_text_index","description":"focus element i (tap) then ACTION_SET_TEXT; same snapshot-stale guard as tap_index","inputSchema":schema(
@@ -1862,11 +2093,11 @@ fn tools() -> Value {
         {"name":"stream_read","description":"read n frames (default 1); to_dir = file bypass","inputSchema":schema(
             &[("n",prop("integer","default 1")),("to_dir",prop("string","write frame_{seq}.jpg here"))],&[])},
         {"name":"stream_stop","description":"stop stream; returns {frames_sent,dropped}","inputSchema":schema(&[],&[])},
-        {"name":"describe_screen","description":"SoM-lite perception: a11y tree → token-budget map — dense element ids (document order) ↔ bounds center ↔ label/rid/simple-class/flags C=clickable K=checked S=selected F=focused D=disabled. Each element also carries `i` = the list_elements/tap_index/set_text_index/verify_after.match.i interactive index — feed it straight to tap_index: this call refreshes the index snapshot from the SAME dump, so describe→tap_index is atomic (stale-guarded). Element `id`/`#n` is SoM space (tap by center only), `i` is tap space. ocr:true adds rapidocr fusion (python sidecar, `pip install pilotdroid[ocr]` — degrades to normal output + honest hint when absent, no tesseract fallback): canvas/image text becomes ocr_only elements tappable by center (no stale-guard, re-perceive after action). ocr_mode fast(default ~270ms)/quality(+9pp menu recall ~1s). Same numbering space as screenshot_annotated and compat/som.py","inputSchema":schema(
+        {"name":"describe_screen","description":"SoM-lite perception: a11y tree → token-budget map — dense element ids (document order) ↔ bounds center ↔ label/rid/simple-class/flags C=clickable K=checked S=selected F=focused D=disabled. Each element also carries `i` = the list_elements/tap_index/set_text_index/verify_after.match.i interactive index — feed it straight to tap_index: this call refreshes the index snapshot from the SAME dump, so describe→tap_index is atomic (stale-guarded). Element `id`/`#n` is SoM space (tap by center only), `i` is tap space. ocr:true adds rapidocr fusion (python sidecar, `pip install pilotdroid[ocr]` — degrades to normal output + honest hint when absent, no tesseract fallback): canvas/image text becomes ocr_only elements tappable by center (no stale-guard, re-perceive after action). ocr_mode fast(default ~270ms)/quality(+9pp menu recall ~1s); when over 30% of OCR elements fall below conf 0.85 a top-level ocr_quality_note advises quality mode. Same numbering space as screenshot_annotated and compat/som.py","inputSchema":schema(
             &[("max_label",prop("integer","label char cap, default 28")),("ocr",prop("boolean","OCR text fusion tier, needs python3 + pip install pilotdroid[ocr], default false")),("ocr_mode",prop("string","fast (default, ~270ms) | quality (+9pp menu recall, ~1s)"))],&[])},
         {"name":"screenshot_annotated","description":"SoM-lite perception: screenshot JPEG with the describe_screen element ids drawn as numbered boxes at their bounds (scale fixed 1.0; path = file bypass preferred, else base64). Response also carries the same-dump `elements` array — each element has `id` (the image label, SoM space) and `i` (the tap_index/set_text_index space): to act on a labelled box read its `i` from `elements`, never feed `id` straight to tap_index (they diverge whenever a non-interactive node precedes an interactive one). ocr:true fuses rapidocr canvas/image text into BOTH the image (white inverted labels for ocr_only elements) and the elements array — same numbering space as describe_screen ocr","inputSchema":schema(
             &[("path",prop("string","output file")),("quality",prop("integer","1-100, default 80")),("ocr",prop("boolean","OCR fusion tier — white inverted labels for ocr_only elements, default false")),("ocr_mode",prop("string","fast (default) | quality"))],&[])},
-        {"name":"verify_after","description":"closed-loop verify (no u2 equivalent): run one action op → settle_ms → assert on fresh dump. action={tool,args} (side-effect/read ops only); expect={exists:<sel>} and/or {absent:<sel>} and/or {text:<s>} and/or {layout_changed:<bool>} and/or {state:{match:{text|desc|class|i},checked|selected|enabled|focused:bool}} — the state kind asserts widget flags after the action (tap ok≠effect); match.i uses the same interactive index space as list_elements (ANDs with other match keys, never short-circuits); returns {action,checks,pass}","inputSchema":schema(
+        {"name":"verify_after","description":"closed-loop verify (no u2 equivalent): run one action op → settle_ms → assert on fresh dump. action={tool,args} (side-effect/read ops only); expect={exists:<sel>} and/or {absent:<sel>} and/or {text:<s>} and/or {layout_changed:<bool>} and/or {state:{match:{text|desc|class|i},checked|selected|enabled|focused:bool}} — the state kind asserts widget flags after the action (tap ok≠effect); match.i uses the same interactive index space as list_elements (ANDs with other match keys, never short-circuits); returns {action,checks,pass} — a FAILING text/exists/absent check also carries expected/actual_texts/near_miss (substring-sibling flag), a state check with found=false carries near_candidates (partial-match element summaries); passing checks carry none of these","inputSchema":schema(
             &[("action",prop("object","{tool,args} — e.g. {tool:'tap',args:{x,y}}")),("settle_ms",prop("integer","default 500")),("expect",prop("object","{exists|absent|text|layout_changed|state}"))],
             &["action","expect"])},
         {"name":"batch","description":"BATCH op array — {ops:[{inject|wait_until|query|dump|screenshot|text}]}","inputSchema":schema(
@@ -2006,6 +2237,15 @@ mod tests {
     /// Same fake protocol surface, caller-supplied DUMP xml — for tests
     /// that need a different a11y tree shape.
     fn spawn_fake_dump(xml: &'static str) -> SocketAddr {
+        spawn_fake_query(xml, false)
+    }
+
+    /// QUERY honesty knob: the default fake answers found=true always
+    /// (enough for happy-path verifies); honest=true answers by exact
+    /// `text="…"` attribute presence in the served xml — W5 ① failure
+    /// tests need text checks that can actually FAIL. Selectors without
+    /// a text key answer false (the fake only models text semantics).
+    fn spawn_fake_query(xml: &'static str, honest_query: bool) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         let mut jpeg = Vec::new();
@@ -2045,23 +2285,33 @@ mod tests {
                             OpCode::Dump as u16,
                             encode(&DumpAck { xml: xml.into() }).unwrap(),
                         ),
-                        Ok(OpCode::Query) => (
-                            OpCode::Query as u16,
-                            encode(&QueryAck {
-                                found: true,
-                                node: Some(NodeInfo {
-                                    text: "t".into(),
-                                    id: "p:id/n".into(),
-                                    desc: String::new(),
-                                    bounds: [0, 0, 10, 10],
-                                    class: "android.widget.Button".into(),
-                                    clickable: true,
-                                    enabled: true,
-                                    scrollable: None,
-                                }),
-                            })
-                            .unwrap(),
-                        ),
+                        Ok(OpCode::Query) => {
+                            let found = if honest_query {
+                                decode::<QueryReq>(&req.payload)
+                                    .ok()
+                                    .and_then(|q| q.selector.text)
+                                    .is_some_and(|t| xml.contains(&format!("text=\"{t}\"")))
+                            } else {
+                                true
+                            };
+                            (
+                                OpCode::Query as u16,
+                                encode(&QueryAck {
+                                    found,
+                                    node: Some(NodeInfo {
+                                        text: "t".into(),
+                                        id: "p:id/n".into(),
+                                        desc: String::new(),
+                                        bounds: [0, 0, 10, 10],
+                                        class: "android.widget.Button".into(),
+                                        clickable: true,
+                                        enabled: true,
+                                        scrollable: None,
+                                    }),
+                                })
+                                .unwrap(),
+                            )
+                        }
                         Ok(OpCode::Screenshot) => (
                             OpCode::Screenshot as u16,
                             encode(&ShotAck {
@@ -3178,6 +3428,22 @@ mod tests {
         assert_eq!(resps[1]["result"]["isError"], true);
         let text = resps[1]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(text.contains("stale"), "expected stale error, got {text}");
+        // W5 ②: the stale error now carries the drift type, the
+        // triggering element's last-known state (tap_index consumed i=0
+        // — text "A" at [0,0][10,10] in layout A) and the recovery
+        // recipe, all on one JSON-ish line.
+        assert!(text.contains("diff=layout"), "drift type missing: {text}");
+        assert!(
+            text.contains("target={text:\"A\""),
+            "element context missing: {text}"
+        );
+        assert!(text.contains("bounds:[0,0,10,10]"), "got {text}");
+        assert!(
+            text.contains(
+                "re-observe with describe_screen/list_elements, then retry with fresh index"
+            ),
+            "recovery recipe missing: {text}"
+        );
     }
 
     #[test]
@@ -3268,6 +3534,8 @@ mod tests {
         let text = resps[1]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(text.contains("stale"), "expected stale error, got {text}");
         assert!(text.contains("element 0 changed"), "got {text}");
+        // W5 ②: same-geometry identity drift is its own diff type.
+        assert!(text.contains("diff=element"), "drift type missing: {text}");
     }
 
     #[test]
@@ -3284,6 +3552,117 @@ mod tests {
         assert_eq!(resps[0]["result"]["isError"], true);
         let text = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
         assert!(text.contains("no selector keys"), "got {text}");
+    }
+
+    #[test]
+    fn verify_text_fail_carries_actual_vs_expected() {
+        // W5 ①: honest-query fake — "设置X" is NOT on screen (the dump
+        // has exactly "设置") so the text check fails and must carry
+        // expected/actual_texts + near_miss ("设置" is a substring
+        // sibling of "设置X" — the classic miswritten-text shape).
+        // The PASSING verify right after must carry NONE of these
+        // (zero token tax on the happy path).
+        let call = |expect: Value, id: u32| {
+            json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+                   "params":{"name":"verify_after","arguments":{
+                       "action":{"tool":"tap","args":{"x":1,"y":2}},
+                       "settle_ms":10,
+                       "expect":expect}}})
+            .to_string()
+        };
+        let resps = serve_once_at(
+            &[
+                call(json!({"text":"设置X"}), 1),
+                call(json!({"text":"设置"}), 2),
+                call(json!({"absent":{"text":"设置"}}), 3),
+            ]
+            .join("\n"),
+            spawn_fake_query(FAKE_DUMP, true),
+        );
+        let body = |i: usize| -> Value {
+            serde_json::from_str(resps[i]["result"]["content"][0]["text"].as_str().unwrap())
+                .unwrap()
+        };
+        // failing text check: full diff context
+        let b0 = body(0);
+        assert_eq!(b0["pass"], false, "{b0}");
+        let c = &b0["checks"][0];
+        assert_eq!(c["kind"], "text");
+        assert_eq!(c["expected"], "设置X", "{c}");
+        let texts = c["actual_texts"].as_array().expect("actual_texts missing");
+        assert!(
+            texts.iter().any(|t| t == "设置"),
+            "actual_texts must list on-screen text: {c}"
+        );
+        assert_eq!(c["near_miss"], "设置", "substring sibling must flag: {c}");
+        // passing text check: zero augmentation
+        let b1 = body(1);
+        assert_eq!(b1["pass"], true, "{b1}");
+        let c1 = &b1["checks"][0];
+        assert!(c1.get("actual_texts").is_none(), "pass must not pay: {c1}");
+        assert!(c1.get("expected").is_none(), "{c1}");
+        assert!(c1.get("near_miss").is_none(), "{c1}");
+        // absent failure (element IS present): augmented, but exact
+        // equality is not a near_miss
+        let b2 = body(2);
+        assert_eq!(b2["pass"], false, "{b2}");
+        let c2 = &b2["checks"][0];
+        assert_eq!(c2["kind"], "absent");
+        assert_eq!(c2["expected"], json!({"text":"设置"}), "{c2}");
+        assert!(c2.get("actual_texts").is_some(), "{c2}");
+        assert!(
+            c2.get("near_miss").is_none(),
+            "exact hit is not a miss: {c2}"
+        );
+    }
+
+    #[test]
+    fn verify_state_not_found_near_candidates() {
+        // W5 ①: match {text:设置, class:CheckBox} — the 设置 node
+        // satisfies text but not class (it is a TextView), so the full
+        // match misses and near_candidates must surface it: the AI can
+        // tell a miswritten selector apart from a truly absent element.
+        // A fully-matching state check carries no near_candidates.
+        let call = |expect: Value, id: u32| {
+            json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+                   "params":{"name":"verify_after","arguments":{
+                       "action":{"tool":"tap","args":{"x":1,"y":2}},
+                       "settle_ms":10,
+                       "expect":expect}}})
+            .to_string()
+        };
+        let resps = serve_once(
+            &[
+                call(
+                    json!({"state":{"match":{"text":"设置","class":"CheckBox"},
+                                     "checked":true}}),
+                    1,
+                ),
+                call(json!({"state":{"match":{"text":"设置"},"checked":true}}), 2),
+            ]
+            .join("\n"),
+        );
+        let body = |i: usize| -> Value {
+            serde_json::from_str(resps[i]["result"]["content"][0]["text"].as_str().unwrap())
+                .unwrap()
+        };
+        let c0 = body(0);
+        assert_eq!(c0["checks"][0]["found"], false, "{c0}");
+        let nc = c0["checks"][0]["near_candidates"]
+            .as_array()
+            .expect("near_candidates missing on found=false");
+        assert!(
+            nc.iter()
+                .any(|e| e["text"] == "设置" && e["class"] == "TextView"),
+            "partial-match element must surface: {nc:?}"
+        );
+        assert!(nc.len() <= 2, "capped at 2: {nc:?}");
+        let c1 = body(1);
+        assert_eq!(c1["checks"][0]["found"], true, "{c1}");
+        assert!(
+            c1["checks"][0].get("near_candidates").is_none(),
+            "found carries no candidates: {c1}"
+        );
     }
 
     #[test]
@@ -4264,6 +4643,165 @@ mod tests {
         assert!(
             text.contains("adb sync binary"),
             "push/pull descriptions must document the no-shell sync protocol"
+        );
+    }
+
+    // ---- W5 ③ OCR conf injection (hermetic shadow sidecar) ---------------
+
+    /// Canned sidecar protocol implementation: fast mode answers one
+    /// high-conf block (START 0.99) + one low-conf block (PLAY 0.52),
+    /// quality mode only the high-conf one — every conf-sensitive
+    /// branch reachable without real rapidocr. Block coords sit below
+    /// every FAKE_DUMP node (y>190) so both fuse as ocr_only elements.
+    const SHADOW_SIDECAR_PY: &str = r#"
+import json, sys
+print(json.dumps({"ready": True}), flush=True)
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    try:
+        req = json.loads(line)
+    except Exception:
+        continue
+    items = [{"text": "START", "x0": 20, "y0": 300, "x1": 110, "y1": 336, "conf": 0.99}]
+    if req.get("mode", "fast") != "quality":
+        items.append({"text": "PLAY", "x0": 20, "y0": 360, "x1": 100, "y1": 396, "conf": 0.52})
+    print(json.dumps({"items": items, "latency_ms": 3}), flush=True)
+"#;
+
+    /// Hermetic OCR conf injection: shadow `pilotdroid.ocrsidecar` on
+    /// PYTHONPATH (ahead of site-packages, so the real — possibly
+    /// absent — rapidocr never matters). Idempotent and race-benign:
+    /// every writer stores the same bytes and the same env value.
+    /// Returns false when python3 itself is missing — callers skip,
+    /// CI without python3 degrades instead of failing.
+    fn shadow_ocr_sidecar() -> bool {
+        if std::process::Command::new("python3")
+            .arg("--version")
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_err()
+        {
+            return false;
+        }
+        let dir = std::env::temp_dir().join("pilotdroid-test-shadow-ocr");
+        let pkg = dir.join("pilotdroid");
+        std::fs::create_dir_all(&pkg).unwrap();
+        std::fs::write(pkg.join("__init__.py"), "").unwrap();
+        std::fs::write(pkg.join("ocrsidecar.py"), SHADOW_SIDECAR_PY).unwrap();
+        std::env::set_var("PYTHONPATH", &dir);
+        true
+    }
+
+    #[test]
+    fn tap_text_ocr_low_conf_hit_carries_note() {
+        // W5 ③: PLAY matches at conf 0.52 (< 0.85 watermark) — the
+        // result must carry confidence_note spelling out the quality
+        // escape; START at 0.99 stays silent (no tax on confident hits).
+        if !shadow_ocr_sidecar() {
+            eprintln!("python3 missing — skipping shadow-sidecar test");
+            return;
+        }
+        let call = |text: &str, id: u32| {
+            json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+                   "params":{"name":"tap_text","arguments":{
+                       "text":text,"ocr":true}}})
+            .to_string()
+        };
+        let resps = serve_once(&[call("PLAY", 1), call("START", 2)].join("\n"));
+        let body = |i: usize| -> Value {
+            serde_json::from_str(resps[i]["result"]["content"][0]["text"].as_str().unwrap())
+                .unwrap()
+        };
+        let b0 = body(0);
+        assert_eq!(resps[0]["result"]["isError"], false, "{b0}");
+        let note = b0["confidence_note"]
+            .as_str()
+            .expect("low-conf hit must carry confidence_note");
+        assert!(note.contains("low-confidence match (conf=0.52)"), "{note}");
+        assert!(note.contains("quality"), "{note}");
+        let b1 = body(1);
+        assert_eq!(resps[1]["result"]["isError"], false, "{b1}");
+        assert!(
+            b1.get("confidence_note").is_none(),
+            "confident hit stays silent: {b1}"
+        );
+    }
+
+    #[test]
+    fn tap_text_zero_hit_hint_ocr_only() {
+        // W5 ③: zero-hit on the OCR face appends the actionable hint
+        // and dresses candidates with conf; the non-OCR face keeps
+        // the legacy bare list (spec scoping — conf/hint 是 OCR 降级
+        // 语义,不扩到纯树面).
+        if !shadow_ocr_sidecar() {
+            eprintln!("python3 missing — skipping shadow-sidecar test");
+            return;
+        }
+        let resps = serve_once(
+            &[
+                json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                       "params":{"name":"tap_text","arguments":{
+                           "text":"NOPE-MISSING","ocr":true}}})
+                .to_string(),
+                json!({"jsonrpc":"2.0","id":2,"method":"tools/call",
+                       "params":{"name":"tap_text","arguments":{
+                           "text":"NOPE-MISSING"}}})
+                .to_string(),
+            ]
+            .join("\n"),
+        );
+        let t0 = resps[0]["result"]["content"][0]["text"].as_str().unwrap();
+        assert_eq!(resps[0]["result"]["isError"], true, "{t0}");
+        assert!(t0.contains("hint: no exact match"), "hint missing: {t0}");
+        assert!(
+            t0.contains("(conf=0.52)"),
+            "candidates must dress conf: {t0}"
+        );
+        assert!(t0.contains("exact:false"), "{t0}");
+        let t1 = resps[1]["result"]["content"][0]["text"].as_str().unwrap();
+        assert_eq!(resps[1]["result"]["isError"], true, "{t1}");
+        assert!(t1.contains("no element with text"), "{t1}");
+        assert!(!t1.contains("hint:"), "non-OCR face unchanged: {t1}");
+    }
+
+    #[test]
+    fn describe_screen_ocr_quality_note_ratio() {
+        // W5 ③: fast mode → 1 of 2 OCR elements below the watermark
+        // (50% > 30%) → top-level ocr_quality_note; quality mode →
+        // the single high-conf element → silent.
+        if !shadow_ocr_sidecar() {
+            eprintln!("python3 missing — skipping shadow-sidecar test");
+            return;
+        }
+        let resps = serve_once(
+            &[
+                json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                       "params":{"name":"describe_screen","arguments":{"ocr":true}}})
+                .to_string(),
+                json!({"jsonrpc":"2.0","id":2,"method":"tools/call",
+                       "params":{"name":"describe_screen","arguments":{
+                           "ocr":true,"ocr_mode":"quality"}}})
+                .to_string(),
+            ]
+            .join("\n"),
+        );
+        let body = |i: usize| -> Value {
+            serde_json::from_str(resps[i]["result"]["content"][0]["text"].as_str().unwrap())
+                .unwrap()
+        };
+        let b0 = body(0);
+        let note = b0["ocr_quality_note"]
+            .as_str()
+            .expect("50% low-conf must raise the note");
+        assert!(note.contains("1/2 OCR elements below conf"), "{note}");
+        assert!(note.contains("quality"), "{note}");
+        let b1 = body(1);
+        assert!(
+            b1.get("ocr_quality_note").is_none(),
+            "high-conf only stays silent: {b1}"
         );
     }
 }

@@ -3683,3 +3683,193 @@ agent.jar sha `e2ba6a87` 与 v0.13.0 SHA256SUMS 逐字相同——「agent 零
   install-smoke 的 bootstrap 链同期正常,证明资产端无恙,系本机直连路径抖;
 - pkill/pgrep 模式串含自身命令行=自匹配——本批再增一例(§84 后第二例),
   nit 池该项升级建议:套件/脚本内一律 `pgrep -f` 后排除 $$ 或改用 pidfile。
+
+## 附86 W4b 第二阶段:awdrive 正式 agent 回路+子集规模化首跑(t1,2025-11-30)
+
+> 状态:已跑批落盘,**未 commit**。跑批日志全在 /tmp/awbatch/*.jsonl(6 批华为全量+小米抽查)。
+
+### 一、awdrive 正式回路实装(spike/androidworld/)
+
+- `awdrive.py`:Session(持久 MCP stdio 会话)+Guardrails(max_steps=12/timeout=120s 节拍器)+policy 族;
+  闭环节拍:感知(describe_screen a11y→OCR escalation)→决策(脚本化策略,LLM 接口位预留)→
+  动作(全走 pilotdroid 公开工具面:app_start/app_stop/tap/tap_text/swipe/drag/press/zero shell 直驱)→
+  验证(独立 validator 读 shell 通道系统态,与动作面隔离)。
+- `runner.py`/`tasks.py`:跑批器+任务表(wifi/bt 开关×4+亮度×2+自检,validator 构造全部机械枚举报备)。
+- **红线实弹自审清单**(逐条核):①零任务特判分支——policy 仅按类目名/目标态参数化,无 if task==X;
+  ②零 adb 直驱——动作全部经 MCP 工具面,shell 通道仅用于 validator 独立读数(settings get/dumpsys);
+  ③环境复位(force-stop settings)对齐 AndroidWorld 任务间 reset 语义,通用非特判;④护栏触发诚实记 ERROR 不粉饰。
+
+### 二、方法学迭代链(五轮,每轮失败均解剖到根因再改,全程通用化)
+
+| 轮 | 结果 | 失败根因(解剖) | 通用修法 |
+|---|---|---|---|
+| 1 | 0/7 | 双栏布局 tap_text 歧义拒动+设置记忆深页 | describe 元素中心点选 |
+| 2 | 1/7 | 点中右栏同名标题(非菜单项)+开关探测误中「帮助」 | 左优先排序+开关语义过滤 |
+| 3 | 3/7 | scan-swipe 把左菜单卷出视区(顺序错) | OCR escalation 前置 |
+| 4 | 2/7 | 记忆页即目标页时 delta=0 是必然——导航验证循环过设计 | 删验证循环,下游探针诚实裁决 |
+| 5 | **5/7** | back×3 在双栏折叠态彻底丢左菜单 | force-stop 冷启复位(对齐 AW reset) |
+
+### 三、规模化首跑诚实数字(华为 CFE6R2,全量 7 任务,log:CFE6-1796051059.jsonl)
+
+| 任务 | 结果 | 归因 |
+|---|---|---|
+| SystemWifiTurnOff/On | PASS×2 | post-probe 校验过 |
+| SystemBluetoothTurnOff/On | PASS×2 | 同上 |
+| SystemBrightnessMax | FAIL(dragged) | **OEM 天花板族**:§82 已证 HarmonyOS 滑条 UI 物理上限 217,exact-255 validator 不可达——结构性非工具缺陷 |
+| SystemBrightnessMin | FAIL(dragged) | **滑条拖拽精度缺口**:drag 62 事件 ok 但终值读数竟为 255(反向)——x 几何映射/轨道命中漂移,通用能力缺口 |
+| OpenSettings-selfcheck | PASS | — |
+
+**通过率 5/7=71.4%;剔除 OEM 结构性不可达(BrightnessMax)后有效面 5/6=83.3%。**
+
+### 四、重大实证:OCR escalation 真实生产场景兑现设计价值
+
+HarmonyOS 设置双栏左菜单**视觉在而 a11y 树不载**(冷启态入树/深页记忆态出树,状态依赖!)——
+非合成靶场而是真机生态缺口。awdrive 通用 escalation(a11y 落空→describe ocr:true→ocr_only 元素点选)
+实证可跨越:蓝牙/显示亮度导航全部经 OCR 链完成(trace 可见 `ocr tap 显示和亮度@(278,481)`)。
+这是 W2b 设计靶(零售 ROM a11y 覆盖缺口)在标准化基准上的首次端到端兑现。
+
+### 五、失败归因聚类 Top-N→通用能力缺口清单(按频率,本批零补丁)
+
+1. **双栏/折叠布局态机缺口**(频次:贯穿 5 轮):设置类 app 记忆深页+左右栏同名文本+折叠态菜单丢失——
+   需要「布局结构感知」能力(栏位分区/导航态判别),非单点修复。
+2. **滑条精确拖拽缺口**(2 任务):drag 事件成功≠终值命中,x→值映射随 ROM 轨道几何漂移;
+   建议方向:drag 后读值闭环微调(iterative refine),通用。
+3. **OEM 结构性天花板**(1 任务):HarmonyOS 亮度 UI 上限 217——不可修,validator 等价类需按 ROM 分档记录。
+4. **a11y 树状态依赖性**(贯穿):同页冷启/记忆态覆盖率不同,OCR escalation 必需且已验证——
+   建议方向:escalation 触发条件精细化(当前每轮全量 OCR,成本可优)。
+
+### 六、小米抽查行(ba0d072d,3 行,log:ba0d-1796051335/1796051360.jsonl)
+
+| 任务 | 结果 | 归因(逐层解剖实证) |
+|---|---|---|
+| SystemWifiTurnOff/On | FAIL×2 | **输入注入间断失败族**:导航首 tap 即 `events:1 ok:false`——注入机械层未执行,根本未进 WLAN 页;后续 switch 探测落空→fallback 盲坐标(1375,310)击中标题栏 FrameLayout 空操作 |
+| SystemBluetoothTurnOn | FAIL | 同族 |
+
+**跨 OEM 对照结论**:同一代码路径华为 5/7 vs 小米 0/3,差异不在策略层而在两处 OEM 分叉——
+①小米输入注入间断失败(events:1 即中断,与该机为用户日用功扰动+MIUI 注入怪癖的历史记录同族);
+②MIUI 设置页 a11y 零 Switch 语义类(全页无 switch-class 元素),开关探测必走 fallback 盲坐标——脆弱性放大器。
+另注:过程中曾误判 cls/class 字段名为 harness bug,实证该键在开关/滑条探测中实则未被消费(探测走 bounds+clickable 几何),修正后对结果无影响——诚实披露此误判路径。
+
+### 七、能力缺口清单终稿(按频率排序,下波输入,本批零补丁)
+
+1. **输入注入间断失败+重试语义**(小米致命/华为偶发):tap 返回 events:1 ok:false 时 policy 层无重试无降级——需产品面「动作结果可信度」语义,与 W5 错误语义升级直接衔接;
+2. **双栏/折叠布局态机**(华为主线五轮迭代的全部根因):栏位分区感知+记忆页复位;
+3. **跨 OEM 控件语义缺失**(MIUI 零 Switch 类):几何+语义双通道探测,fallback 盲坐标应标低置信;
+4. **滑条精确拖拽闭环**(亮度两任务):drag 后读值微调;
+5. **OEM 结构性天花板**(HarmonyOS 亮度 217):不可修,按 ROM 分档记录 validator 等价类。
+
+### 八、护栏与诚实性核查
+
+- 全批零任务特判分支;亮度 FAIL 未做任何补丁(红线遵守);
+- guardrail max_steps 触发 1 次(WifiTurnOn 第4轮)诚实记 ERROR 不粉饰;
+- 全部 8 批日志落盘 /tmp/awbatch/(华为6批迭代+小米2批),trace 含每次动作 cost/events 机械证据。
+
+## 附87 W5 错误语义可行动性升级(t2,2025-11-30)
+
+### 三类升级实装(纯信息增广非破坏变更,pass 路径零 token 税)
+
+**①verify 失败结构化 diff**:text/exists/absent check 失败时增广
+`expected`+`actual_texts`(惰性单次 fresh dump 全失败 check 共享,去重
+截断≤400 字符)+`near_miss`(互为子串即标);state found=false 恒携
+`near_candidates`(部分 match 键命中前 2 元素摘要,空数组=真不在诊断)。
+**②stale 上下文快照**:三型 diff(pkg/layout/element)+触发元素最后已知
+`target={text,class,bounds}`+固定指引;ElemInfo 无 rid 以 class 顶替
+(注释注明);pkg 分支无线级测试(基建成本,如实挂账)。
+**③OCR 低置信降级**:阈值 conf<0.85(经验值,nit 池调优空间);tap_text
+低置信命中带 `confidence_note`/零命中候选附 conf+hint(限 OCR 面,树面
+无 conf 不附);describe_screen 低置信占比>30% 顶层 `ocr_quality_note`。
+
+### 活体实证(小米,场景构造→错误信息→AI 自纠正闭环)
+
+| 场景 | 错误信息关键内容 | 纠正闭环 |
+|---|---|---|
+| A:verify 期望文本错一字(WLAN和移动网络) | `actual_texts` 四项+`near_miss:"WLAN"` | 仅凭 near_miss 改验 `WLAN`→**pass=True** |
+| B:HOME 后 tap_index 旧快照 | `diff=pkg;target={class:FrameLayout,bounds:[0,0,1440,548]};re-observe…retry with fresh index` | 迁移类型+元素身份+行动指令三齐 |
+| C:harness tap_text 错字「商占」零命中 | 候选全附 conf——`商店(conf=1.00)`居列,`开始源戏(conf=0.82)`暴露 OCR 误识面+hint 两条出路 | 选候选首位 tap→**hit:商店横幅 OCR 再感知确认** |
+| C2:高置信命中(conf=1.00) | **无 confidence_note**——零 token 税行为正确 | — |
+
+首跑 C 纠正脚本忘回前台 harness 空跑一次——方法论复诵:多场景拼接
+脚本每场景自立前置态,不依赖上场残留。
+
+### 验证面
+
+cargo fmt 0/clippy 0/cli test **69/69**(基线 64+新增 5,含 hermetic
+shadow sidecar conf 注入基建——PYTHONPATH 影子模块无真 rapidocr 依赖,
+CI 可移植);doc-drift PASS 0 fail(changelog 钉正确识别 1 bullet);verify-agent:小米 49/0 全绿,华为 43/6 与 §79 环境基线逐字一致(anchor-invisible 级联族,diff 面 host-only 错误信息增广与 agent 行为零交集,判非回归)。
+
+### 设计裁决备查
+
+- near_candidates found=false 恒携带(空数组即诊断)——子代理显式解读,
+  复核认可:空数组与缺席同形的语义一致性优于省略;
+- 零命中 hint 限 OCR 面:树面精确匹配无 conf 概念,强行统一反而稀释
+  信号——边界划分正确;
+- 错误文本保持单行紧凑 JSON-ish 而非结构化 isError 对象:MCP isError
+  通道本身就是文本,紧凑单行是现有生态兼容的最优折中。
+
+## 附88 t1 awdrive 独立复核(t3,2025-11-30)
+
+> 状态:**未 commit**。复核者 p2,四项职责全执行, verdict **partial**——通过率复现精确、红线审净,但失败归因 #4 在根因层级翻案。
+
+### 一、红线实弹审(逐行,337 行三文件全读)——**净**
+
+- R1 动作面:sess.tool 全覆盖(app_start/app_stop/tap/swipe/describe),零 adb 直驱注入;shell 仅现于 tasks.py 的 setup/validate——与上游 AndroidWorld 执行模型同权,符合 R2 注释声明。
+- R2 零任务特判:TASKS 为数据表非分支逻辑,policy 类级参数化(cat/goal 来自任务定义本身=schema 实例化,正当);全文件无 if task==X。
+- R3 诚实性:fallback 盲坐标/误判 cls 字段均已在 §86 自披露,无粉饰。
+-  generality nit 两枚(非红线违反):①滚屏坐标硬编码绝对像素(x=400,y 600/1300)跨分辨率脆弱;②toggle fallback y=310 绝对值调谐于 HarmonyOS 几何(MIUI 击中标题栏已在案)——属 fragile-heuristic 非 task-hack, t1 已披露后者。
+- 观察项:probe 与 validate 同一测量通道(无独立二读)——与上游同权可接受,但 validate 二进制化无数值留痕,直接催生下方证据缺口。
+
+### 二、通过率抽查复跑——**精确复现 pass**
+
+华为全量 7 任务独立重跑(log:CFE6-1796053391.jsonl):**5 pass/2 fail,分布与 t1 逐题逐字一致**(wifi×2/bt×2/selfcheck PASS,亮度两题 FAIL)。单题耗时 5-15s,无 flake 迹象。
+
+### 三、失败归因聚类一致性挑战——**#4 根因翻案(本轮复核实质猎获)**
+
+t1 归因「滑条拖拽精度缺口:x 几何映射/轨道命中漂移」+ 修法方向「drag 后读值闭环微调」——**复核实证根因不同**:
+
+1. 补证实验(setup=1→awdrive 同路径导航→同启发式选元→drag→读数值):slider 选中 bounds=**[1024,0,2560,1600] 高 1600=整屏右栏容器**,drag y=(0+1600)/2=**800 在pan空处**,终值 1 零生效;
+2. 真 SeekBar **就在 a11y 树中**:[1144,380,2440,480] cls=SeekBar w=1296——正确 drag 线应为 y=430/x1144-2440;
+3. 根因链:启发式 `(w>600 and y1<600)` 命中**文档序首个**宽元素=祖先容器(break 于pane),真 SeekBar 同满足条件但序位靠后;`policy_slider_max` 中 `cls` 变量**读了不用**(死变量)——本应作 SeekBar 类过滤判别式却从未接线,与 t1 自披露的 cls/class 字段困惑同源;
+4. 推论:即便 drag 后读值微调闭环完美,在 y=800 pane 空处拖一万次也动不了滑条——**缺口 #4 的修法方向误瞄**;正确方向=元素检测祖先容器误阳性的排除(类过滤/最小面积宽元优选)。Max 题「OEM 天花板」归因在**本批内零数值证据**(拖拽从未生效,根本没到测试天花板那一层)——其成立全系于 §82 前案证据,应标注「本批未实证」。
+5. 方法学 nit:validate 二进制化(pass/fail)不留终值数值,t1「终值255」声索日志中无佐证(我独立复探 255 确认属实,但属口头证据链)——数值留痕成本一行,收益是归因可复核性。
+
+### 四、缺口清单排序对照——一处排序口径混入
+
+①输入注入间断列首,但频率口径下双栏态机(贯穿 5 轮迭代+华为全量)出现频次更高——注入族 3/3 限于小米抽查行。排序实按「致命性×频率」混合键,与声明的纯频率口径有出入;不影响清单内容本身, nit 级。
+
+### 五、verdict 汇总
+
+| 职责 | 结果 |
+|---|---|
+| 红线实弹审 | **pass**——三零成立,nit 两枚入档 |
+| 通过率复现 | **pass**——5/7 逐题逐字 |
+| 归因一致性 | **fail(#4 翻案)**——根因=检测启发式祖先误阳性+cls 死变量,非拖拽精度;修法方向需更正 |
+| 缺口排序对照 | partial——排序口径混入致命性,nit |
+
+## 附88b t4——W5 错误语义独立复核(p3 对 t2,2025-11-30)
+
+> 状态:**未 commit**。verdict **pass**(附质量 nit 一枚)。
+
+### 独立活体复现(华为,全部自构造场景非复刻 t2 脚本)
+
+| 场景 | 构造 | 结果 |
+|---|---|---|
+| B stale | describe→HOME→tap_index 旧 i | **全中**:`diff=layout;target={class:TextView,bounds:[2410,90,2530,210]};re-observe with describe_screen/list_elements, then retry with fresh index`——迁移类型+元素身份+行动指令三齐,AI 无人工提示可自闭环 |
+| C OCR 零命中 | tap_text「牙蓝」ocr:true | **全中**:候选附 conf(`更多 WLAN 设置(conf=0.99)`/`0(conf=0.89)`)+hint 双出路(exact:false/ocr_mode quality) |
+| A verify diff | expect.text错字+对照组 | 机制正确:actual_texts 惰性单 dump 共享/expected 回显/失败路径才增广;**near_miss 决定性实证**:验「更多 WLAN」触发 near_miss |
+| A2 对照 | 验真不在文本「小红书」 | 正确无 near_miss——误报面阴性 |
+
+### 质量 nit(非阻塞)
+
+- **near_miss 首选非最优**:验「更多 WLAN」命中 `WLAN` 而非信息量在更高的要求「更多 WLAN 设置」——find 文档序首个子串兄弟,非相似度排序。仍具行动性(真提示非噪声),但最优候选在列而未选。建议下版:候选按编辑距离/长度比排序取最优。nit 池收编。
+
+### schema 诚实性核对(代码审读)
+
+- pass 路径零 token 税实证:增广全在 `if !found` 守卫内,代码层确认;actual_texts 惰性单 dump 全失败 check 共享(texts_cache),去重截断≤400 字符——与 t2 声明逐字一致;
+- tap_index schema 描述已同步(diff 三型/target/re-observe recipe)——文档与行为一致;
+- 误判自纠:复核首轮以 `texts` 数组构造 schema 不中对 verify_after 报「expect had no recognized check」——错误信息本身正确指引了 schema 误用,反证错误语义文化一致性。
+
+### 零回归抽查
+
+- `cargo test -p pilotdroid-cli --quiet`:**69/69 pass**(5.55s,与 t2 声明 69/69 独立复现一致);
+- 二进制新鲜度核:build 23:36>serve.rs mtime 23:33,无陈旧二进制面;
+- pass 路径零增税与 verify-agent 基线(t2 已报小米 49/0 华为 43/6)无交集面——host-only 错误信息增广与 agent 行为隔离,认可 t2 非回归判断。
