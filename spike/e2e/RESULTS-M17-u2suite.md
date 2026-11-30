@@ -3887,3 +3887,7 @@ t1 归因「滑条拖拽精度缺口:x 几何映射/轨道命中漂移」+ 修�
 | verify-agent 华为 | 43/6——与 §79 环境基线逐字一致(anchor-invisible 级联族) |
 | verify-agent 小米 | 48/1:`stream_frames seqs=[1,2,0,3,4]` 两跑逐字同型——**裁决非 W5 回归**,因果链三面:①流帧产出于 agent 端而 agent.jar 跨版本 sha 逐字节相同(e2ba6a87,v0.13/0.14/0.15 同);②media 通道单 socket TCP 中继保序,乱序只能源于 agent 写出序;③W5 host diff(serve.rs 校验增广+som.rs 融合抽取)与流面零代码交集。真根因=**agent 端流启动编码竞速**(seq 赋于 capture-start/写出在 capture-end,首帧冷编码被后续帧超车)——pre-existing 竞速被小米日用功负载时序暴露,登记能力缺口:流序鲁棒性或测试容差,下波收编 |
 | 三件套+doc-drift | fmt 0/clippy 0/cli test **69/69**(独立复现)/doc-drift PASS——发件流程中 doc-drift 实抓两钉(pyproject 版本滞后/changelog Unreleased 头丢失),当日修闭,闸设计再证价值 |
+
+### 发件四面(v0.15.0)
+
+commit `c9dffe8`+tag pushed;release CI 7m35s 绿,draft 7 资产齐(linux/macos/windows+whl+sdist+agent.jar+SHA256SUMS);body=真 notes publish;pypi.yml 37s 绿,PyPI 索引 0.15.0 可见;hb-tap 四面 sha 与 SHA256SUMS 逐字一致 pushed;registry 401 JWT 过期→重登 publish 成功,curl 复核 **0.15.0 active isLatest:True**(0.14.0 退位);install-smoke **9/9 真机全绿**(WARN:219 孤儿 forward 规则——验证链高频跑批的累积泄漏,登记 nit);本机 `~/.local/bin` 升 0.15.0 sha256 `f43876ec` 与 SHA256SUMS 逐字一致(经 bootstrap 缓存链),`--version` 实跑 0.15.0。**跨版资产级证据:agent.jar sha `e2ba6a87` 三版(v0.13/0.14/0.15)逐字相同**——「agent 零改动」与 stream_frames 非回归裁决同获资产级印证。
