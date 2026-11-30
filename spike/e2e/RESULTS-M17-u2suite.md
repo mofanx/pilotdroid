@@ -3287,3 +3287,39 @@ t1 的 19/20 证据无法区分真命中与残留——**不是指控全部造�
 
 ### 抽查核对
 10 任务(sms resend/osmand/drawpro/expense/transcribe/camera/clock/calendar/vlc/wifi)逐一读 validator 与自动分类全一致——含两条纠正性发现(drawpro 反例外/clock 前台 activity 验证锁 OEM)。
+
+## 附79 v0.13.0 列车全档(t5,2025-11-30)
+
+### 闭环验证电池(发件闸,全绿)
+
+| 面 | 结果 |
+|---|---|
+| regression-pin | fast 0.764/5.6px/298ms quality 0.854/4.5px/818ms 双 PASS |
+| u2suite 小米 | 24 pass/0 fail/8 skip exit 0 |
+| frozen-v1 | 小米 11/11 + 华为 11/11 双机 |
+| verify-agent | 小米 49/0;华为 43/6(§2142 环境基线档内非回归) |
+| 三件套 | fmt/clippy/doc-drift PASS |
+
+### 华为环境级联事故档(识谱增补)
+
+frozen-v1 华为首轮 3/11 mass-cascade——逐层解剖三连:
+1. `mCurrentFocus=NotificationShade` 卡死,back/home/collapse 三招无效;
+2. `mWakefulness=Asleep` 灭屏休眠(a11y 树只剩 systemui 的机理);
+3. **终因:keyguard 上锁(mIsShowing=true)**——KEYCODE_WAKEUP+82+swipe
+   解锁后同一代码 11/11 全绿。
+识谱:**mass found:false 级联华为侧先查 wakefulness+keyguard 两道环境闸**,
+疑缺「设备态前置断言」进入套件闸候选——verify/benchmark 前置应自动
+wakeup+检测 keyguard 拒绝起跑(下批)。
+
+### 发件四面
+
+commit `4e42043`+tag v0.13.0;CI 2m37s;PyPI 29s 索引 try1 可见;registry
+0.13.0(latest 端点复核);hb-tap `cca793e` 四面 sha 一致;本机 ~/.local/bin
+0.13.0 sha `58bb892c` 与 SHA256SUMS 逐字一致;install-smoke **9/9** 真机
+(含 bootstrap 下载链+serve 握手+tools/list)。38 orphan forward 规则
+WARN 在档(kill-9 孤儿 nit,非阻塞)。
+
+### 版本级别裁决
+
+tap_text=新 MCP 工具=feature→**minor 0.13.0**(非 patch)——改动面仅
+host serve.rs+测试基建+文档,agent.jar 零改动(verify agent_ver 未触发)。
