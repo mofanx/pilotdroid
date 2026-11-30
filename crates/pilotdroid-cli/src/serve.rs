@@ -1037,6 +1037,84 @@ fn call_tool<T: AdbTransport>(
                     let a = s.tap((l + r) as f32 / 2.0, (t + b) as f32 / 2.0)?;
                     Ok(json!({"i": i, "bounds": e.bounds, "result": a}))
                 }
+                "tap_text" => {
+                    // 单感知原子闭环(t1):一次 dump(+可选 OCR scan)内
+                    // 完成匹配与点选——不消费快照,跨调用 TOCTOU 结构性
+                    // 不存在;ocr_only 元素(i:None,不进 tap_index 快照
+                    // 空间)在此获得唯一动作面。
+                    let text = str_arg(&args, "text").context("tap_text needs text")?;
+                    let exact = args.get("exact").and_then(Value::as_bool).unwrap_or(true);
+                    let ocr_on = args.get("ocr").and_then(Value::as_bool).unwrap_or(false);
+                    let xml = s.dump()?;
+                    fill_snap(s, &xml, st.snap, "tap_text");
+                    let els = if ocr_on {
+                        if st.ocr.is_none() {
+                            *st.ocr = OcrSidecar::spawn();
+                        }
+                        let Some(sc) = st.ocr.as_mut() else {
+                            anyhow::bail!(
+                                "rapidocr sidecar unavailable — install python3 + pip install pilotdroid[ocr] for ocr:true"
+                            );
+                        };
+                        let tmp = std::env::temp_dir()
+                            .join(format!("pilotdroid-ocr-{}.jpg", std::process::id()));
+                        let mode = str_arg(&args, "ocr_mode").unwrap_or_else(|| "fast".into());
+                        let (_f, _b) = s.screenshot(Some(&tmp), 95, Some(1.0))?;
+                        let (blocks, _lat) = sc.scan(&tmp, &mode)?;
+                        som::fused_elements(&xml, &blocks)
+                    } else {
+                        som::enumerate(&xml)
+                    };
+                    // 文本候选:元素 text 或融合回填的 ocr_text;先 exact
+                    // 后 substring(仅 exact=false),多命中=歧义拒动——
+                    // 点错比点不到更糟(tap 语义与 W2a 同原则)。
+                    let matches: Vec<&som::El> = els
+                        .iter()
+                        .filter(|e| {
+                            let cand = [Some(e.text.as_str()), e.ocr_text.as_deref()];
+                            cand.iter().flatten().any(|c| {
+                                if exact {
+                                    *c == text
+                                } else {
+                                    c.contains(&text)
+                                }
+                            })
+                        })
+                        .collect();
+                    anyhow::ensure!(
+                        !matches.is_empty(),
+                        "no element with text {text:?} — visible: {:?}",
+                        els.iter()
+                            .filter_map(|e| {
+                                let t = if !e.text.is_empty() {
+                                    e.text.clone()
+                                } else {
+                                    e.ocr_text.clone().unwrap_or_default()
+                                };
+                                (!t.is_empty()).then_some(t)
+                            })
+                            .take(12)
+                            .collect::<Vec<_>>()
+                    );
+                    anyhow::ensure!(
+                        matches.len() == 1,
+                        "text {text:?} ambiguous — {} matches: {:?}",
+                        matches.len(),
+                        matches
+                            .iter()
+                            .map(|e| (e.text.clone(), e.bounds))
+                            .collect::<Vec<_>>()
+                    );
+                    let e = matches[0];
+                    let [cx, cy] = e
+                        .center
+                        .or_else(|| e.bounds.map(|b| [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]))
+                        .context("matched element has neither center nor bounds")?;
+                    let a = s.tap(cx as f32, cy as f32)?;
+                    Ok(json!({"text": e.text, "ocr_text": e.ocr_text,
+                              "ocr_only": e.ocr_only, "center": [cx, cy],
+                              "ocr": ocr_on, "result": a}))
+                }
                 "set_text_index" => {
                     let i = num_arg(&args, "i").context("set_text_index needs i")? as usize;
                     let (els, _, _, src, _) = st.snap.as_ref().context(
@@ -1662,6 +1740,9 @@ fn tools() -> Value {
             &[("interactive_only",prop("boolean","filter to interactive nodes, default true"))],&[])},
         {"name":"tap_index","description":"tap element i from the latest element snapshot — refreshed by list_elements/describe_screen/screenshot_annotated (bounds center); fails with 'snapshot stale' if layout/pkg drifted — re-observe","inputSchema":schema(
             &[("i",prop("integer","element index"))],&["i"])},
+        {"name":"tap_text","description":"tap element by visible text in ONE atomic perceive→match→tap cycle — no snapshot needed, no cross-call TOCTOU. exact(default true)=full-string match else substring; ocr:true scans via rapidocr sidecar so ocr_only elements (game/canvas text, i:None in tap_index space) become tappable. Ambiguous or zero matches fail with the candidate/visible text list","inputSchema":schema(
+            &[("text",prop("string","visible text to tap")),("exact",prop("boolean","default true")),("ocr",prop("boolean","scan with rapidocr sidecar, default false")),("ocr_mode",prop("string","fast|quality, default fast"))],
+            &["text"])},
         {"name":"set_text_index","description":"focus element i (tap) then ACTION_SET_TEXT; same snapshot-stale guard as tap_index","inputSchema":schema(
             &[("i",prop("integer","element index")),("text",prop("string","")),("clear",prop("boolean","default true"))],
             &["i","text"])},

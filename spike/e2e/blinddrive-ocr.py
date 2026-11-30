@@ -44,13 +44,25 @@ cx, cy = hit["center"]
 print(f"perceive#1: {t_perc1:.0f}ms, target='{hit['text']}' center=({cx},{cy}) conf={hit.get('ocr_conf')}")
 
 tool("tap", {"x": cx, "y": cy})
-time.sleep(0.6)
 
-t0 = time.time()
-d2 = tool("describe_screen", {"ocr": True})
-t_perc2 = (time.time()-t0)*1000
-fb = [e for e in d2.get("elements", []) if e.get("ocr") and e.get("text","").startswith("hit:")]
-print(f"perceive#2: {t_perc2:.0f}ms, feedback={[e['text'] for e in fb]}")
+# 轮询等待窗(t3 复核 flake 修复):裸 sleep(0.6) 单点采样赌横幅动画
+# 时序——2 跑 1 败实证。改为轮询重感知:hit 反馈出现即提前退出,
+# 超时 6s/至多 4 次采样仍未见才判 FAIL。横幅驻留约 2s(harness 行为),
+# 轮询间隔 0.9s 保证驻留期内至少一次采样。
+fb = []
+t_perc2 = 0.0
+attempts = 0
+deadline = time.time() + 6.0
+while time.time() < deadline and attempts < 4:
+    attempts += 1
+    t0 = time.time()
+    d2 = tool("describe_screen", {"ocr": True})
+    t_perc2 = (time.time()-t0)*1000
+    fb = [e for e in d2.get("elements", []) if e.get("ocr") and e.get("text","").startswith("hit:")]
+    if any(hit["text"] in e["text"] for e in fb):
+        break
+    time.sleep(0.9)
+print(f"perceive#2: {t_perc2:.0f}ms x{attempts}attempt, feedback={[e['text'] for e in fb]}")
 ok = any(hit["text"] in e["text"] for e in fb)
 print(f"{'PASS' if ok else 'FAIL'}: 盲驾闭环{'——hit 反馈 OCR 再感知命中' if ok else '未检出'}")
 p.kill()

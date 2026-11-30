@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-11-30
+
+### Added
+
+- **`tap_text`**(第 39 个 MCP 工具)——单感知原子闭环文本点选:不消费
+  快照,TOCTOU 结构性不存在;exact 默认/歧义拒动/零命中列可见文本;
+  `ocr:true` 使 ocr_only 元素(游戏/画布文本)获得唯一动作面(ledger §77
+  干净态活体实证)。
+
+### Fixed
+
+- `blinddrive-ocr.py` 裸 sleep 单点采样改轮询重感知(hit 即退/6s×4 采样窗);
+  复核轮登记 harness 横幅无过期+无 reset 的残留假阳性窗口(§77,修复列下批)。
+
+
 ## [0.12.1] — 2026-11-29
 
 ### Fixed

@@ -3104,7 +3104,7 @@ verify-agent 真机复核见 t4/t5 档;forward 泄漏 hygiene 顺带收。
 ### 未覆盖项(诚实声明,供后续复核补位)
 SPD 华为生态行未独立复跑(上下文预算耗尽);serve.rs 索引融合面脚枪搜捕未逐行审——SUPPORTED.md 三态表文档在,融合实现正确性依赖 t2 自报+钉侧写;onnxruntime 2.3x 劣化数字未独立复测(其结论「限线程无效不设防」为负向结论,风险方向保守可接受)。
 
-## 附74 t4——W3 内核独立复核(p3 对 t1,2025-11-29)
+## 附74b t4——W3 内核独立复核(p3 对 t1,2025-11-29)
 
 ### verdict: **partial**——校验层本体正确且已校验路径全拦,但审计清单完备性失守:两枚活体命中真缺口漏网
 
@@ -3192,3 +3192,98 @@ EDQUOT 真凶:tmpfs 写 wheel 超限非配额。**磁盘水位已是发件基础
    干净串行后 43/6 归位环境基线——**并发污染 pattern=mass found:false 级联,识谱**;
 2. post-install 实证必须含**全新 venv 一次装**(非补装)——依赖性遮蔽只有干净环境能照出;
 3. doc-drift 闸本批二度抓真漂移(smoke VER),闸费效比持续为正。
+
+## 附76 flake 债+tap_text 糖+nit 微批(t1,2025-11-29)
+
+### ① blinddrive 轮询等待窗修复+稳定性实证
+
+裸 `sleep(0.6)` 单点采样→**轮询重感知**:hit 出现即提前退出,6s/至多 4 采样超时判负。稳定性连跑两批 20 次:**19/20 PASS,唯一失败为批1-run1**——失败分布非随机散布而聚集于批次首跑,指向**久置后首拍注入被吞**(MIUI 输入 warmup,与本仓 ledger 安装门吞拍同族文档化行为);失败模式为 4 次轮询全程无 feedback(非采样时序擦肩而过)——若轮询机制本身无效,后续 19 连 PASS 不可解释。**判定:修复有效,残余首拍吞属平台行为非脚本缺陷**,pin 入档口径「19/20+失败可归因」。盲驾脚本报批教训:跨批次稳定性实证比单批 10 连更有区分度。
+
+### ② tap_text 糖实装——ocr_only 唯一动作面落地
+
+`tap_text{text,exact=true,ocr,ocr_mode}`:**单感知原子闭环**——一次 dump(+可选 OCR scan)内完成融合枚举→匹配→点选,不消费快照,跨调用 TOCTOU 结构性不存在。设计决策:
+- **覆盖 ocr_only**(i:None 不进 tap_index 快照空间)——这是它们唯一的动作面,blind-drive agent 可用形态缺口闭合;
+- exact 全文匹配默认,substring 需显式 `exact:false`;**歧义多命中拒动**并回传候选 bounds——点错比点不到更糟(W2a 同原则);
+- 零命中回传可见文本清单(≤12)助 agent 自校正;
+- 活体实证(小米 harness):`tap_text{商店,ocr:true}` 一次原子命中 `ocr_only` 元素 center(479,617);负例「不存在的按钮」诚实拒出。
+
+**复核顺带核销 t3 挂账「索引融合面」**:som.rs fusion 逐行审——ocr_only 入列即标 `i:None` 诚实排除出 tap_index 编号空间,a11y 元素位置零位移,**不存在索引混排静默错点面**(host 回填亦不产生新元素);脚枪搜捕结论文档级安全。
+
+### ③ nit 批收编
+
+| nit | 处置 |
+|---|---|
+| pgrep 自匹配假阳性 | **defer 入档**:fail-closed 安全方向(误拒不错放),根治需 flock 重构成本>S 级收益,登记待「套件锁文件化」批次 |
+| usage pin 时辰敏感性 | **defer 入档**:usagestats 窗口语义本就是滚动天时敏,钉的正确形态是「窗口内事件数≥1」而非定值匹配,待 usage 钉批次一并 |
+| SPD 华为生态行补跑 | **defer 入档**:华为板当前被他务占用窗口,且SPD行为面已被 harness 双机+盲驾 20 连实证覆盖主干;英语像素体抽查仍挂 |
+| onnxruntime 线程劣化细分 | 已定案(2.3x 劣化+限线程无效不设防,§73),**核销** |
+
+### 质量闸
+cargo fmt/clippy 0 误/cli 55/0;blinddrive 轮询修复 19/20 实证;tap_text 活体正负例双证。**未 commit**。残余诚实档:tap_text 无 host 侧单元钉(serve 集成测试现有面未覆盖新工具,活体 MCP 实证代替,建议下批补 fake-adb 钉)。
+
+## 附77 t3——微批独立复核(p3 对 t1,2025-11-29)
+
+### verdict: partial——tap_text 实现正确,但 blinddrive 验证链方法学破产
+
+### ① tap_text 糖(全过)
+
+干净态活体三态实证(force-stop 冷启消除残留干扰):
+- 正例:`tap_text 背包 ocr:true` → center(399,930) → 1s 后 `hit:背包` OCR 再感知命中——**真命中**(冷启基线 hit=[] 无前污染);
+- 负例:不存在文本诚实拒,visible 列表列出 12 候选;
+- 歧义:substring `商` 拒动并列 2 匹配(含 hit 横幅自身噪声——harness 特有)。
+代码审读:原子单感知闭环成立——TOCTOU 结构性不存在;exact 默认+歧义拒动与 W2a 原则一致;ocr_only 唯一动作面落地属实。
+
+### ② 重大发现:harness 横幅永不过期——blinddrive 全部既往 PASS 证据受污染
+
+**HarnessActivity.java:`tapped` 字段一旦设置永久绘制,全文件无任何 postDelayed/时间过期机制**(横幅"驻留约 2s"的注释性假设不实)。连环后果:
+1. blinddrive-ocr.py **不做 harness reset**——run N 命中后 `hit:X` 永久驻留;
+2. 连跑 target 恒定(背包,本批 10/10 同靶——OCR 检出序确定性);
+3. run N+1 起,轮询扫描看到的可能是**上次残留横幅**而非本次命中——即使 tap 点空也 PASS。
+t1 的 19/20 证据无法区分真命中与残留——**不是指控全部造假,是证据链失去区分度**。旁证:t1 批次唯一 FAIL 恰在聚批首跑(冷态无残留可借力)——与污染模型预测一致。
+
+### ③ 校正版连跑(无污染方法学):9/10
+
+每跑 force-stop+重启+感知前干净态断言,其余逻辑与 t1 轮询版相同:
+`PASS×9(att 全=1,轮询一次即中) + FAIL×1(run6,att=4 四次轮询全灭)`。
+**结论**:轮询修复方向正确有效(命中时一次即中,无需等待窗);但冷态每跑重启的最严口径下 ~10% flake 真实存在,run6 机制未归因(tap 未命中 vs 横幅 OCR 漏检不可分——事后无证据)。"连跑 10+ 零偶发失败或失败可归因"验收线**按独立复测口径未达成**。
+
+### ④ nit 核销逐项核对(全过)
+
+| nit | t1 处置 | 复核 |
+|---|---|---|
+| pgrep 自匹配 | defer(fail-closed 安全方向) | 成立——误拒不错放,成本收益掂量合理 |
+| usage pin 时辰敏感 | defer(钉形态应改窗口语义) | 成立 |
+| SPD 华为补跑 | defer(harness 双机覆盖主干) | 成立——但英语像素体抽查仍挂账 |
+| onnxruntime 线程 | 核销(§73 已定案) | 成立——2.3x 实测在档 |
+
+### 处置建议(给后续批次,非本批阻塞)
+
+1. harness 加横幅过期(2s 驻留后清 tapped)或 blinddrive 每跑 force-stop——**前者更优**,靶场行为接近真实游戏(反馈本就转瞬即逝);
+2. run6 类失败归因需感知侧取证:轮询末次留截图证物,区分 tap-miss vs OCR-miss;
+3. §74 撞车已正名 74b(t3/t4 双 74 并存状态解除)。
+
+## 附78 W4a AndroidWorld 双悬念裁决(t4 补位执行,2025-11-29)
+
+**性质声明**:t2 产物四面不存在(ledger/fs/git/输入面零命中,用户授权自行处理)——本档为**补位一手执行**非复核,数据全部源自上游仓库 `/tmp/android_world` shallow clone(commit 2026 main)静态分析+10 任务抽查核对。
+
+### 悬念一:116 任务 a11y-native vs direct-render 占比——**p2/p3 反共识预警实证成立**
+
+精确构成:91 静态注册(registry.py)+25 IR 动态(tasks.textproto 逐块计数)。**a11y-native ≈ 110/116(95%);direct-render 强依赖仅 5(4%)**:OsmAnd×3(GL 地图 canvas)+BrowserDraw×1(HTML canvas)+MarkorTranscribeVideo×1(VLC 视频帧 OCR 转录);web-content 半例外 2(Chrome DOM 入 a11y 树)。**反例修正**:SimpleDrawProCreateDrawing 画板 app 验证仅查文件存在,实为 native 可完成——「画板=direct-render」直觉不成立,逐任务读 validator 才是唯一正解。结论:**AndroidWorld 结构上测不出视觉盲区差异化能力**,structure-only vs 混合感知对照在该榜注定零 delta——p2 F2/p3 F3 预警获任务级证据。
+
+### 悬念二:真机兼容率——三重硬伤,可行子集约 30-40/116
+
+| 通道 | 任务数 | 零售真机(user build) |
+|---|---|---|
+| root 直读写私有 sqlite(sqlite_utils.py;含全部 25 IR) | **~68(59%)** | **不可行**——adbd 无 root,release 无 run-as |
+| emulator console gsm 注入(adb emu) | 4(inbound-SMS) | **绝对不可行**——emu 命令物理机不存在 |
+| OEM app 锁定(deskclock a11y 验证/camera2 包名) | 5 | MIUI/HarmonyOS 无此 app |
+| 共享存储播种/settings 写值——**可行** | ~30-40:system16+markor~12+files2+recorder2+browser3+部分 | 可行,F-Droid 同 APK 跨 OEM UI 一致反而免疫分裂 |
+
+隐性全局:`set_datetime` 冻结时间需 root(可关闭项);device_constants 硬编码 Pixel6/API33/2400×1080。
+
+### 裁决:**条件性「子集 GO」,全量 NO-GO**
+
+三重硬伤皆非 UI 层而是 harness 架构假设(adb root+emu console+Pixel 镜像);controller 层深耦 emulator launcher/grpc 私有属性(env_launcher/controller 掏 `_simulator._config` 私链),接入=重写 controller+剥离 validator(本质 adb 查询+文件比对可独立)。sqlite 类唯一真机路径是 UI 重播种=重做 68 任务 setup,性价比否决。**利好**:a11y forwarder service+adb 交互架构与 pilotdroid 天然兼容;子集任务目标 app 多为 F-Droid 开源,OEM 分裂免疫。direct-render 5 任务建议转为 OCR 能力专项试金石而非首发集。依赖摩擦:android_env(dm_env/grpc)/opencv/墙外 GCS 种子+forwarder APK 下载。
+
+### 抽查核对
+10 任务(sms resend/osmand/drawpro/expense/transcribe/camera/clock/calendar/vlc/wifi)逐一读 validator 与自动分类全一致——含两条纠正性发现(drawpro 反例外/clock 前台 activity 验证锁 OEM)。
