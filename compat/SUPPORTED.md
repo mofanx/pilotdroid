@@ -55,6 +55,7 @@ uiautomator2 `Device` 公共 API 的逐条标注。约定：**drop-in 只承诺�
 | `app_install(path)` `app_uninstall(pkg)` `app_clear(pkg)` | ✅ | W1 补齐（§57-B P1）：push+`pm install`+cleanup / `pm uninstall` / `pm clear`——Success/Failure 文本为契约（pm 退出码恒 0 不可用）。**诚实边界**：①MIUI 系 shell 安装触发 10s 交互确认对话框（AdbInstallActivity）——安装**阻塞**至对话框 resolve，须另一通道 dump+tap「继续安装」（fixture-doctor/test_appmgr_ext 有活例）；②`bypass_low_target_sdk` 为 **opt-in**（默认关）——API34+ 拒 targetSdk<23，测试 fixture 正中此条，但静默绕过平台安全检查非工具本分；③该 bypass flag 仅存于 API34+ pm，盲传至 API31 pm 会直接崩 install（实证）——实现内按 agent hello.sdk ≥34 门控 |
 | `swipe_points(points, duration)` | ✅ | W1 补齐：多点折线滑动——host 侧**弧长参数化匀速插值**（长段不饿短段），wire 与 swipe 同一点列通道零 agent 改动；语义钉（V 形顶点/匀速比例/退化拒）在 client.rs polyline_tests，小米真机 V 形判别 PASS（直扫 overlap 3/10 vs V 形 8/10） |
 | `shell(cmd)` | ✅ | 返回 `ShellResponse(output, exit_code)`，同 u2 |
+| `push(src,dst)` `pull(src,dst)` | ✅ | M18 补齐：shim 走 adb spawn（`src` 支持路径/bytes/file-like，u2 面）；**MCP serve 面同名工具**（Unreleased 起）走 adb sync 二进制长度前缀帧协议直通 `AdbTransport`——不经 shell 拼接（无注入面）、**不需要 agent 存活**（纯 adb 通路），unicode/空格/中文路径合法；路径过 `valid_sync_path` 校验层（威胁模型=sync 帧完整性+NUL/控制字符日志注入面，非 shell 注入）；`pull` 的 `local` 为已存在目录按 adb 语义写入目录下同名文件；本地不可读/远端缺失原样 isError 上抛 |
 | `clear_text()` | ✅ | 聚焦编辑框清空（ACTION_SET_TEXT 空串，免 IME） |
 | `app_list()` `app_info(pkg)` | ✅ | `pm list`/`dumpsys package`；app_info 为 versionName/Code 子集 |
 | `window_size()` | ✅ | `wm size` → `(w,h)` |

@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-11-30
+
+### Added
+
+- **MCP 面 `push`/`pull` 文件推拉工具**(第 40/41 个 MCP 工具)——与 CLI
+  `push`/`pull` 子命令对齐,作用于 `select_device` 绑定的当前设备。走
+  adb sync 二进制长度前缀帧协议,**不经 shell 拼接、不需要 agent 存活**
+  (纯 adb 通路,与 `list_devices` 同族);支持 unicode/空格/中文路径。
+  路径入参过 W3 校验层新成员 `valid_sync_path`——威胁模型非注入(sync
+  无 shell 面)而是协议完整性(NUL 破坏帧语义)与日志安全(控制字符=
+  终端转义注入面);本地路径同层收口利于审计一致性。诚实语义:本地不可读
+  /远端缺失/传输层失败一律 isError 原样上抛;`pull` 的 `local` 为已存在
+  目录时按 adb 语义写入该目录下同名文件。
+
 ## [0.13.0] — 2026-11-30
 
 ### Added

@@ -215,6 +215,15 @@ public class HarnessActivity extends Activity {
                     if (hitRects.get(i).contains(tx, ty)) {
                         tapped = hitTexts.get(i);
                         invalidate();
+                        // 横幅 2.5s 过期(§77 复核:永驻残留污染盲驾证据链——
+                        // run N+1 可能读到 run N 的残留横幅)。真实游戏反馈
+                        // 亦有时效,过期机制贴近生态。
+                        postDelayed(new Runnable() {
+                            public void run() {
+                                tapped = null;
+                                invalidate();
+                            }
+                        }, 2500);
                         return true;
                     }
                 }

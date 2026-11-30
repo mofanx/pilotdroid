@@ -20,7 +20,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result};
 use pilotdroid_adb::AdbTransport;
-use pilotdroid_agent::{ElemInfo, MediaEvent, ScrollDir, Session};
+use pilotdroid_agent::{valid_sync_path, ElemInfo, MediaEvent, ScrollDir, Session};
 use pilotdroid_proto::payload::*;
 use serde_json::{json, Map, Value};
 
@@ -84,13 +84,16 @@ fn negotiate_version(offered: Option<&str>) -> &'static str {
 /// `out`. `initialize` attempts `connect` once to fill
 /// `serverInfo.agentVer` (null when the device is unreachable — the
 /// handshake stays device-free); the first `tools/call` (re)connects
-/// on demand.
+/// on demand. `transport` mints a fresh agent-free transport for the
+/// pure-adb tools (push/pull — adb sync binary frames need no live
+/// agent conn, so they must not pay for or depend on `connect`).
 pub fn run<T: AdbTransport, R: std::io::BufRead + Send + 'static, W: Write>(
     inp: R,
     out: &mut W,
     initial_serial: Option<String>,
     mut connect: impl FnMut(&str) -> Result<Session<T>>,
     mut list_devs: impl FnMut() -> Result<Vec<(String, String)>>,
+    mut transport: impl FnMut() -> Result<T>,
 ) -> Result<()> {
     let mut session: Option<Session<T>> = None;
     // Current target device — `select_device` rebinds it mid-session
@@ -384,6 +387,16 @@ pub fn run<T: AdbTransport, R: std::io::BufRead + Send + 'static, W: Write>(
                     )?;
                     continue;
                 };
+                // push/pull are pure-adb tools: adb sync binary frames,
+                // no agent conn needed — intercepted BEFORE the session
+                // ensure so a dead/uninstalled agent never blocks file
+                // transfer (same device-scope family as list_devices,
+                // just serial-bound).
+                if name == "push" || name == "pull" {
+                    let resp = sync_tool(id, &name, &args, &se, &mut transport);
+                    write_resp(out, &resp)?;
+                    continue;
+                }
                 let s = match session.as_mut() {
                     Some(s) => s,
                     None => match connect(&se) {
@@ -809,6 +822,78 @@ fn fill_snap<T: AdbTransport>(
     let sn = Session::<T>::list_elements_from(xml, true);
     let pkg = s.app_current().ok().flatten().map(|(p, _)| p);
     *snap = Some((sn.elements, sn.layout_sig, pkg, src, s.serial().to_string()));
+}
+
+/// `push`/`pull` — file transfer over the adb sync binary protocol.
+/// Deliberately transport-only: sync frames are length-prefixed binary,
+/// never shell-parsed, so no agent conn and no shell-validation family
+/// apply. Both paths still pass `valid_sync_path` — the local path has
+/// no injection surface either (host-side fs only), but same-layer
+///收口 keeps the audit story uniform (NUL/control rejection is about
+/// frame integrity and log safety, not injection). Errors from the adb
+/// layer (remote missing, permission denied) surface verbatim.
+fn sync_tool<T: AdbTransport>(
+    id: Value,
+    name: &str,
+    args: &Value,
+    serial: &str,
+    transport: &mut impl FnMut() -> Result<T>,
+) -> Value {
+    let r = (|| -> Result<Value> {
+        let local = str_arg(args, "local").with_context(|| format!("{name} needs local"))?;
+        let remote = str_arg(args, "remote").with_context(|| format!("{name} needs remote"))?;
+        let local = valid_sync_path(&local).map_err(anyhow::Error::from)?;
+        let remote = valid_sync_path(&remote).map_err(anyhow::Error::from)?;
+        let mut t = transport().context("minting adb transport")?;
+        match name {
+            "push" => {
+                let lp = std::path::Path::new(local);
+                let meta = std::fs::metadata(lp)
+                    .with_context(|| format!("local file not readable: {}", lp.display()))?;
+                anyhow::ensure!(
+                    meta.is_file(),
+                    "push local is not a regular file: {}",
+                    lp.display()
+                );
+                t.push(serial, lp, remote)
+                    .with_context(|| format!("pushing {} -> {serial}:{remote}", lp.display()))?;
+                Ok(json!({
+                    "ok": true,
+                    "bytes": meta.len(),
+                    "local": local,
+                    "remote": remote,
+                    "serial": serial,
+                }))
+            }
+            _ => {
+                // pull — adb semantics: a local path that is an existing
+                // DIRECTORY receives the file under the remote basename
+                // inside it; anything else is the destination file path.
+                let mut lp = std::path::PathBuf::from(local);
+                if lp.is_dir() {
+                    let base = remote
+                        .rsplit('/')
+                        .find(|s| !s.is_empty())
+                        .context("pull remote has no file basename")?;
+                    lp.push(base);
+                }
+                t.pull(serial, remote, &lp)
+                    .with_context(|| format!("pulling {serial}:{remote} -> {}", lp.display()))?;
+                let bytes = std::fs::metadata(&lp).map(|m| m.len()).unwrap_or(0);
+                Ok(json!({
+                    "ok": true,
+                    "bytes": bytes,
+                    "remote": remote,
+                    "local": lp.to_string_lossy(),
+                    "serial": serial,
+                }))
+            }
+        }
+    })();
+    match r {
+        Ok(v) => tool_ok(id, v),
+        Err(e) => tool_err(id, e),
+    }
 }
 
 /// `select_device` — rebind the session to another device mid-process.
@@ -1704,6 +1789,14 @@ fn tools() -> Value {
             &[("serial",prop("string","adb serial from list_devices"))],
             &["serial"],
         )},
+        {"name":"push","description":"push a HOST-local file to the current device {local,remote} — goes through the adb sync binary frame protocol, no shell involved (injection-free by construction); supports unicode/space/Chinese paths (NUL/control chars rejected as frame-integrity/log-safety hazards). Pure-adb: works without the on-device agent. Failure semantics: unreadable/missing local file or adb-layer errors surface verbatim as isError, never wrapped as success. Returns {ok,bytes,local,remote,serial}","inputSchema":schema(
+            &[("local",prop("string","host-local source file path")),("remote",prop("string","device destination path"))],
+            &["local","remote"],
+        )},
+        {"name":"pull","description":"pull a file from the current device to the host {remote,local} — adb sync binary protocol, no shell involved; supports unicode/space/Chinese paths. Pure-adb: works without the on-device agent. adb semantics for `local`: an EXISTING DIRECTORY receives the file under the remote basename inside it; any other path is the destination file. Failure semantics: missing/unreadable remote surfaces the adb-layer error verbatim as isError. Returns {ok,bytes,remote,local,serial}","inputSchema":schema(
+            &[("remote",prop("string","device source file path")),("local",prop("string","host-local destination path (file, or existing directory for adb basename semantics)"))],
+            &["remote","local"],
+        )},
         {"name":"tap","description":"tap (x,y) — INJECT MotionEvent down/up","inputSchema":xy},
         {"name":"long_click","description":"long press (x,y,duration_ms)","inputSchema":schema(
             &[("x",prop("number","x")),("y",prop("number","y")),("duration_ms",prop("integer","hold ms, default 500"))],
@@ -1825,6 +1918,10 @@ mod tests {
     #[derive(Default)]
     struct TestAdb {
         forwards: Rc<RefCell<Vec<(String, String, String)>>>,
+        /// In-memory virtual device fs backing the push/pull fakes —
+        /// Rc-shared so the session transport and the agent-free sync
+        /// transport factory observe the same "device".
+        files: Rc<RefCell<std::collections::HashMap<String, Vec<u8>>>>,
     }
 
     impl AdbTransport for TestAdb {
@@ -1838,10 +1935,23 @@ mod tests {
                 exit_code: Some(0),
             })
         }
-        fn push(&mut self, _s: &str, _l: &Path, _r: &str) -> AdbResult<()> {
+        fn push(&mut self, _s: &str, l: &Path, r: &str) -> AdbResult<()> {
+            // Host-side read errors propagate honestly (missing/unreadable
+            // local) — same failure shape as the real AdbClient.
+            let data = std::fs::read(l)?;
+            self.files.borrow_mut().insert(r.to_string(), data);
             Ok(())
         }
-        fn pull(&mut self, _s: &str, _r: &str, _l: &Path) -> AdbResult<()> {
+        fn pull(&mut self, _s: &str, r: &str, l: &Path) -> AdbResult<()> {
+            let files = self.files.borrow();
+            let Some(data) = files.get(r) else {
+                // adb sync FAIL frame shape — verbatim honesty is the
+                // serve contract, so the fake must be able to fail.
+                return Err(pilotdroid_adb::AdbError::Backend(format!(
+                    "sync: remote object does not exist: {r}"
+                )));
+            };
+            std::fs::write(l, data)?;
             Ok(())
         }
         fn forward(&mut self, s: &str, l: &str, r: &str) -> AdbResult<()> {
@@ -2241,9 +2351,22 @@ mod tests {
         serve_once_at(lines, spawn_fake())
     }
 
+    type VirtualFs = Rc<RefCell<std::collections::HashMap<String, Vec<u8>>>>;
+
     fn serve_once_at(lines: &str, addr: SocketAddr) -> Vec<Value> {
-        let mut adb = Some(TestAdb::default());
+        serve_once_fs(lines, addr).0
+    }
+
+    /// serve_once_at + the shared virtual device fs — push/pull tests
+    /// assert on what landed "on device" through the sync transport.
+    fn serve_once_fs(lines: &str, addr: SocketAddr) -> (Vec<Value>, VirtualFs) {
+        let files: VirtualFs = Rc::new(RefCell::new(std::collections::HashMap::new()));
+        let mut adb = Some(TestAdb {
+            files: files.clone(),
+            ..Default::default()
+        });
         let mut out = Vec::new();
+        let files2 = files.clone();
         run(
             std::io::Cursor::new(lines.as_bytes().to_vec()),
             &mut out,
@@ -2254,13 +2377,20 @@ mod tests {
                     .map_err(Into::into)
             },
             || Ok(vec![("fake0".to_string(), "device".to_string())]),
+            move || {
+                Ok(TestAdb {
+                    files: files2.clone(),
+                    ..Default::default()
+                })
+            },
         )
         .unwrap();
-        String::from_utf8(out)
+        let resps = String::from_utf8(out)
             .unwrap()
             .lines()
             .map(|l| serde_json::from_str(l).unwrap())
-            .collect()
+            .collect();
+        (resps, files)
     }
 
     /// Bind an adjacent (control, control+1) port pair — the media
@@ -3184,6 +3314,7 @@ mod tests {
                 ("fake0".to_string(), "device".to_string()),
                 ("fake1".to_string(), "device".to_string()),
             ]),
+            || Ok(TestAdb::default()),
         )
         .unwrap();
         let resps: Vec<Value> = String::from_utf8(out)
@@ -3304,6 +3435,7 @@ mod tests {
                     .map_err(Into::into)
             },
             || Ok(vec![("fake0".to_string(), "device".to_string())]),
+            || Ok(TestAdb::default()),
         )
         .unwrap();
         let resps: Vec<Value> = String::from_utf8(out)
@@ -3347,6 +3479,7 @@ mod tests {
                 ("fake0".to_string(), "device".to_string()),
                 ("fake1".to_string(), "device".to_string()),
             ]),
+            || Ok(TestAdb::default()),
         )
         .unwrap();
         let resps: Vec<Value> = String::from_utf8(out)
@@ -3394,6 +3527,7 @@ mod tests {
                 unreachable!("only bad0 is ever dialed")
             },
             || Ok(vec![]),
+            || Ok(TestAdb::default()),
         )
         .unwrap();
         let resps: Vec<Value> = String::from_utf8(out)
@@ -3470,6 +3604,7 @@ mod tests {
                     .map_err(Into::into)
             },
             || Ok(vec![("fake0".to_string(), "device".to_string())]),
+            || Ok(TestAdb::default()),
         )
         .unwrap();
         let lines: Vec<Value> = String::from_utf8(out)
@@ -3532,6 +3667,7 @@ mod tests {
                     .map_err(Into::into)
             },
             || Ok(vec![("fake0".to_string(), "device".to_string())]),
+            || Ok(TestAdb::default()),
         )
         .unwrap();
         for line in String::from_utf8(out).unwrap().lines() {
@@ -3880,5 +4016,254 @@ mod tests {
         for name in ["swipe_points", "app_install", "app_uninstall", "app_clear"] {
             assert!(text.contains(name), "tools/list missing {name}");
         }
+    }
+
+    // ---- push/pull (adb sync, agent-free) --------------------------------
+
+    /// Temp host file with `content`, returning the dir guard + path.
+    fn host_tmp_file(name: &str, content: &[u8]) -> (std::path::PathBuf, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("pilotdroid-synctest-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join(name);
+        std::fs::write(&p, content).unwrap();
+        (dir, p)
+    }
+
+    fn body_text(resp: &Value) -> &str {
+        resp["result"]["content"][0]["text"].as_str().unwrap()
+    }
+
+    #[test]
+    fn push_happy_path_reports_bytes_and_lands_on_device() {
+        // unicode+space paths are legal sync input — must pass validation
+        // and transfer verbatim (valid_shell_token would have rejected
+        // them; valid_sync_path must not).
+        let (_dir, local) = host_tmp_file("推送 文件.txt", "你好sync".as_bytes());
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"push","arguments":{
+                        "local": local.to_string_lossy(),
+                        "remote": "/sdcard/我的 文件.txt"}}})
+            .to_string(),
+        );
+        assert_eq!(resps[0]["result"]["isError"], false, "{resps:?}");
+        let body: Value = serde_json::from_str(body_text(&resps[0])).unwrap();
+        assert_eq!(body["ok"], true);
+        assert_eq!(body["bytes"], "你好sync".len() as u64);
+        assert_eq!(body["remote"], "/sdcard/我的 文件.txt");
+        assert_eq!(body["serial"], "fake0");
+    }
+
+    #[test]
+    fn push_content_lands_verbatim_in_device_fs() {
+        // full binary byte range through the fake sync transport — the
+        // virtual fs must hold the bytes exactly as read from the host.
+        let payload: Vec<u8> = (0u8..=255).collect();
+        let (_dir, local) = host_tmp_file("bin.dat", &payload);
+        let (resps, files) = serve_once_fs(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"push","arguments":{
+                        "local": local.to_string_lossy(),
+                        "remote": "/data/local/tmp/bin.dat"}}})
+            .to_string(),
+            spawn_fake(),
+        );
+        assert_eq!(resps[0]["result"]["isError"], false, "{resps:?}");
+        assert_eq!(
+            files.borrow().get("/data/local/tmp/bin.dat"),
+            Some(&payload),
+            "pushed bytes must land verbatim in the device fs"
+        );
+    }
+
+    #[test]
+    fn pull_happy_path_and_dir_basename_semantics() {
+        // seed the virtual fs via push, then pull into an existing dir:
+        // adb semantics = written inside it under the remote basename.
+        let payload = b"roundtrip-payload".to_vec();
+        let (_dir, local) = host_tmp_file("seed.bin", &payload);
+        let outdir = std::env::temp_dir().join(format!("pilotdroid-pd-{}", std::process::id()));
+        std::fs::create_dir_all(&outdir).unwrap();
+        let (resps, _files) = serve_once_fs(
+            &[
+                json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                       "params":{"name":"push","arguments":{
+                           "local": local.to_string_lossy(),
+                           "remote": "/sdcard/seed.bin"}}})
+                .to_string(),
+                json!({"jsonrpc":"2.0","id":2,"method":"tools/call",
+                       "params":{"name":"pull","arguments":{
+                           "remote": "/sdcard/seed.bin",
+                           "local": outdir.to_string_lossy()}}})
+                .to_string(),
+            ]
+            .join("\n"),
+            spawn_fake(),
+        );
+        assert_eq!(resps[0]["result"]["isError"], false, "{resps:?}");
+        assert_eq!(resps[1]["result"]["isError"], false, "{resps:?}");
+        let body: Value = serde_json::from_str(body_text(&resps[1])).unwrap();
+        assert_eq!(body["ok"], true);
+        assert_eq!(body["bytes"], payload.len() as u64);
+        let landed = outdir.join("seed.bin");
+        assert_eq!(body["local"], landed.to_string_lossy().as_ref());
+        assert_eq!(std::fs::read(&landed).unwrap(), payload);
+    }
+
+    #[test]
+    fn push_missing_local_is_honest_error() {
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"push","arguments":{
+                        "local":"/nonexistent/definitely-missing.bin",
+                        "remote":"/sdcard/x.bin"}}})
+            .to_string(),
+        );
+        assert_eq!(resps[0]["result"]["isError"], true);
+        let err = body_text(&resps[0]);
+        assert!(
+            err.contains("not readable") || err.contains("not found") || err.contains("No such"),
+            "missing local must surface an honest io error, got: {err}"
+        );
+    }
+
+    #[test]
+    fn pull_missing_remote_surfaces_adb_error() {
+        // nothing seeded into the virtual fs — the fake's sync FAIL shape
+        // must reach the client verbatim (never wrapped as success).
+        let dir = std::env::temp_dir();
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                    "params":{"name":"pull","arguments":{
+                        "remote":"/sdcard/never-pushed.bin",
+                        "local": dir.join("out.bin").to_string_lossy()}}})
+            .to_string(),
+        );
+        assert_eq!(resps[0]["result"]["isError"], true);
+        let err = body_text(&resps[0]);
+        assert!(
+            err.contains("does not exist"),
+            "adb-layer failure must surface verbatim, got: {err}"
+        );
+    }
+
+    #[test]
+    fn push_pull_reject_nul_and_control_paths() {
+        // NUL breaks sync frame semantics; ESC/control chars are a log/
+        // terminal-escape injection surface — rejected by valid_sync_path
+        // BEFORE any transport work. Space/unicode stay legal (covered
+        // by the happy-path test).
+        for (tool, args) in [
+            ("push", json!({"local":"/tmp/x","remote":"/sdcard/a\0b"})),
+            (
+                "push",
+                json!({"local":"/tmp/a\u{1b}[31m","remote":"/sdcard/x"}),
+            ),
+            ("pull", json!({"remote":"/sdcard/a\nb","local":"/tmp/x"})),
+        ] {
+            let resps = serve_once(
+                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                        "params":{"name":tool,"arguments":args}})
+                .to_string(),
+            );
+            assert_eq!(resps[0]["result"]["isError"], true, "{tool} {args}");
+            let err = body_text(&resps[0]);
+            assert!(
+                err.contains("unsafe sync path"),
+                "{tool} must reject via valid_sync_path, got: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn push_pull_require_bound_device() {
+        // unbound serve: push/pull fail with the same guided refusal as
+        // every other serial-bound tool — they are device-scope but NOT
+        // device-free (unlike list_devices).
+        let addr = spawn_fake();
+        let mut out = Vec::new();
+        run(
+            std::io::Cursor::new(
+                [
+                    r#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"push","arguments":{"local":"/tmp/x","remote":"/sdcard/x"}}}"#,
+                    r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"pull","arguments":{"remote":"/sdcard/x","local":"/tmp/y"}}}"#,
+                ]
+                .join("\n")
+                .into_bytes(),
+            ),
+            &mut out,
+            None,
+            move |se: &str| {
+                Device::with_transport(TestAdb::default(), se.to_string())
+                    .session_opts(Some(addr.port()), "pilotdroid_agent")
+                    .map_err(Into::into)
+            },
+            || Ok(vec![("fake0".to_string(), "device".to_string())]),
+            || Ok(TestAdb::default()),
+        )
+        .unwrap();
+        let resps: Vec<Value> = String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        for r in &resps {
+            assert_eq!(r["result"]["isError"], true, "{r}");
+            let text = r["result"]["content"][0]["text"].as_str().unwrap();
+            assert!(text.contains("no device selected"), "got {text}");
+            assert!(text.contains("select_device"), "got {text}");
+        }
+    }
+
+    #[test]
+    fn push_pull_need_no_agent_conn() {
+        // Architectural pin: sync tools must work when the agent conn
+        // CANNOT be established (connect always fails) — they are pure
+        // adb and must never pay for a session.
+        let (_dir, local) = host_tmp_file("noagent.bin", b"x");
+        let mut out = Vec::new();
+        run(
+            std::io::Cursor::new(
+                json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+                       "params":{"name":"push","arguments":{
+                           "local": local.to_string_lossy(),
+                           "remote": "/sdcard/noagent.bin"}}})
+                .to_string()
+                .into_bytes(),
+            ),
+            &mut out,
+            Some("fake0".to_string()),
+            |_se: &str| -> Result<Session<TestAdb>> {
+                anyhow::bail!("agent totally dead — must not matter for push/pull")
+            },
+            || Ok(vec![("fake0".to_string(), "device".to_string())]),
+            || Ok(TestAdb::default()),
+        )
+        .unwrap();
+        let resps: Vec<Value> = String::from_utf8(out)
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(
+            resps[0]["result"]["isError"], false,
+            "push must succeed with a dead agent: {resps:?}"
+        );
+    }
+
+    #[test]
+    fn tools_list_carries_push_pull() {
+        let resps = serve_once(
+            &json!({"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}).to_string(),
+        );
+        let text = serde_json::to_string(&resps[0]).unwrap();
+        for name in ["\"push\"", "\"pull\""] {
+            assert!(text.contains(name), "tools/list missing {name}");
+        }
+        // sync protocol honesty must be in the description clients read
+        assert!(
+            text.contains("adb sync binary"),
+            "push/pull descriptions must document the no-shell sync protocol"
+        );
     }
 }

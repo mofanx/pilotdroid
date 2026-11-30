@@ -17,7 +17,9 @@ pub use manager::{
     embedded_jar_path, AgentManager, AGENT_DIR, AGENT_JAR_BYTES, AGENT_JAR_REMOTE,
     AGENT_MAIN_CLASS, AGENT_SOCKET, MEDIA_SOCKET,
 };
-pub use shellvalidate::{shell_single_quote, valid_activity, valid_pkg, valid_shell_token};
+pub use shellvalidate::{
+    shell_single_quote, valid_activity, valid_pkg, valid_shell_token, valid_sync_path,
+};
 pub use stream::{MediaClient, MediaEvent, StreamStats};
 
 use std::io;

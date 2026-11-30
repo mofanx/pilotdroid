@@ -15,6 +15,15 @@
 //!   校验器的输入不要用 escaping(白名单失败模式是拒服务,escaping
 //!   失败模式是注入)。
 //!
+//! 非 shell 输入族(威胁模型不同,同层收口便于审计一致性):
+//!
+//! - `valid_sync_path`:adb sync 文件路径。sync 是**二进制长度前缀
+//!   帧协议**,不经 shell 拼接——注入面不存在,故 `valid_shell_token`
+//!   不适用(它会拒空格/中文,而 unicode/空格路径是必须支持的合法
+//!   输入)。校验目标是**协议完整性与日志安全**:NUL 会破坏 sync 帧
+//!   的路径长度前缀语义;控制字符(含 `\x1b`)在错误回显/日志落盘时
+//!   是终端转义注入面。unicode/空格/中文等一切合法文件名字符放行。
+//!
 //! 硬规则(AGENTS.md):新增 shell 触点必须过层;豁免需注释注明理由
 //! (编译期常量/内部构造/regex 已约束字符集)。
 
@@ -66,6 +75,19 @@ pub fn valid_shell_token(tok: &str) -> Result<&str> {
         Ok(tok)
     } else {
         Err(AgentError::Args(format!("unsafe shell token: {tok:?}")))
+    }
+}
+
+/// adb sync 文件路径校验(非 shell 族——见文件头威胁模型):非空、
+/// ≤4096 字节、拒绝 NUL 与全部控制字符(`char::is_control` 覆盖
+/// 0x00-0x1f/0x7f 及 C1 0x80-0x9f——C1 在合法文件名中近乎不存在,
+/// 且同为终端转义面,一并拒)。unicode/空格/中文放行。
+/// 错误回显用 `{p:?}` debug 转义——拒绝原因本身不能成为日志注入面。
+pub fn valid_sync_path(p: &str) -> Result<&str> {
+    if !p.is_empty() && p.len() <= 4096 && !p.chars().any(char::is_control) {
+        Ok(p)
+    } else {
+        Err(AgentError::Args(format!("unsafe sync path: {p:?}")))
     }
 }
 
@@ -126,6 +148,44 @@ mod tests {
         for bad in ["a;id", "a b", "a$(id)", "a`id`", "a|id", "a&b", "a>b", ""] {
             assert!(valid_shell_token(bad).is_err(), "should reject: {bad:?}");
         }
+    }
+
+    #[test]
+    fn sync_path_accepts_unicode_space_chinese() {
+        // sync 帧是二进制协议——空格/中文/unicode 全为合法输入,必须放行
+        // (valid_shell_token 的白名单口径在此不适用)。
+        assert!(valid_sync_path("/sdcard/我的 文件.txt").is_ok());
+        assert!(valid_sync_path("/data/local/tmp/with space/apk file.apk").is_ok());
+        assert!(valid_sync_path("/sdcard/日本語/ファイル").is_ok());
+        assert!(valid_sync_path("relative/path.txt").is_ok());
+        assert!(valid_sync_path("/sdcard/emoji-🚀.bin").is_ok());
+        // shell 元字符在 sync 语境无害——不拒(协议不解析它们)
+        assert!(valid_sync_path("/sdcard/a;b|c$d.txt").is_ok());
+    }
+
+    #[test]
+    fn sync_path_rejects_nul_control_empty_overlong() {
+        assert!(
+            valid_sync_path("/sdcard/a\0b").is_err(),
+            "NUL breaks sync frame semantics"
+        );
+        for bad in [
+            "/sdcard/a\x01b",
+            "/sdcard/a\x1fb",
+            "/sdcard/a\x7fb",
+            "/sdcard/a\x1b[31mred", // ANSI escape — terminal injection via logs
+            "/sdcard/a\nb",
+            "/sdcard/a\tb",
+            "/sdcard/a\rb",
+            "",
+        ] {
+            assert!(valid_sync_path(bad).is_err(), "should reject: {bad:?}");
+        }
+        // C1 control (U+0080-U+009F) — same rejection family
+        assert!(valid_sync_path("/sdcard/a\u{85}b").is_err());
+        // 4096 bytes exactly passes; 4097 rejects
+        assert!(valid_sync_path(&"a".repeat(4096)).is_ok());
+        assert!(valid_sync_path(&"a".repeat(4097)).is_err());
     }
 
     #[test]

@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.mofanx/pilotdroid",
-  "description": "Android UI automation agent: 39 MCP tools — tap/watcher/stream + SoM, push, verify_after",
-  "version": "0.13.0",
+  "description": "Android UI automation agent: 41 MCP tools — tap/watcher/stream + SoM, push, verify_after",
+  "version": "0.14.0",
   "websiteUrl": "https://github.com/mofanx/pilotdroid",
   "repository": {
     "url": "https://github.com/mofanx/pilotdroid",
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "pilotdroid",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

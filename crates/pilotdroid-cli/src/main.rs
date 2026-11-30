@@ -542,6 +542,11 @@ fn main() -> Result<()> {
                         .map(|d| (d.serial, d.state))
                         .collect())
                 },
+                // push/pull mint their own agent-free transport — adb
+                // sync frames need no live session (serve.rs sync_tool).
+                move || {
+                    AdbClient::at(adb_port).context("connecting to adb server (is `adb` running?)")
+                },
             )?;
         }
         Cmd::Setup { socket, port, jar } => {
