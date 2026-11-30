@@ -3643,3 +3643,43 @@ sync_tool 双路径过层一致(local 无注入面仍同族收口——审计叙
 SPD 包体在机(com.shatteredpixel.shatteredpixeldungeon),t2 报告的
 a11y 2nodes/conf1.0/场景切换证据形态与 §73 既有实证链一致,游戏态
 不可精确复现但无矛盾点——**核对成立**。
+
+## 附85 v0.14.0 列车全档(t5,2025-11-30)
+
+### 闭环验证电池(发件闸)
+
+| 面 | 结果 |
+|---|---|
+| regression-pin | fast 0.764/5.6px/210ms quality 0.854/4.5px/548ms 双 PASS(与 W2a 基线逐字一致) |
+| frozen-v1 | 华为 11/11;小米首跑 10/11→**重跑 11/11**——首跑单题 flake,证据链尾巴被 battery 脚本 tail 截断丢失(方法论纪律:连跑批必须全输出落盘,复诵),无法逐题归因,但以同码零干预重跑全绿+华为全绿+diff 纯增量三面判非回归 |
+| u2suite 小米 | 24 pass/0 fail/8 skip(与基线逐字一致) |
+| verify-agent | 小米 49/0、华为 43/6——于本批同码(push/pull 实装后/版本号改动前)实测,代码零交集变更,判有效 |
+| 三件套+doc-drift | fmt 0 diff/clippy 0/cli test 64/64/doc-drift PASS(含 smoke-ver 0.14.0 同步钉/changelog-unreleased 钉) |
+
+### 版本级别裁决
+
+push/pull=两个新 MCP 工具=feature→**minor 0.14.0**;改动面 host-only
+(serve.rs/shellvalidate.rs),agent.jar 零改动——release 资产 agent.jar
+sha `e2ba6a87` 与上版同即实证(verify agent_ver 未触发)。
+
+### 发件四面
+
+commit `b709463`+tag v0.14.0 pushed;release CI 绿,draft 7 资产齐
+(linux/macos/windows+whl+sdist+agent.jar+SHA256SUMS)单 draft 无重复;
+body=真 notes;publish 后 pypi.yml 40s 绿;PyPI 索引 ~4min 传播 0.14.0 可见;
+hb-tap `edd7a25` 四面 sha 与 SHA256SUMS 逐字一致;registry publish 成功,
+step6b curl 复核(全量 21 版本列表)**0.14.0 active isLatest:True**;
+install-smoke **9/9 真机全绿**(pip 0.14.0→bootstrap 下载+sha 校验→serve
+握手+tools/list)。本机 ~/.local/bin 升 0.14.0:sha256 `c5d417ff` 与 SHA256SUMS 逐字一致
+(经 bootstrap 缓存链提取——直连下载停滞的替代通道,缓存本身已过
+bootstrap sha 校验,双重印证);--version 0.14.0 实跑。跨版实证:
+agent.jar sha `e2ba6a87` 与 v0.13.0 SHA256SUMS 逐字相同——「agent 零
+改动」从声索变为资产级证据。mv 换站式升级绕 ETXTBSY(驻留 serve 旧
+进程持 inode 不干扰)。
+
+### 过程识谱
+
+- gh release download 直连本机网络停滞(6.8MB 冻结数分钟)——curl 重试;
+  install-smoke 的 bootstrap 链同期正常,证明资产端无恙,系本机直连路径抖;
+- pkill/pgrep 模式串含自身命令行=自匹配——本批再增一例(§84 后第二例),
+  nit 池该项升级建议:套件/脚本内一律 `pgrep -f` 后排除 $$ 或改用 pidfile。
