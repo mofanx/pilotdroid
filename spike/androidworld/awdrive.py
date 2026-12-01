@@ -77,16 +77,31 @@ def act_open_settings_category(sess, g, category_names):
     time.sleep(2.2)
     for round_ in range(3):  # a11y→OCR→滚屏复位 三段升级,通用零特判
         d = sess.tool("describe_screen", {})
+        # 通用类目匹配:精确→互含模糊(跨 OEM 文本异形——MIUI「显示与亮度」vs
+        # 任务表「显示和亮度/显示」实证谱系;非任务特判是匹配器泛化)
+        def cat_match(text, name):
+            t = (text or "").strip()
+            return t == name or (len(t) >= 2 and len(name) >= 2
+                                 and (t in name or name in t))
+        allb = [e.get("bounds") for e in d.get("elements", []) if e.get("bounds")]
+        scrW = max((b[2] for b in allb), default=1440)
+        scrH = max((b[3] for b in allb), default=2400)
         for name in category_names:
             # 左优先=双栏菜单在左栏;点中即返——已在目标页时 delta=0 是必然,
             # 导航成败由下游探针(开关/滑条存在性)诚实裁决,不在此过度验证
             cands = sorted([e for e in d.get("elements", [])
-                            if (e.get("text") or "") == name and e.get("center")],
-                           key=lambda e: e["center"][0])
+                            if cat_match(e.get("text"), name) and e.get("center")],
+                           key=lambda e: (0 if (e.get("text") or "") == name else 1, e["center"][0]))
             if cands:
-                cx, cy = cands[0]["center"]
+                # 坐标钳屏:折缘元素中心可出屏(MIUI 显示与亮度 center y3241>3200 实证)
+                cx = min(max(cands[0]["center"][0], 5), scrW - 5)
+                cy = min(max(cands[0]["center"][1], 5), scrH - 5)
                 r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
                 g.tick(f"tap cat {name}@({cx},{cy})", str(r)[:100])
+                if not r.get("ok") or (r.get("events") or 0) < 2:  # 注入间断重试(§98)
+                    time.sleep(1.0)
+                    r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
+                    g.tick(f"tap cat RETRY {name}@({cx},{cy})", str(r)[:100])
                 time.sleep(1.6)
                 return True
         # a11y 落空 escalation:OCR 感知(HarmonyOS 双栏左菜单可不入 a11y 树——
@@ -94,18 +109,26 @@ def act_open_settings_category(sess, g, category_names):
         ocrs = sess.tool("describe_screen", {"ocr": True}).get("elements", [])
         for name in category_names:
             cands = sorted([e for e in ocrs
-                            if (e.get("text") or "") == name and e.get("center")],
-                           key=lambda e: e["center"][0])
+                            if cat_match(e.get("text"), name) and e.get("center")],
+                           key=lambda e: (0 if (e.get("text") or "") == name else 1, e["center"][0]))
             if cands:
                 cx, cy = cands[0]["center"]
                 r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
                 g.tick(f"ocr tap {name}@({cx},{cy})", str(r)[:100])
                 time.sleep(1.6)
                 return True
-        # 末位手段:菜单滚屏——先上卷复位再下卷探查(双栏布局防卷丢)
-        sess.tool("swipe", {"x1": 400, "y1": 600, "x2": 400, "y2": 1300})
+        # 末位手段:菜单滚屏——先上卷复位再下卷探查(双栏布局防卷丢);
+        # 屏幕相对几何(3200 高竖屏原硬编码覆盖率不足实证)+留痕观测
+        allb2 = [e.get("bounds") for e in d.get("elements", []) if e.get("bounds")]
+        sW = max((b[2] for b in allb2), default=1440)
+        sH = max((b[3] for b in allb2), default=2400)
+        # sx=0.2W:双栏横屏须落左栏菜单内(栏界≈0.4W,0.4W 实证击栏缝滚错栏——
+        # 首轮修复自作聪明回归案例),竖屏单栏任意 x 皆可——0.2W 双态恒安
+        sx = int(sW * 0.2)
+        sess.tool("swipe", {"x1": sx, "y1": int(sH*0.3), "x2": sx, "y2": int(sH*0.65), "duration_ms": 350})
         time.sleep(0.7)
-        sess.tool("swipe", {"x1": 400, "y1": 1300, "x2": 400, "y2": 700})
+        sess.tool("swipe", {"x1": sx, "y1": int(sH*0.7), "x2": sx, "y2": int(sH*0.3), "duration_ms": 350})
+        g.tick(f"scroll round{round_} H{sH}", "swipe-reset+probe")
         time.sleep(0.9)
     return False
 
@@ -169,6 +192,12 @@ def policy_toggle(sess, g, category_names, goal_state, probe):
     cx, cy = sw["center"]
     r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
     g.tick(f"tap switch[{how}] ({cx},{cy})", r)
+    # 注入间断重试(§98 判决:转换/渲染繁忙窗系统层丢事件跨 OEM 低频)——
+    # events<2 或 ok:false 重试一次,诚实留痕不粉饰
+    if not r.get("ok") or (r.get("events") or 0) < 2:
+        time.sleep(1.0)
+        r2 = sess.tool("tap", {"x": int(cx), "y": int(cy)})
+        g.tick(f"tap switch RETRY[{how}] ({cx},{cy})", r2)
     time.sleep(2.2)
     return {"ok": probe() == goal_state, "why": "post-probe"}
 

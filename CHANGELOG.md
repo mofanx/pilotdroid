@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-01
+
+### Added
+
+- **`tap`/`long_click`/`swipe` 部分注入可行动性注释(W5 语义扩展,纯增广)**——
+  注入事件数低于手势契约(tap/long_click <2,swipe 全丢)时响应附
+  `injection_note`:丢事件多发生于窗口转换/动画进行中(系统 input
+  dispatcher 行为,跨 OEM 实证:华为转换期 ~10%/小米真实任务节拍 ~2%,
+  im/uia 双通道皆然非注入通道缺陷),指引「待页面稳定后重试+重感知」;
+  pass 路径零字段零 token 税。hermetic 单测在库。
+
 ## [0.15.0] — 2026-11-30
 
 ### Added

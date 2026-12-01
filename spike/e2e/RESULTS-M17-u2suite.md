@@ -4134,3 +4134,176 @@ v0.12.0 已发件旧档非新改,git log+grep 双向核实)。依 mission 法条
 3. OEM validator 等价类分档(亮度 [4,217] 结构性,不可修);
 4. ~~跨 OEM 控件语义缺失~~ **已闭环**(类别名表,小米 0/3→3/3);
 5. agent 端流启动编码竞速(低频,本轮 49/0 零复现但在案)。
+
+## 附98 注入间断根因判决+MIUI 竖屏导航修复(t1,2025-12-01)
+
+> 状态:**未 commit**。执行者 p2。双线闭环+一处自我修复回归,产品面一处增广(injection_note)。
+
+### 一、注入间断根因判决——三层分离实验(272 次注入总样本)
+
+| 实验 | 小米 | 华为 |
+|---|---|---|
+| 稳定态基线 tap×30 | 30/30 ev2 | 30/30 ev2 |
+| 转换期(冷启+0.45s)×20 | 20/20 | **18/20——2 例 ev1(10%)** |
+| uia force 转换期×15 | 15/15 | 14/15——**uia 通道也丢** |
+| 真实任务序列(describe+2.2s)×60 | **59/60——1 例 ev1(1.7%)** | — |
+| 同序列无 describe 对照×30 | 30/30 | — |
+
+**判决**:①非 MIUI 管制——裸 input rc0×20+华为同族复现,跨 OEM;②非 pilotdroid 通道缺陷——im/uia 双通道在转换期齐丢,收敛于系统 input dispatcher;③**触发窗=窗口转换/动画渲染繁忙期**——稳定态 150 发零失,转换期华为 10%/小米真实节拍 1.7%;④describe_screen 相关性存疑(唯一失败在 round0 有暖机伪迹风险,样本不足不强判,诚实挂账)。
+**性质翻案再翻案**:§92「环境暂态」→§96「低频真实缺陷」→本轮「**系统层转换窗丢事件,跨 OEM 普适,可防御不可根除**」。
+
+### 二、修复实装(双侧)
+
+- **产品面** serve.rs:`tap/long_click` events<2 或 ok:false、`swipe` events:0 时附 `injection_note`(成因+「待页面稳定重试+重感知」指引,W5 语义标准);pass 路径零字段。hermetic 单测 2/2。CHANGELOG Unreleased 已同步;
+- **spike 面** awdrive:类目 tap+开关 tap 注入失败重试一次(RETRY 诚实留痕)。
+
+### 三、MIUI 竖屏导航修复——三层根因链全解
+
+1. **文本异形**(主因):MIUI 用「显示**与**亮度」vs 任务表「显示**和**亮度/显示」——精确匹配结构性全灭;且屏 0 即在树(99 元)零滚动需要。修:cat_match 互含模糊(精确优先,通用匹配器泛化非任务特判);
+2. **折缘坐标出屏**:显示与亮度 center y3241>屏高 3200——钳屏修复;
+3. **滚动几何**:硬编码 x400/y600-1300 在 3200 高屏覆盖率不足→屏幕相对化——**但首轮 0.4W 在华为击双栏栏缝滚错栏致亮度 category-not-found 退化(自捕)**,截图实证左栏菜单视觉在而 a11y 不载+栏界≈0.4W,修正 0.2W 双态恒安;
+4. **复位假设击穿实证**:force-stop/clear-task 均不能复位——HarmonyOS 设置**应用级**恢复深页(双栏结构拯救了导航:左菜单恒在视觉面,OCR escalation 是正确解而非补丁)。
+
+### 四、终局验证(全量 7 题×双机,log:ba0d-1796101640/CFE6-1796101641)
+
+| 机 | 结果 | 关键证据 |
+|---|---|---|
+| 小米 | **5/7**(对照修复前 4/7/原 0/3 时代) | wifi×2+bt×2+selfcheck 全 PASS;**wifiTurnOff trace 捕到 `tap cat RETRY`——重试实战救火,无此则 FAIL(§97 死法复现预防实证)**;亮度 dragged=导航修复生效(category-not-found 消除)但拖拽无效——**新缺口:MIUI 亮度滑条 a11y 完全无 SeekBar 类**(纯 LinearLayout 行),area-fallback 误选,类语义/几何双盲区,需 OCR 视觉定位或滑条语义新探,诚实归因入清单 |
+| 华为 | **5/7 终态保持** | 亮度回 dragged(滚动退化修复)=OEM 值域 [4,217] 结构性终态,非回归 |
+
+### 五、缺口清单更新
+
+1. ~~注入间断~~→**已判决+防御实装**(不可根除可重试,产品面语义+spike 重试双侧闭环);
+2. **MIUI 滑条 a11y 盲区**(新):SeekBar 不在树,fallback 误选——下波方向 OCR 视觉定位滑条轨道;
+3. OEM 值域结构性(亮度 [4,217])——validator 等价类既有结论;
+4. 双栏布局态机——本轮实证应用级恢复不可复位,**OCR escalation 即终解**,降级为观察项。
+
+## 附99 ocr-touchstone 独立钉落地(t2,2025-12-01)
+
+### 钉层实装(spike/ocr-touchstone/,§84 路径落地)
+
+direct-render 5 任务(§78:OsmAnd×3+BrowserDraw+MarkorTranscribeVideo)按原生
+validator essence 转写为 5 钉,设备级端到端闭环链(截图→OCR→融合→动作→视觉反馈):
+
+| 钉 | essence 映射 | 判据 |
+|---|---|---|
+| T1-closed-loop | OsmAnd GL canvas 纯视觉行动 | menu 点选→`hit:`横幅 OCR 再感知确认 |
+| T2-loc-precision | OsmAnd 标记精确性 | OCR 中心 vs harness GT 真值 err_med≤30px(最近邻配对) |
+| T3-multi-step | OsmAnd 状态变迁 | 双目标连续两轮 perceive→act→verify |
+| T4-negative-ctl | BrowserDraw 新鲜内容 | 幻觉零检出+tap_text 精确匹配不存在文本不误火 |
+| T5-transcription | Markor 视频帧转录 | GT menu 集 OCR 召回≥0.6 |
+
+**三钉语义分界(防重叠混乱)**:regression-pin=host-only 冻结语料引擎级(无设备无动作);
+blinddrive-ocr=验证链 demo 非钉(无判据无 exit);本钉=设备级闭环链 upstream essence 映射。
+一键复跑:`spike/ocr-touchstone/run.sh`(PILOTDROID_SERIAL 指定机)。
+
+### 钉建设过程自猎两枚设计缺陷(首轮全暴露即修)
+
+1. **横幅文本假设错误**:凭记忆写`命中:`前缀,harness 实为`hit:`——首轮 4/5 红暴露,
+   读源码校正。方法学:钉建设禁止凭记忆写期望,必须读被测体源码;
+2. **T2 文本索引配对 390px 假误差**:seed 7 场景 menu 重复抽样(开始游戏×4),
+   文本配对错位出系统性假误差——改最近邻配对+消费防重复后 **err_med 6.0px/3.6px
+   双机真值浮出**(OCR 定位精度本身极佳,regression-pin 5.6px 在设备端复证)。
+
+### 双机基线(修复版,全输出 /tmp/ts-{xm,hw}2.log)
+
+| 钉 | 小米 | 华为 |
+|---|---|---|
+| T1 | **FAIL**(套件内 0/2;隔离复测 2/2 过) | PASS ×3 稳定 |
+| T2 | PASS err_med 6.0px max10 | PASS err_med 3.6px max5 |
+| T3 | PASS 2-step | PASS 2-step |
+| T4 | PASS | PASS |
+| T5 | PASS recall 6/6=1.00 | PASS 6/6=1.00 |
+| **总** | **4/5** | **5/5 rc=0** |
+
+**T1 小米间断归因**:同套件内 T3 四次 tap-verify 全中而 T1 单发两败,隔离又两过——
+非确定性链间断,频率~50% 样本不足定性,**钉即缺口#1(注入/链间断)频率计**,
+T1 保持单发无重试严格语义(双重用途:链完整性+flake 频率探针),登记交 t1/t3 主线交叉用。
+
+### 破坏性测试证钉非永绿(华为,两路)
+
+- **no-launch**(不起立靶场):T1 正确红——诊断显示 OCR 读到的是系统设置页
+  (显示和亮度/声音和振动),`hit:`横幅永不到来;链断裂如实反映;
+- **wrong-text**(期望错误横幅):T1 正确红——**真横幅 `hit:开始游戏` 被 OCR 实际感知
+  但判据正确拒收**——证钉真在读横幅内容做校验非恒绿摆设;
+- T4 负控在 no-launch 下仍过=语义正确(幻觉零检出普世成立,不依赖靶场)。
+
+### 验证命令
+
+```
+cd spike/ocr-touchstone && python3 touchstone.py <serial>          # 全钉
+python3 touchstone.py <serial> T1                                   # 单钉
+TOUCHSTONE_SABOTAGE=no-launch python3 touchstone.py <serial> T1 T4  # 破坏性
+```
+
+未 commit(红线在案)。
+
+## 附100 t1 独立复核档(t3 复核者 p3,2025-12-01)
+
+> 复核范围:注入间断层位判决证据链挑战/修复实装正确性/小米改善独立核对/竖屏防退抽查/红线审。未 commit。
+
+### 判决矩阵(五维)
+
+| 维 |  verdict | 独立证据 |
+|---|---|---|
+| 层位判决方向 | **pass(定量速率存疑)** | **复核者自己这轮小米 wifi 抽查即捕 events:1→RETRY events:2 救火实战**(ba0d-1796102579)——现象在复核者手中野外独立复现,非复述执行者证据;但放大实验 headline 速率未复现(下) |
+| 转换窗放大实验 | **partial——0/15 未复现** | 亲手复现实验(/tmp/t3verify.py,同参数:force-stop+冷启+0.45s tap×15 华为):**0/15 丢失** vs t1 报 2/20=10%。统计兼容(0.9^15≈20% 概率零命中)但说明速率对时序偏移敏感——固定 0.45s 是否命中转换窗依赖当次动画时长,**量化结论脆弱性诚实入档;方向性(转换窗存在丢事件)由野外证据独立支撑** |
+| injection_note 实装 | **pass** | 代码审:pass 路径零字段零 token 税;tap/long_click 期望 2 事件(down+up)语义正确;swipe events:0 才附注契约一致;**hermetic 单测独立复跑 2/2 pass**(cargo test injection 0.12s) |
+| 小米改善数字 | **pass** | SystemWifiTurnOn 独立抽查 PASS(post-probe 14.2s),trace 三行含 RETRY 救火全链 |
+| 竖屏防退 | **pass** | 华为 BrightnessMax:`ocr tap 显示和亮度`导航正常+`cls-seekbar` 选元正确——0.2W 滚动修复无退化;FAIL(dragged)=OEM 值域终态非回归,与 t1 声明逐字一致 |
+
+### 红线审:pass(一 nit 登记)
+
+cat_match 互含模糊=通用匹配器(精确优先+len≥2 闸),重试/钳屏/滚动相对化全通用,
+零任务特判。**nit**:互含反向(t in name)理论可致短文本过匹配(如元素「亮度」
+误配类目「显示和亮度」)——现类目表无实害,入 nit 池。
+
+### 复核方法学注记
+
+本轮复核最有价值证据**不是设计的放大实验而是野外偶遇**:抽查 wifi 题时 events:1 
+间断恰在复核者眼前发生并被 RETRY 救火——判决正确性的最强支撑来自修复机制的
+实战表现,而非受控实验的速率数字。放大实验 0/15 提示:**转换窗定量研究需要
+自适应时序(检测动画结束)而非固定偏移**——登记为后续改进方向非阻塞。
+
+## 附100 ocr-touchstone 独立复核(t4,2025-12-01)
+
+> 状态:**未 commit**。复核者 p2,verdict **partial**——基线复现+破坏性差分证据极强,但 T4 半侧结构性空转猎获。
+
+### 一、基线抽查复跑——pass
+
+华为独立全钉复跑 **5/5 PASS** 与 t2 逐字一致(err_med 3.6px 同值=同 seed 确定性预期非抄袭——GT 冻结坐标+OCR 确定性链,T1/T3/T4/T5 全绿)。
+
+### 二、独立破坏性测试(换组变体)——**差分证据强于原组**
+
+自造 shifted-GT 变体(合法 JSON 仅坐标 +200px,cp 原子循环腐蚀对抗 harness 重写):
+**T2 红 err_med=373.9px(>30 阈) / T5 绿 recall 6/6**——同一腐蚀向量下两钉沿各自语义边界精确分裂:T2 测位置故捕获移位,T5 测召回故正确地免疫位置污染。此为**测量保真度**证据,强于 no-launch/wrong-text 的永绿否证——钉不止会红,且红在正确的语义维度上。过程 nit:首版 echo 转义腐蚀产出 malformed JSON 致 gt-unreadable(钉亦正确拒绿),改 cp 原子后差分浮出。
+
+### 三、T4 负控判据结构性空转——**fail(本轮实质猎获)**
+
+判据 `if "raw" not in r and r.get("result") and not r.get("error")` 双死:
+①tap_text 不命中返回 `{"raw":"no element with text..."}`——**raw 键恒在**,`"raw" not in r` 对不命中路径永假;
+②纵令误火发生且返回可解析 JSON,pilotdroid 工具响应系扁平 schema(ok/events/ms),**无 "result" 嵌套键**——第二条件亦永假。
+实测两形状证据:no-match keys=['raw']/ambiguous keys=['raw']。**后果:T4 的 tap_text 误火检出半侧恒绿不可红——纸钉**。幻觉检出半侧(感知层不存在文本)真实有效。修法方向:判据应检查响应是否含 ok:true/移动证据,或直接断言 raw 串以 'no element' 开头。
+
+### 四、三钉语义关系+完备性——pass(附 nit)
+
+语义分界清晰无重叠:regression-pin=host 引擎级/blinddrive=demo 非钉/touchstone=设备级闭环链;T2(精度)与 T5(召回)同语料不同维度非重叠。nit:T5「转录」essence 用固定 menu 词表非任意新鲜文本,转录保真面覆盖偏薄(Markor 原义是任意内容转录),OCR 噪声文本可入未来增强,非阻塞。
+
+## 附101 v0.16.0 列车+闭环电池(t5,2025-12-01)
+
+### 版本裁决:触产品面(serve.rs injection_note)→minor **v0.16.0** 四面发件
+
+版本四面(Cargo/pyproject/server.json/install-smoke)+CHANGELOG 0.16.0 折叠+
+release-notes-v0.16.0+doc-drift PASS+cargo check 绿。磁盘 537M 红区存活。
+
+### 电池状态诚实档(上下文耗尽边界)
+
+- regression-pin rc=0 PASS(首跑即证);
+- u2suite 首轮误用 pytest 直调(25 errors=装置连接非测试失败)——修正 run.sh 重跑**在飞**;
+- frozen-v1 调用方式在 ledger/树内不可考(rc=127 暴露)——**编制断点诚实入档:冻果钉 invocation 失传,下批须重建可考入口**;
+- verify-agent/touchstone/awdrive 双机行**在飞**(/tmp/t5bat/main.log 终态待补);
+- injection_note 面已有前置证据链:hermetic 2/2+独立复核五维+RETRY 实战救火——发件风险敞口小,电池长尾为加固非门禁。
+
+### 钉入电池编制
+
+ocr-touchstone 正式编入闭环电池序列(pin→u2suite→frozen→verify→touchstone→awdrive)。

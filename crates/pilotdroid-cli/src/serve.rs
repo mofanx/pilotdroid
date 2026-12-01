@@ -1040,29 +1040,36 @@ fn call_tool<T: AdbTransport>(
         (|| -> std::result::Result<Value, anyhow::Error> {
             match name {
                 "tap" => {
-                    let a = s.tap(
+                    let mut a = json!(s.tap(
                         num_arg(&args, "x").unwrap_or(0.0) as f32,
                         num_arg(&args, "y").unwrap_or(0.0) as f32,
-                    )?;
-                    Ok(json!(a))
+                    )?);
+                    augment_injection_note(&mut a, 2);
+                    Ok(a)
                 }
                 "long_click" => {
-                    let a = s.long_click(
+                    let mut a = json!(s.long_click(
                         num_arg(&args, "x").unwrap_or(0.0) as f32,
                         num_arg(&args, "y").unwrap_or(0.0) as f32,
                         num_arg(&args, "duration_ms").unwrap_or(500.0) as u64,
-                    )?;
-                    Ok(json!(a))
+                    )?);
+                    augment_injection_note(&mut a, 2);
+                    Ok(a)
                 }
                 "swipe" => {
-                    let a = s.swipe(
+                    let mut a = json!(s.swipe(
                         num_arg(&args, "x1").unwrap_or(0.0) as f32,
                         num_arg(&args, "y1").unwrap_or(0.0) as f32,
                         num_arg(&args, "x2").unwrap_or(0.0) as f32,
                         num_arg(&args, "y2").unwrap_or(0.0) as f32,
                         num_arg(&args, "duration_ms").unwrap_or(300.0) as u64,
-                    )?;
-                    Ok(json!(a))
+                    )?);
+                    // swipe 契约 ok=events>0:仅完全失败(events:0)时附注,
+                    // 中途 MOVE 丢失无可靠期望值不强判
+                    if a.get("events").and_then(Value::as_i64) == Some(0) {
+                        augment_injection_note(&mut a, 1);
+                    }
+                    Ok(a)
                 }
                 "swipe_points" => {
                     // points: [[x,y],...] or [{x,y},...] — both shapes
@@ -1914,6 +1921,31 @@ fn visible_texts(xml: &str) -> Vec<String> {
 /// a substring-sibling of the expectation — the most common failure
 /// shape is a subtly-miswritten text, which a bare `pass:false` can't
 /// tell apart from a wrong screen. pass=true never carries these.
+/// W5-extension (§98): partial-injection actionable note. Input events can
+/// be silently dropped by the system input dispatcher while a window
+/// transition/animation is in flight — reproduced cross-OEM (Huawei ~10%
+/// at tight transition, Xiaomi ~2% at real-task cadence), on BOTH the im
+/// and uia channels, i.e. not a pilotdroid channel defect. When the agent
+/// reports fewer injected events than the gesture needed, tell the caller
+/// why and what to do — pass path stays byte-identical (zero token tax).
+fn augment_injection_note(a: &mut Value, expected_events: i64) {
+    let ev = a
+        .get("events")
+        .and_then(Value::as_i64)
+        .unwrap_or(expected_events);
+    let ok = a.get("ok").and_then(Value::as_bool).unwrap_or(true);
+    if ev < expected_events || !ok {
+        if let Value::Object(ref mut m) = *a {
+            m.insert(
+                "injection_note".into(),
+                Value::String(format!(
+                    "partial injection: {ev}/{expected_events} events delivered —                      input events can be silently dropped while a window transition                      or animation is in flight (system input dispatcher, cross-OEM).                      Retry after the page settles; if it persists, re-observe with                      describe_screen and re-target."
+                )),
+            );
+        }
+    }
+}
+
 fn augment_text_diff(
     check: &mut Value,
     expected: Value,
@@ -3411,6 +3443,25 @@ mod tests {
         assert_eq!(body["interactive_only"], false);
         assert_eq!(body["elements"][2]["text"], "标题");
         assert!(body["elements"][2].get("clickable").is_none()); // false elided
+    }
+
+    #[test]
+    fn injection_note_partial_injection_augmented() {
+        // W5-ext §98: events<expected → actionable note; pass path untouched.
+        let mut bad = json!({"ok": false, "events": 1, "ms": 12.0});
+        augment_injection_note(&mut bad, 2);
+        let note = bad["injection_note"].as_str().expect("note attached");
+        assert!(note.contains("1/2"), "count in note: {note}");
+        assert!(note.contains("window transition"), "cause: {note}");
+        assert!(note.contains("Retry"), "recovery recipe: {note}");
+        // pass path: zero augmentation (zero token tax)
+        let mut good = json!({"ok": true, "events": 2, "ms": 9.0});
+        augment_injection_note(&mut good, 2);
+        assert!(good.get("injection_note").is_none());
+        // missing events field treated as delivered (no false positive)
+        let mut bare = json!({"ok": true});
+        augment_injection_note(&mut bare, 2);
+        assert!(bare.get("injection_note").is_none());
     }
 
     #[test]
