@@ -4502,3 +4502,14 @@ CHANGELOG 折叠+v0.16.1 四面(crates/pypi/homebrew/github)——
 ### ② macos runner 容量拥堵
 release workflow 4/5 job 快速成功,唯 macos-latest 长时间 queued→cancelled→
 自动重排队——GitHub macOS 容量慢性拥堵非代码问题,等待重跑。
+
+## 附108 t5 发件闭环终态(2025-12-01)
+
+**v0.16.1 四面全通,全链外部可验**:
+- github release published:7 资产齐整(linux/macos/windows/whl/sdist/agent.jar/SHA256SUMS),notes 实载;
+- sha256 逐字节核对一致(linux `51615715…`);
+- PyPI `pilotdroid (0.16.1)` 在架(pypi.yml success 29s);
+- homebrew formula 0.16.1 双平台 sha 更新 push `b196fe3`(含 v0.16.0 断档跳补);
+- 本机升级 `pilotdroid-cli 0.16.1`+活体 smoke(devices 三机+shell 回路)绿;
+- macos runner 拥堵两度 cancelled(Actions incident 在案),第三次重跑 success——
+  发件列车总耗时 ~50min 全耗在基础设施排队,构建本身 3min。
