@@ -152,8 +152,12 @@ def pin_T4(sess,serial):
     ghost=[e for e in els if "不存在按钮xyz" in (e.get("text") or "")]
     if ghost: return False,f"hallucination:{len(ghost)}"
     r=sess.tool("tap_text",{"text":"不存在按钮xyz","exact":True,"ocr":True})
-    if "raw" not in r and r.get("result") and not r.get("error"):
-        return False,"false-positive-fire"
+    # §100 复核修复(原判据双死纸钉):不命中=flat schema 外 raw 串"no element";
+    # 误火=任何 JSON 可解析响应(ok 键)或 raw 串不含 no element——皆可红
+    if "raw" not in r:
+        return False,f"false-positive-fire keys={sorted(r.keys())}"
+    if "no element" not in str(r.get("raw","")):
+        return False,f"unexpected-raw:{str(r.get('raw'))[:80]}"
     return True,"negative-control"
 
 def pin_T5(sess,serial):

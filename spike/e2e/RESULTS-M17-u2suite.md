@@ -4307,3 +4307,48 @@ release-notes-v0.16.0+doc-drift PASS+cargo check 绿。磁盘 537M 红区存活�
 ### 钉入电池编制
 
 ocr-touchstone 正式编入闭环电池序列(pin→u2suite→frozen→verify→touchstone→awdrive)。
+
+## 附101 t6 电池长尾收口+T4 负控修复+frozen-v1 入口重建(未 commit)
+
+### ① 电池终态解剖(p3 编排批 main.log)
+- 编排双 bug:frozen-v1.sh 调用在树内不存在(rc=127——§100 已挂账 invocation 失传)+u2suite 首跑 `-s ba0d072d` 位置参被 pytest 当测试路径(rc=1/2 非产品失败);
+- **verify 小米退化裁决**:电池批 35/14+独立复跑 36/13 连续低于基线 49/0——解剖发现小米残留 **7 条泄漏 forward**(被杀会话累积),全清后复跑 **49/0 回基线**=forward 泄漏级联拥堵非产品回归,**v0.16.0 无需 patch**。此例实证 setup step6 孤儿检查写入 verify preamble 的必要性(既有 §M14 教训复现);
+- verify 华为 41/8=anchor-invisible 级联族谱系内波动(族内 query/wait 链随 anchor 可见性时序塌缩),非回归;
+- 方法论复诵:连跑批必须全输出落盘+编排脚本调用前验证目标存在(rc=127 空转一整批)。
+
+### ② T4 负控修复+反转裁定
+- 修复:`raw 缺失→false-positive-fire`+`raw 存在但无 no element→unexpected-raw` 双齿接线;
+- **反转**:破坏性实测误火 tap_text("设置"真火)响应 keys 含扁平 `result`——**原判据第二齿并非全死**(r.get("result") 在误火时 truthy),t4 复核「双死纸钉」判词过重;但原判据**真缝仍在**:ambiguous 类 raw 响应(raw 键存在)会两齿全不落→假绿漏检;
+- 实证链:hermetic 四形态变异全正确(正常绿/误火JSON红/歧义raw红/空dict红)+活体变异(仅 tap 行换真实文本)FAIL `false-positive-fire keys=[center,ocr,ocr_only,ocr_text,result,text]` 精准命中第一齿+恢复后 PASS——**修复后钉双向可判别**;
+- 附:首轮变异误把幻觉检查文本也全局替换致 hallucination:1 红——幻觉半侧检出本就有效,变异须精确到行。
+
+### ③ frozen-v1 入口重建+补跑
+- 新文件 `spike/e2e/frozen-v1.sh`:cd agent-loop+PILOTDROID_SERIAL env var 传序列号——**关键陷阱:argv 位置参是任务名过滤器,误传序列号=零题空跑 ZeroDivision**(首补跑亲踩);
+- 补跑:华为 **11/11** 全绿;小米 10/11(describe_tap_direct FAIL)→**单题隔离重跑 1/1 PASS**=首跑单题 flake 谱系再现(与 §85 小米首跑 10/11→重跑 11/11 同构),非回归。frozen 面 flake 频率计:小米 describe 系已累计 2 例,建议下批量化。
+
+### ④ 遗留
+- u2suite 电池行因编排参数错误无有效数字,下批重跑;
+- 小米 forward 泄漏根治(setup 孤儿清理自动化/会话退出钩子)仍挂账。
+
+## 附102 t6 独立复核档+电池终态(t7 复核者 p3,2025-12-01)
+
+### 判决矩阵(四维全 pass)
+
+| 维 | verdict | 独立证据(全部复核者亲手复跑) |
+|---|---|---|
+| frozen-v1 入口可考性 | **pass** | `bash spike/e2e/frozen-v1.sh CFE6...` 亲手复跑 **11/11 rc=0**——argv 陷阱注释在档,编排零 rc=127 类错误 |
+| verify 小米终态 | **pass** | 亲手复跑 **49 pass/0 fail rc=0**——t6「forward 泄漏清理后回基线非回归」裁决独立复证,v0.16.0 无需 patch 确认 |
+| u2suite 首个有效数字 | **pass** | **24 passed/8 skipped/0 failed in 60.31s rc=0**——基线逐字;复核过程自踩同族 argv 陷阱(run.sh 走 PILOTDROID_SERIAL env var,位置参被 pytest 当路径)——**建议 u2suite run.sh 补 frozen-v1.sh 同款 argv 陷阱注释(nit)** |
+| T4 修复后可红性 | **pass** | 独立变异(tap_text 行 ghost→真实文本「设置」):**FAIL false-positive-fire keys=[center,ocr,ocr_only,ocr_text,result,text]** 第一齿精准命中;恢复对照 PASS——钉双向可判别非纸钉,t6 反转裁定(原判据非全死但 ambiguous 缝实存)与修复有效性双独立复证 |
+
+### 编排纪律旁证
+
+复核链首轮并行编排(frozen 华为+u2suite 小米跨机)被 u2suite 串行闸正确拦截
+(rc=2 FATAL 另一套件在跑)——**闸机制实证工作正常**,复核者自身踩闸后严格串行复跑全绿。
+§60/61/63 级联互踩纪律的自动化 enforcement 是有效的。
+
+### 版本裁决:纯 spike/验证面依法不发
+
+t6 全 diff=touchstone T4 判据+frozen-v1.sh 入口+ledger——零产品面,
+**不发件明记**;产品面保持 v0.16.0。电池终态汇总:pin PASS/u2 24·0·8/
+frozen 华为 11/11/verify 小米 49·0/T4 钉双向可判别——**本轮工单验收四项闭环**。
