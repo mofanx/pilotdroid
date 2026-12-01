@@ -209,7 +209,15 @@ def policy_toggle(sess, g, category_names, goal_state, probe):
     return {"ok": probe() == goal_state, "why": "post-probe"}
 
 
+def _degenerate(b):
+    """退化 bounds 判定(§109):a11y clip-to-display 对纯出屏元素产空交矩形
+    (y1>屏高且 y2 钳屏高→倒序;实证 12/12 稳定)——退化元素永非交互靶,
+    消费面统跳。零面积同框。"""
+    return b[2] <= b[0] or b[3] <= b[1]
+
 def find_slider_bounds(elements):
+    elements = [e for e in elements
+                if e.get("bounds") and not _degenerate(e["bounds"])]
     """通用滑条定位:SeekBar 类过滤优先(接线 cls 判别式——
     文档序首个宽元素=祖先容器误阳性,t3 复核翻案实证);
     兜底=宽元素中面积最小者(容器恒大于真滑条)。零任务特判。"""

@@ -4513,3 +4513,63 @@ release workflow 4/5 job 快速成功,唯 macos-latest 长时间 queued→cancel
 - 本机升级 `pilotdroid-cli 0.16.1`+活体 smoke(devices 三机+shell 回路)绿;
 - macos runner 拥堵两度 cancelled(Actions incident 在案),第三次重跑 success——
   发件列车总耗时 ~50min 全耗在基础设施排队,构建本身 3min。
+
+## 附109 t6 倒序bounds归因+awdrive冻单首轮扩跑13题(未 commit)
+
+### ① 倒序 bounds 真凶:非缺陷,系 a11y clip-to-display 裁剪退化语义
+**12/12 实证**:全部倒序元素满足「y1>屏高3200 且 y2 精确钳=3200」——
+元素整体在折下出屏,visible 交集为空产退化矩形。Agent.java 仅透传
+Android Rect 零转换,提取链无罪;5 轮采样计数稳定(12,12,12,12,12)
+非瞬态噪声。**意外收益:倒序=可靠的纯出屏信号**。消费面防御实装:
+`_degenerate()` 统跳退化/零面积元素(退化元素永非交互靶)——
+hermetic 两场景:真 SeekBar 并存时 cls-seekbar 胜;退化独占时诚实 none
+(不再假拖搜索框)。spike 面修复零产品改动。
+
+### ② 扩跑:System 族 7→13 题全量双机(verify 变体 6 接入)
+| 机 | pass/fail/invalid | 明细 |
+|---|---|---|
+| 小米 | **10/2/1** | wifi/bt 八题全 PASS(verify 四题 already-goal 正确零动作);BrightnessMinVerify PASS;MaxVerify INVALID(写255钳128,setup前提本身结构性不可建=最强OEM证据) |
+| 华为 | **9/4/0** | wifi/bt 八题全 PASS;brightness 四题全 FAIL 但全归因 OEM |
+
+### ③ 失败归因 Top-N(validator 分档口径)
+1. **OEM 亮度值域钳位(结构性,双机并案)**:华为 Max final=217/floor4、小米 write255→readback128——非工具可解,与 §91/§103 同族;
+2. **MIUI 滑条拇指热区咬合未闭合(工具缺陷,t1 末层挂账)**:非 Verify 双题 final=setup 值纹丝不动——probe 映射已接线但咬合链端到端未闭合,头号工具缺陷;
+3. **attr 探针时序 nit**:直写回读 0.6s 窗 vs 异步钳位竞态,华为/小米 Max 判 writable-direct 与 §106 自捕一致,改进方向入 nit 池。
+
+### ④ 首跑自猎缺陷即修
+Verify 变体 runner 闸 KeyError('goal')——slider 系无 goal 键,改 validate
+统一判后复跑数据齐。方法学:扩面改动首跑必全输出落盘复盘(纪律复诵)。
+
+### ⑤ 小族可行性鉴定(defer 入档非遗漏)
+Browser3=无 chrome 双机;Markor14=需 F-Droid APK 装;Camera2/Contacts2=
+OEM app 在但 UI 流程方差大+M 级体量;AudioRecorder2=Pixel 专用 app 零售无。
+建议独立工单专办,本轮 System 族闭环+归因基础设施(分档/退化防御)就位。
+
+## 附110 t6 独立复核+闭环电池收官(t7 复核者 p3,2025-12-01)
+
+### 复核判决矩阵(三维全 pass,全部亲手复跑)
+
+| 维 | verdict | 独立证据 |
+|---|---|---|
+| 倒序 bounds 归因+_degenerate 防御 | **pass** | 小米 Max 复跑对照 t3 证据:倒序 `[43,356,1397,342]` **从消费链消失**——现 bounds `[44,342,1396,502]` 正序,防御活体生效;12/12 clip-to-display 归因与实装一致 |
+| 扩跑抽查(verify 变体语义) | **pass(一 nit)** | Wifi/BT Verify 双题亲手复跑 PASS——**疑点自查自解**:`already(invalid-setup)` 初判通胀嫌疑,读 tasks.py 实证 setup 即终态系**刻意语义**(考察已达标零破坏识别),PASS 非通胀;**nit**:reason 串 `already(invalid-setup)` 命名误导(setup 系刻意非失效),建议改 `already-goal` 入 nit 池 |
+| 分档判档正确性 | **pass** | 同跑 `oem-structural-clamp(write 255->readback 128)`+MaxVerify INVALID(verify-setup-broken)——setup 前提结构性不可建=最强 OEM 证据链闭环,与 t6 声明逐字一致 |
+
+### 滑条拇指咬合未闭合——t6 挂账复核确认
+
+probe 映射 frac0.0 起拖链路符合设计,咬合链端到端未闭合属实(工具缺陷头号),
+t6 已诚实挂账非遗漏——复核确认挂账定性正确。
+
+### 闭环电池三件套(零回归)
+
+| 面 | 结果 |
+|---|---|
+| regression-pin | **PASS rc=0** |
+| frozen-v1 华为 | **11/11 rc=0**(可考入口+battery 编排零 rc=127 族) |
+| u2suite 小米 | **24 passed/8 skipped rc=0**(56.74s,基线逐字) |
+
+### 版本裁决:纯 spike 依法不发
+
+v0.16.1(near_miss)已随 p2 列车 `2a4a6b5` 发出——工作区 diff 全谱核查:
+awdrive/runner/tasks(spike)+ledger,**零产品面**,依法不发件明记。
+产品面保持 v0.16.1。

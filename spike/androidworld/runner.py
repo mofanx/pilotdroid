@@ -12,8 +12,11 @@ def run_task(serial, t, log):
         t["setup"](serial)
         time.sleep(1.0)
         # setup 生效确认——非达标初态是任务前提
-        if t["kind"] == "toggle" and t["probe"](serial) == t["goal"]:
+        if t["kind"] == "toggle" and not t.get("verify") and t["probe"](serial) == t["goal"]:
             rec.update(result="INVALID", why="setup-ineffective")
+            return rec, g
+        if t.get("verify") and not t["validate"](serial):
+            rec.update(result="INVALID", why="verify-setup-broken")
             return rec, g
         if t["kind"] == "toggle":
             out = awdrive.policy_toggle(sess, g, t["cat"], t["goal"],
