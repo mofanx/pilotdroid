@@ -4487,3 +4487,18 @@ t2 未覆盖的核心主张补验:**多超集同方向纯距离判别**——构
 ### ④ 发件列车
 CHANGELOG 折叠+v0.16.1 四面(crates/pypi/homebrew/github)——
 本节随 commit 入库,发件实证见下批。
+
+## 附107 t5 发件链排障:v0.16.0 断链翻案+macos 容量拥堵(未 commit)
+
+### ① v0.16.0 发件链断裂——方法学猎获
+**实证:v0.16.0 从未真正发件**。git ls-remote 远端无 v0.16.0 tag(release.yml
+按 tag 触发,无 tag 即无 workflow run);release.yml 历史无其 run;PyPI 最新
+0.15.0;`gh release view v0.16.0` not found。早前 flow 记忆「v0.16.0 发件」
+实际只完成了 commit+本地 tag——**tag push 缺失使整个四面发件从未发生**。
+教训入制:发件完成判据必须是外部可验证据(远端 tag+workflow run+assets+
+渠道版本号四方),claim 本身不是证据。v0.16.1 承载两代内容(injection_note
++near_miss)并入,CHANGELOG 两节齐——内容无丢失,渠道断档今补。
+
+### ② macos runner 容量拥堵
+release workflow 4/5 job 快速成功,唯 macos-latest 长时间 queued→cancelled→
+自动重排队——GitHub macOS 容量慢性拥堵非代码问题,等待重跑。
