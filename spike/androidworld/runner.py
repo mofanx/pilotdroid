@@ -19,9 +19,9 @@ def run_task(serial, t, log):
             out = awdrive.policy_toggle(sess, g, t["cat"], t["goal"],
                                         lambda: t["probe"](serial))
         elif t["kind"] == "slider_max":
-            out = awdrive.policy_slider_max(sess, g, t["cat"])
+            out = awdrive.policy_slider_max(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"))
         elif t["kind"] == "slider_min":
-            out = awdrive.policy_slider_min(sess, g, t["cat"])
+            out = awdrive.policy_slider_min(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"))
         elif t["kind"] == "openapp":
             out = awdrive.policy_open_app(sess, g, t["pkg"])
         else:
@@ -31,8 +31,20 @@ def run_task(serial, t, log):
         # 数值留痕(t3 nit 收编):validate 二进制化不留终值=归因不可复核,
         # probe 终值入档一行成本换归因链可证
         fin = t["probe"](serial) if "probe" in t else "?"
+        attr = ""
+        if not ok and t.get("setting"):
+            # validator 等价类分档(§103):直写回读探针——连 settings 直写
+            # 都被 OEM 钳回=结构性不可达(华为[4,217]/小米[1,128]同族),
+            # 与工具缺陷分档。通用化:任何 system setting 皆适用,零任务特判
+            tasks.sh(serial, "settings", "put", "system", t["setting"], str(t["target"]))
+            time.sleep(0.6)
+            rb = tasks.sh(serial, "settings", "get", "system", t["setting"]).strip()
+            if rb != str(t["target"]):
+                attr = f"oem-structural-clamp(write {t['target']}->readback {rb})"
+            else:
+                attr = "writable-direct(tool-defect)"
         rec.update(result="PASS" if ok else "FAIL", why=out.get("why", ""),
-                   final_probe=str(fin),
+                   final_probe=str(fin), attr=attr,
                    steps=g.steps, dur=round(time.time() - g.t0, 1))
     except Exception as e:
         rec.update(result="ERROR", why=str(e)[:120], steps=g.steps)

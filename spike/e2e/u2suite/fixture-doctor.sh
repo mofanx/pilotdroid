@@ -19,6 +19,15 @@
 # Prereqs: agent running + `adb forward tcp:17932
 # localabstract:pilotdroid_agent` (pilotdroid-cli -s $SERIAL setup).
 set -euo pipefail
+
+# 串行互斥自持锁(nit 根治):本套件运行期持有 suite.lock,
+# 他套件闸以 flock 探针检测(替代 pgrep -f 假阳性族,§102)
+exec 9>/tmp/pilotdroid-suite.lock
+if ! flock -n 9 2>/dev/null; then
+    echo "FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律" >&2
+    exit 2
+fi
+
 cd "$(dirname "$0")"
 
 SERIAL="${PILOTDROID_SERIAL:-ba0d072d}"

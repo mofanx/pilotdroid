@@ -7,6 +7,15 @@
 # 纯 pip 用户必须另装 pilotdroid-cli；M15 起 whl 自带 lazy-bootstrap CLI）。
 #
 # 用法: spike/e2e/install-smoke.sh [serial]   每步打印 PASS/FAIL，末尾汇总。
+
+# 串行互斥自持锁(nit 根治):本套件运行期持有 suite.lock,
+# 他套件闸以 flock 探针检测(替代 pgrep -f 假阳性族,§102)
+exec 9>/tmp/pilotdroid-suite.lock
+if ! flock -n 9 2>/dev/null; then
+    echo "FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律" >&2
+    exit 2
+fi
+
 set -u
 # 被测发布版本；下个 milestone 只需改这一处（或 env 覆盖）。
 VER="${PILOTDROID_SMOKE_VER:-0.16.0}"

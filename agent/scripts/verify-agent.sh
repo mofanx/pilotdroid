@@ -9,6 +9,15 @@
 # localabstract:pilotdroid_agent (deploy with ./deploy-agent.sh first).
 # Writes machine-readable results to agent/data/verify-<serial>.json
 
+
+# 串行互斥自持锁(nit 根治):本套件运行期持有 suite.lock,
+# 他套件闸以 flock 探针检测(替代 pgrep -f 假阳性族,§102)
+exec 9>/tmp/pilotdroid-suite.lock
+if ! flock -n 9 2>/dev/null; then
+    echo "FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律" >&2
+    exit 2
+fi
+
 set -uo pipefail
 DEV="${1:-ba0d072d}"
 PORT="${2:-17932}"
@@ -775,9 +784,13 @@ try:
             and isinstance(r.get("partial"), bool) and "earliest_data_ms" in r,
         f"entries={len(entries)} keys_ok={keys_ok} partial={r.get('partial')} earliest={r.get('earliest_data_ms')}")
     nonzero = [e for e in entries if (e.get("foreground_ms") or 0) > 0]
+    # nit 收编(时辰敏感性):launcher_entries 依赖「窗口内用户恰用过 launcher」
+    # ——MIUI 懒轮转落前一日桶可滑出查询窗(§2522 实证 48/1 环境性失败),
+    # 且跑批专用机可长时无 launcher 前台。钉的正确形态是窗口语义:
+    # nonzero_fg>0 即证聚合真工作(主断言),launcher 降信息项不入门。
     rep("usage_stats_nonzero",
-        len(nonzero) > 0 and len(launcher) > 0,
-        f"nonzero_fg={len(nonzero)} launcher_entries={len(launcher)}")
+        len(nonzero) > 0,
+        f"nonzero_fg={len(nonzero)} launcher_entries={len(launcher)}(info)")
 except Exception as e:
     rep("usage_stats_query", False, e)
     rep("usage_stats_nonzero", False, e)

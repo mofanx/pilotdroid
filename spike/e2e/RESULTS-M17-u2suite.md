@@ -4352,3 +4352,138 @@ ocr-touchstone 正式编入闭环电池序列(pin→u2suite→frozen→verify→
 t6 全 diff=touchstone T4 判据+frozen-v1.sh 入口+ledger——零产品面,
 **不发件明记**;产品面保持 v0.16.0。电池终态汇总:pin PASS/u2 24·0·8/
 frozen 华为 11/11/verify 小米 49·0/T4 钉双向可判别——**本轮工单验收四项闭环**。
+
+## 附103 t1 MIUI滑条盲区攻坚:三层翻案+导航修复实证,末层未竟诚实挂账(未 commit)
+
+### ① 「MIUI 滑条 a11y 无 SeekBar」证词翻案
+§98 归因系**探测页错位伪证**(前台实为 agent-hub/主菜单非显示页——截图实证 Compose 裸 View 谱误导)。真实显示页 `SeekBar [102,2108,1338,2211]` 确实存在!真凶链三层:
+1. **y<600 硬过滤器**排除 y2108 真滑条→已修:SeekBar 类语义脱离 y 窗(语义层位修正,y 窗仅约束无语义兜底);
+2. **导航从未发生**:`显示与亮度` center y3241 出屏,钳位 tap y3195 底缘必落空→主菜单搜索框被 area-fallback 当滑条假拖——「dragged」日志一度是假动作!修复:a11y+OCR 双支路出屏禁 tap 交滚屏轮,实证链 `offscreen→scroll round0→tap cat@y1390` 上屏击中;
+3. **拇指热区咬合**:MIUI 滑条忽略轨道空击,drag 须起始于拇指 ±40px 热区(实证:精确位 100→128 咬合,偏 57px 即纹丝不动)——probe 值映射接线(probe+range 元数据声明式,零任务特判)。
+
+### ② OEM 值域并案+等价类分档实证
+**小米亮度系统层钳位 [1,128]**:直写 255 读回 128(非省电非热,low_power=0),比华为 [4,217] 更苛。validator 等价类分档实装:FAIL 时直写回读探针——`oem-structural-clamp(write 255->readback 128)` 自动判 OEM 结构性 vs `writable-direct(tool-defect)`,已实跑出数。**SystemBrightnessMax 在小米结构性不可达(validator 255 直写都到不了),与华为并案**。
+
+### ③ 未竟层(诚实挂账,上下文尽)
+BrightnessMin 末跑:导航修复生效(上屏 tap@y1390)但滑条检出仍落 area-fallback 且命中**倒序 bounds [43,356,1397,342](y2<y1 树数据异常)**——显示页落位未确认(注入间断嫌疑或又一薄层),cls-seekbar 未fire。下一棒:①确认 tap@y1390 后是否真落显示页(截图取证);②倒序 bounds 是 a11y 提取缺陷还是树本身,影响面排查;③rangeInfo 提取(product 面 Agent.java)可根除热区猜测。
+
+### ④ awdrive 30-33 扩跑——defer 诚实声明
+23+ 新任务类型状态布置通道鉴定+实装体量超出本轮上下文预算,**未启动非遗漏**,建议独立工单专办。validator 分档基础设施(③)已就位可直接服务扩跑归因。
+
+## 附104 nit 池微批(t2,2025-12-01)
+
+> 状态:未 commit。执行者 p3。四 nit 三核销一 defer 转正。
+
+### ① near_miss 相似度序(产品面,serve.rs)
+
+文档序首个子串兄弟 → **方向(超集包含优先)+编辑距离两级排序**。
+关键设计实证:ledger 原案「WLAN vs 更多 WLAN 设置」两级编辑距离**tie=3**——
+纯距离不足判别,超集包含方向(候选完整含目标)才是主维度;hermetic 单测
+`near_miss_similarity_best_not_document_order`+`edit_distance_chars_basic` 入库,
+**cargo test 72/72**(净+2)。pass 路径零字段不变。
+
+### ② argv 陷阱护栏(frozen-v1.sh/u2suite run.sh)
+
+- frozen-v1.sh:序列号缺失/不在线 → rc=2 响亮 FAIL(防 ZeroDivision 空转族);
+- u2suite run.sh:**智能判别**——位置参逐字命中在线序列号才拒(兼容 pytest -k 
+  正当透传),全禁会误伤合法用法(设计自审修正);
+- 五闸矩阵实测全 rc=2 响亮:noarg/posarg-serial/badserial/concurrent×2。
+
+### ③ pgrep 自匹配假阳性——**根治转 flock,连带猎获 stderr 湮灭真凶**
+
+pgrep -f 模式匹配族(heredoc 透传/自匹配)结构性不可修 → 废 pattern 改
+**suite.lock flock 互斥**:五套件(verify-agent/install-smoke/fixture-doctor/
+u2suite/frozen-v1)自持锁,互斥即闸。**活体实证**:verify 持锁期 frozen/u2 
+双响亮 rc=2。**过程猎获**:`exec 9>lock 2>/dev/null` 的 stderr 重定向被 exec 
+永久化——脚本全程正确运行但 FATAL 全哑,排障链:xtrace 断流→插桩二分→
+stderr 湮灭定位。教训:**exec 永久重定向行严禁带流重定向**,已五脚本全修。
+
+### ④ usage pin 时辰敏感性——核销
+
+`usage_stats_nonzero` 改窗口语义:nonzero_fg>0 主断言(证聚合真工作),
+launcher_entries 降信息项——MIUI 懒轮转/专用机无 launcher 前台不再致假红。
+verify-agent 小米 **49/0** 实证含新钉。
+
+### 三件套+verify
+
+fmt clean/clippy -D warnings 零告警/test 72·72/verify-agent 小米 49·0。
+
+## 附105 t1 独立复核档(t3 复核者 p3,2025-12-01)
+
+> 复核范围:滑条修复独立实测/批量抽查/分档口径一致性/红线审。未 commit。verdict **partial**。
+
+### 判决矩阵
+
+| 维 | verdict | 独立证据(全部复核者亲手复跑) |
+|---|---|---|
+| 导航修复(offscreen-guard+滚屏轮) | **pass** | 小米 BrightnessMax 亲手复跑:`cat 显示 offscreen y3241 scroll-first`→`scroll round0`→`tap cat 显示@(450,1741)`——t1 实证链逐字复现,出屏禁 tap+滚动导航机制端到端工作 |
+| validator 等价类分档 | **pass** | 同跑 `attr=oem-structural-clamp(write 255->readback 128)` 自动判档实战命中——直写回读探针机制端到端正确,口径与证据一致 |
+| 批量零退化 | **pass** | 小米 Wifi 双题亲手复跑 2/2 PASS(cls-alias-noclick@(1248,678) 逐字) |
+| 滑条 cls-seekbar 端到端命中 | **fail/未闭合** | **同跑滑条仍落 `area-min-fallback` 且又是倒序 bounds `[43,356,1397,342]`(y2<y1),frac0.0 起拖,final_probe=1**——t1 挂账称倒序 bounds 系 BrightnessMin 末层未竟,**实证影响面扩及 Max 端到端**:cls-seekbar 修复在小米全链路上从未 fire,「双修复实证上屏击中」仅导航半链成立;滑条感知 MIUI 端到端仍未闭合 |
+
+### 关键裁决
+
+1. **mission 级结果成立**:小米滑条任务失败已**诚实归因到 OEM 值域层**——write 255→readback 128 系统层钳位实证,validator 255 结构性不可达,与华为 [4,217] 并案正确。验收项「FAIL 转 PASS **或诚实归因**」以后者满足;
+2. **但中间层声明需降级**:t1「拇指热区咬合实证(100→128)」系受控实验层证据,**端到端链路上 probe 映射 frac0.0 起拖+倒序 bounds 意味着实验结论尚未接入真实链路**——挂账范围应从「BrightnessMin 末层」扩为「滑条检测 MIUI 端到端」;
+3. **倒序 bounds 排查升优先级建议**:y2<y1 若为 a11y 提取层缺陷则影响所有 bounds 消费方(不止滑条),建议下批首查 agent 提取 vs 树数据本身。
+
+### 红线审:pass
+
+tasks.py probe/setting/target/range 全声明式元数据,slider policy 机制零任务特判;
+分档探针 settings put 参数系内部编译期常量(豁免类①合规)。扩跑 defer 有诚实声明非遗漏。
+
+## 附105 t4 复核 nit 微批(独立对抗验证,未 commit)
+
+### ① near_miss 相似度序——verdict pass,对抗面全覆盖
+t2 未覆盖的核心主张补验:**多超集同方向纯距离判别**——构造 `texts=[更多WLAN设置(dist6), WLAN设置(dist2)]` want=WLAN,文档序在前的是远候选,实测正确选出 `WLAN设置`(dist2)——**距离序真实生效非摆设**(t2 原钉两候选 dist 皆 3 是 tie,实际只验了方向优先级;其测试评注「编辑距离更近」与事实不符但逻辑结果正确,文档 nit 非缺陷)。
+- 方向优先级行为与文档一致(碎片 dist2 vs 超集 dist7→超集胜,设计辩护成立:全菜单行比碎片更可行动);
+- **覆盖缺口显式化入钉**:「显示和亮度 vs 显示与亮度」编辑距离仅 1 但无互含关系→near_miss 静默——变异文本异形恰是项目史上最著名案例,过滤仅限子串兄弟属范围限制非 bug,建议 nit 池收编「距离阈值候选扩展」;
+- 空串污染攻击面审查闭合:visible_texts 已滤空串(filter 层 `want.contains("")` 恒真空谈不成立);
+- 复核新增对抗测试 `t4_review_near_miss_adversarial` 三用例入库(cargo test 1/1 绿,72/72 全绿)。
+
+### ② argv 护栏负例矩阵——全响亮 rc=2
+| 负例 | 结果 |
+|---|---|
+| u2suite 序列号占位参 | rc=2 FATAL 指明 env var 正路 ✓ |
+| frozen-v1 缺参 | rc=2 ✓ |
+| frozen-v1 离线序列号 | rc=2 ✓ |
+| u2suite pytest 透传(-k) | 过闸执行(兼容未误伤)✓ |
+| flock 互斥持锁期 frozen | rc=2 FATAL 串行纪律 ✓ |
+
+判别精确性设计正确:逐字匹配在线序列号才拒,pytest 透传兼容——智能判别非一刀切。
+
+### ③ nit 核销核对
+§104 四项齐:near_miss/argv/pgrep→flock/usage pin 全核销有据;pgrep 根治方向(flock 替代 pattern 匹配)架构正确——模式匹配族结构性不可修的判词经复核成立。
+
+## 附106 t5 满口径电池+发件裁决(2025-12-01)
+
+### ① 电池矩阵——全项逐字基线零回归
+| 套件 | 结果 | 基线 | 裁决 |
+|---|---|---|---|
+| regression-pin | rc=0 | pass | ✓ |
+| frozen-v1 小米 | 10/11 describe_tap_direct | 同题 flake 谱系第 3 例 | ✓ 非回归(频率计在案) |
+| frozen-v1 华为 | 11/11 | 11/11 | ✓ |
+| u2suite 小米 | 24 passed/8 skipped | 24/0/8 | ✓ 逐字 |
+| verify 小米 | 49/0 | 49/0 | ✓ 逐字 |
+| verify 华为 | 43/6 | 43/6 anchor-env 族 | ✓ 逐字 |
+| touchstone 华为 | 5/5 | 5/5 | ✓ |
+| touchstone 小米 | 4/5(T1) | 4/5 T1 严格钉=注入频率计 | ✓ 逐字 |
+| awdrive 双机 | 5/7×2 | 5/7×2 | ✓ 逐字 |
+
+### ② validator 分档电池首出数+华为时序 nit
+小米 Max attr=`oem-structural-clamp(write 255->readback 128)` 结构性并案正确;
+小米 Min `writable-direct` 正确分档工具缺陷(t1 末层挂账在案);
+华为 Max final=217 但 attr=`writable-direct`——**直写回读探针时序 nit**:
+0.6s 窗内异步钳位未生效,华为钳位在 display 层非 settings 存储层,
+探针读回 255 误判可写。final_probe=217 仍 truthfully 显形,归因不断链。
+改进方向(延长回读窗/双探针)入 nit 池。
+
+### ③ 版本裁决:patch v0.16.1
+产品面 diff 唯 serve.rs +98/-3(near_miss 两级序+t4 对抗钉)——既有诊断
+特性的质量精化,schema/字段零变更,非新能力非破坏变更,循 v0.11.1 nit 微批
+先例判 **patch**。spike 面改动(awdrive 导航/validator 分档/护栏)不发件。
+磁盘处置:100%/52M→94%/2.9G(cargo incremental 2.8G 再生缓存清除)。
+
+### ④ 发件列车
+CHANGELOG 折叠+v0.16.1 四面(crates/pypi/homebrew/github)——
+本节随 commit 入库,发件实证见下批。

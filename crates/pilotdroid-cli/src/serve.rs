@@ -1946,6 +1946,23 @@ fn augment_injection_note(a: &mut Value, expected_events: i64) {
     }
 }
 
+/// Levenshtein over chars (not bytes) — candidates are short UI labels,
+/// so the O(n*m) cost is trivial; used only on the failure path.
+fn edit_distance_chars(a: &str, b: &str) -> usize {
+    let av: Vec<char> = a.chars().collect();
+    let bv: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=bv.len()).collect();
+    for (i, ca) in av.iter().enumerate() {
+        let mut cur = vec![i + 1];
+        for (j, cb) in bv.iter().enumerate() {
+            let cost = if ca == cb { 0 } else { 1 };
+            cur.push((prev[j] + cost).min(prev[j + 1] + 1).min(cur[j] + 1));
+        }
+        prev = cur;
+    }
+    prev[bv.len()]
+}
+
 fn augment_text_diff(
     check: &mut Value,
     expected: Value,
@@ -1961,10 +1978,22 @@ fn augment_text_diff(
         if want.is_empty() {
             return;
         }
-        if let Some(hit) = texts
+        // nit 收编(§挂账):文档序首个子串兄弟 → 相似度最优。
+        // 实证案例:「WLAN」与「更多 WLAN 设置」同为子串兄弟时前者先中,
+        // 但后者信息量大且编辑距离更近场景占优——相似度最优让 AI 拿到
+        // 最可能的本意候选,tie 保持文档序稳定。
+        let best = texts
             .iter()
-            .find(|a| a.as_str() != want && (a.contains(want) || want.contains(a.as_str())))
-        {
+            .filter(|a| a.as_str() != want && (a.contains(want) || want.contains(a.as_str())))
+            .min_by_key(|a| {
+                // 方向优先:超集包含(候选完整含目标,如「更多 WLAN 设置」
+                // 含「WLAN 设置」)优先于碎片包含(候选只是目标片段)——
+                // 前者更可能是本意目标带装饰文本;同级再比编辑距离。
+                // WLAN 实证案例两级皆 tie-break 出正确解:direction 0 vs 1。
+                let fragment = usize::from(!a.contains(want));
+                (fragment, edit_distance_chars(a, want))
+            });
+        if let Some(hit) = best {
             o.insert("near_miss".into(), json!(hit));
         }
     }
@@ -4854,5 +4883,71 @@ for line in sys.stdin:
             b1.get("ocr_quality_note").is_none(),
             "high-conf only stays silent: {b1}"
         );
+    }
+
+    #[test]
+    fn near_miss_similarity_best_not_document_order() {
+        // nit 收编钉:文档序首个子串兄弟 vs 相似度最优——
+        // ledger 实证案例形态:候选「WLAN」文档序在前但「更多 WLAN 设置」
+        // 编辑距离更近,应选后者。
+        let texts = vec!["WLAN".to_string(), "更多 WLAN 设置".to_string()];
+        let mut c = json!({"kind":"text"});
+        augment_text_diff(&mut c, json!("WLAN 设置"), Some("WLAN 设置"), &texts);
+        assert_eq!(
+            c["near_miss"], "更多 WLAN 设置",
+            "similarity-best must beat document-order-first: {c}"
+        );
+        // tie 保持文档序稳定
+        let texts2 = vec!["ab".to_string(), "ba".to_string()];
+        let mut c2 = json!({"kind":"text"});
+        augment_text_diff(&mut c2, json!("abc"), Some("abc"), &texts2);
+        // 「ab」是 abc 子串兄弟(d=1);「ba」非互含不入选——构造真 tie:
+        let texts3 = vec!["abcX".to_string(), "Xabc".to_string()];
+        let mut c3 = json!({"kind":"text"});
+        augment_text_diff(&mut c3, json!("abc"), Some("abc"), &texts3);
+        assert_eq!(c3["near_miss"], "abcX", "tie keeps document order: {c3}");
+        let _ = c2;
+    }
+
+    #[test]
+    fn t4_review_near_miss_adversarial() {
+        // t4 复核对抗用例①:多超集同方向时纯编辑距离必须判别——
+        // t2 原钉两候选 dist 皆 3(tie),覆盖的是方向优先级而非距离序,
+        // 本用例才是「相似度序」核心主张的真考验:文档序在前的是远候选
+        let texts = vec!["更多WLAN设置".to_string(), "WLAN设置".to_string()];
+        let mut c = json!({"kind":"text"});
+        augment_text_diff(&mut c, json!("WLAN"), Some("WLAN"), &texts);
+        assert_eq!(
+            c["near_miss"], "WLAN设置",
+            "same-direction distance must discriminate (dist2 beats dist6 despite doc-order): {c}"
+        );
+        // 对抗用例②:方向优先压距离——碎片候选(dist 更近)vs 超集候选,
+        // 按文档设计超集胜;记录行为与文档一致性
+        let texts2 = vec!["蓝牙".to_string(), "蓝牙设置与设备连接管理".to_string()];
+        let mut c2 = json!({"kind":"text"});
+        augment_text_diff(&mut c2, json!("蓝牙设置"), Some("蓝牙设置"), &texts2);
+        assert_eq!(
+            c2["near_miss"], "蓝牙设置与设备连接管理",
+            "direction priority documented behavior: {c2}"
+        );
+        // 对抗用例③:MIUI 变体缺口——「显示和亮度」vs「显示与亮度」
+        // 无互含关系,编辑距离仅 1 却不入选(过滤仅限子串兄弟)——
+        // 钉死现状使缺口显式化,若未来扩展距离候选此断言需更新
+        let texts3 = vec!["显示与亮度".to_string()];
+        let mut c3 = json!({"kind":"text"});
+        augment_text_diff(&mut c3, json!("显示和亮度"), Some("显示和亮度"), &texts3);
+        assert!(
+            c3.get("near_miss").is_none(),
+            "mutation-variant currently out of scope (documented limitation): {c3}"
+        );
+    }
+
+    #[test]
+    fn edit_distance_chars_basic() {
+        assert_eq!(edit_distance_chars("abc", "abc"), 0);
+        assert_eq!(edit_distance_chars("WLAN", "WLAN 设置"), 3);
+        assert_eq!(edit_distance_chars("更多 WLAN 设置", "WLAN 设置"), 3);
+        assert_eq!(edit_distance_chars("", ""), 0);
+        assert_eq!(edit_distance_chars("设", ""), 1);
     }
 }

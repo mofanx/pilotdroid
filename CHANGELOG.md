@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.16.1] — 2026-12-01
+
+### Changed
+
+- **`near_miss` 候选改相似度最优序(W5 错误语义质量精化,纯诊断质量提升)**——
+  失败诊断的近邻候选从「文档序首个子串兄弟」改两级排序:方向优先
+  (候选完整含目标的超集优先于目标碎片——全菜单行比碎片更可行动),
+  同级再比字符级编辑距离;tie 保持文档序稳定。实证形态:期望「WLAN 设置」
+  时,「更多 WLAN 设置」现在正确优先于「WLAN」。字段与 schema 零变更,
+  正确路径零 token 税不变。
+
 ## [0.16.0] — 2026-12-01
 
 ### Added

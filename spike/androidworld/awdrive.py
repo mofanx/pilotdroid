@@ -92,7 +92,9 @@ def act_open_settings_category(sess, g, category_names):
             cands = sorted([e for e in d.get("elements", [])
                             if cat_match(e.get("text"), name) and e.get("center")],
                            key=lambda e: (0 if (e.get("text") or "") == name else 1, e["center"][0]))
-            if cands:
+            # §103:出屏元素(tree 载而视觉不载)禁 tap——钳位击 y3195 底缘必落空
+            # 致"nav 未发生伪 dragged"全链假拖,交滚屏轮带上屏后次轮再击
+            if cands and cands[0]["center"][1] < scrH - 160:
                 # 坐标钳屏:折缘元素中心可出屏(MIUI 显示与亮度 center y3241>3200 实证)
                 cx = min(max(cands[0]["center"][0], 5), scrW - 5)
                 cy = min(max(cands[0]["center"][1], 5), scrH - 5)
@@ -104,6 +106,8 @@ def act_open_settings_category(sess, g, category_names):
                     g.tick(f"tap cat RETRY {name}@({cx},{cy})", str(r)[:100])
                 time.sleep(1.6)
                 return True
+            elif cands:
+                g.tick(f"cat {name} offscreen y{cands[0]['center'][1]} scroll-first", "skip-tap")
         # a11y 落空 escalation:OCR 感知(HarmonyOS 双栏左菜单可不入 a11y 树——
         # 视觉在而树不载,正是 ocr 模式设计靶;通用升级非任务特判)
         ocrs = sess.tool("describe_screen", {"ocr": True}).get("elements", [])
@@ -111,12 +115,15 @@ def act_open_settings_category(sess, g, category_names):
             cands = sorted([e for e in ocrs
                             if cat_match(e.get("text"), name) and e.get("center")],
                            key=lambda e: (0 if (e.get("text") or "") == name else 1, e["center"][0]))
-            if cands:
+            sH2 = max((b[3] for b in allb), default=2400)
+            if cands and cands[0]["center"][1] < sH2 - 160:
                 cx, cy = cands[0]["center"]
                 r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
                 g.tick(f"ocr tap {name}@({cx},{cy})", str(r)[:100])
                 time.sleep(1.6)
                 return True
+            elif cands:
+                g.tick(f"ocr cat {name} offscreen scroll-first", "skip-tap")
         # 末位手段:菜单滚屏——先上卷复位再下卷探查(双栏布局防卷丢);
         # 屏幕相对几何(3200 高竖屏原硬编码覆盖率不足实证)+留痕观测
         allb2 = [e.get("bounds") for e in d.get("elements", []) if e.get("bounds")]
@@ -206,19 +213,25 @@ def find_slider_bounds(elements):
     """通用滑条定位:SeekBar 类过滤优先(接线 cls 判别式——
     文档序首个宽元素=祖先容器误阳性,t3 复核翻案实证);
     兜底=宽元素中面积最小者(容器恒大于真滑条)。零任务特判。"""
+    # §103:SeekBar 类语义不受 y<600 约束——MIUI 显示页滑条在 y2108,
+    # 先验几何窗把它滤掉致误判"a11y 无 SeekBar"(错位探测伪证翻案)。
+    # 多滑条页取最顶(类目页首条即目标)。y 窗仅约束无语义兜底路。
+    seek = sorted(
+        [e for e in elements
+         if "SeekBar" in (e.get("class") or "") and e.get("bounds")],
+        key=lambda e: e["bounds"][1])
+    if seek:
+        return seek[0]["bounds"], "cls-seekbar"
     wide = [e for e in elements
             if e.get("bounds") and (e["bounds"][2] - e["bounds"][0]) > 600
             and e["bounds"][1] < 600]
     if not wide:
         return None, "none"
-    seek = [e for e in wide if "SeekBar" in (e.get("class") or "")]
-    if seek:
-        return seek[0]["bounds"], "cls-seekbar"
     smallest = min(wide, key=lambda e: (e["bounds"][2] - e["bounds"][0])
                                        * (e["bounds"][3] - e["bounds"][1]))
     return smallest["bounds"], "area-min-fallback"
 
-def policy_slider_max(sess, g, category_names):
+def policy_slider_max(sess, g, category_names, probe=None, rng=None):
     """通用滑块满程策略:进类目→拖顶行滑块至最右。返回拖动后状态由 validator 判。"""
     if not act_open_settings_category(sess, g, category_names):
         return {"ok": False, "why": "category-not-found"}
@@ -227,15 +240,27 @@ def policy_slider_max(sess, g, category_names):
     if not sb:
         return {"ok": False, "why": "slider-not-found"}
     y = (sb[1] + sb[3]) // 2
-    x1 = sb[0] + int((sb[2] - sb[0]) * 0.1)
+    w = sb[2] - sb[0]
     x2 = sb[2] + 100  # 过冲钳位
-    r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1400})
-    g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb}", r)
-    time.sleep(1.5)
+    if probe and rng:
+        try:
+            v = float(probe())  # §103:MIUI 滑条仅拇指热区咬合(±40p),值映射精确位
+            fracs = [max(0.0, min(1.0, (v - rng[0]) / max(rng[1] - rng[0], 1)))]
+        except Exception:
+            fracs = []
+    else:
+        fracs = []
+    fracs += [f for f in (0.05, 0.3, 0.55, 0.8) if f not in fracs][:3 - len(fracs) + 1]
+    for frac in fracs[:3]:
+        x1 = sb[0] + int(w * frac)
+        r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1100})
+        g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb} frac{round(frac,2)}", r)
+        time.sleep(0.9)
+    time.sleep(0.8)
     return {"ok": True, "why": "dragged"}  # 成败归 validator,诚实
 
 
-def policy_slider_min(sess, g, category_names):
+def policy_slider_min(sess, g, category_names, probe=None, rng=None):
     """通用滑块零程策略:与 max 同构反方向。"""
     if not act_open_settings_category(sess, g, category_names):
         return {"ok": False, "why": "category-not-found"}
@@ -244,11 +269,23 @@ def policy_slider_min(sess, g, category_names):
     if not sb:
         return {"ok": False, "why": "slider-not-found"}
     y = (sb[1] + sb[3]) // 2
-    x1 = sb[2] - int((sb[2] - sb[0]) * 0.1)
+    w = sb[2] - sb[0]
     x2 = max(sb[0] - 100, 0)
-    r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1400})
-    g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb}", r)
-    time.sleep(1.5)
+    if probe and rng:
+        try:
+            v = float(probe())
+            fracs = [max(0.0, min(1.0, (v - rng[0]) / max(rng[1] - rng[0], 1)))]
+        except Exception:
+            fracs = []
+    else:
+        fracs = []
+    fracs += [f for f in (0.95, 0.7, 0.45, 0.2) if f not in fracs][:3 - len(fracs) + 1]
+    for frac in fracs[:3]:
+        x1 = sb[0] + int(w * frac)
+        r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1100})
+        g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb} frac{round(frac,2)}", r)
+        time.sleep(0.9)
+    time.sleep(0.8)
     return {"ok": True, "why": "dragged"}
 
 def policy_open_app(sess, g, pkg):
