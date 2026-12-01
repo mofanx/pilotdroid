@@ -28,7 +28,11 @@ def run_task(serial, t, log):
             out = {"ok": False, "why": "no-policy"}
         time.sleep(1.5)
         ok = t["validate"](serial)
+        # 数值留痕(t3 nit 收编):validate 二进制化不留终值=归因不可复核,
+        # probe 终值入档一行成本换归因链可证
+        fin = t["probe"](serial) if "probe" in t else "?"
         rec.update(result="PASS" if ok else "FAIL", why=out.get("why", ""),
+                   final_probe=str(fin),
                    steps=g.steps, dur=round(time.time() - g.t0, 1))
     except Exception as e:
         rec.update(result="ERROR", why=str(e)[:120], steps=g.steps)

@@ -109,6 +109,28 @@ def act_open_settings_category(sess, g, category_names):
         time.sleep(0.9)
     return False
 
+
+# toggle 类家族别名表(§92 蓝本):跨 OEM 开关控件语义——
+# Switch=AOSP 标准;CheckBox=MIUI 系设置页实际用类(实证 wlan 页);
+# ToggleButton/SwitchCompat(含 Switch 子串天然覆盖);SlidingButton=MIUI 定制遗留
+TOGGLE_CLASSES = ("Switch", "CheckBox", "ToggleButton", "SlidingButton")
+
+def find_toggle(elements):
+    """通用开关定位:类语义优先(§92 蓝本——与 find_slider_bounds 同构修法),
+    几何兜底降级。返回 (element, how) 或 (None, reason)。零任务特判。"""
+    fam = [e for e in elements
+           if any(c in (e.get("class") or "") for c in TOGGLE_CLASSES)
+           and e.get("center") and e.get("bounds")]
+    if fam:
+        # HarmonyOS 双 Switch 结构(v0.14.0 notes 在案):整行容器 clickable=false
+        # +真 hitbox 小 clickable——clickable 过滤为先,最上+面积小者优
+        clickable = [e for e in fam if e.get("clickable")]
+        pool = clickable or fam
+        pool.sort(key=lambda e: (e["bounds"][1],
+                                 (e["bounds"][2]-e["bounds"][0])*(e["bounds"][3]-e["bounds"][1])))
+        return pool[0], "cls-alias" + ("" if clickable else "-noclick")
+    return None, "no-class-hit"
+
 def policy_toggle(sess, g, category_names, goal_state, probe):
     """通用开关策略:进类目→读开关态(validator 代理只读探针)→翻/止。
     probe() 是只读 validator 同源查询——决策依据而非动作。"""
@@ -118,53 +140,68 @@ def policy_toggle(sess, g, category_names, goal_state, probe):
     cur = probe()
     if cur == goal_state:
         return {"ok": True, "why": "already(invalid-setup)"}
-    # 开关位:顶行右侧小 clickable——describe 找右栏上部小 bounds clickable
     d = sess.tool("describe_screen", {})
-    sw = None
-    # 开关通用特征:无文本小 clickable,位于内容区首行(y 200-600),
-    # 屏幕右 1/4——排除标题栏按钮(帮助/更多通常带文本且在 y<200)
-    best = None
-    for e in d.get("elements", []):
-        b = e.get("bounds")
-        t = (e.get("text") or "") + (e.get("desc") or "")
-        if e.get("i") is not None and b and not t \
-           and (b[2] - b[0]) < 220 and (b[3] - b[1]) < 220 \
-           and 200 <= b[1] < 600:
-            W = max((x.get("bounds") or [0,0,1,0])[2] for x in d.get("elements", []) if x.get("bounds"))
-            if b[0] > W * 0.6:
-                if best is None or b[1] < best.get("bounds")[1]:
-                    best = e
-    sw = best
-    if not sw:  # fallback: 顶行右端坐标(MIUI/HarmonyOS 开关同构位)
-        d2 = sess.tool("describe_screen", {})
-        W = max((e.get("bounds") or [0,0,1440,0])[2] for e in d2.get("elements", []) if e.get("bounds"))
+    els = d.get("elements", [])
+    # 一级:类家族别名表(跨 OEM 语义,§92 蓝本)
+    sw, how = find_toggle(els)
+    if not sw:
+        # 二级几何兜底:无文本小 clickable 内容首行右侧。
+        # y 窗 200-600→200-750 容差判决(§92:y620 出窗 20px 硬截断漏检——
+        # 软化为宽窗+取最上,误收风险由一级类过滤已拦截大部分场景对冲)
+        best = None
+        for e in els:
+            b = e.get("bounds")
+            t = (e.get("text") or "") + (e.get("desc") or "")
+            if e.get("i") is not None and b and not t \
+               and (b[2] - b[0]) < 220 and (b[3] - b[1]) < 220 \
+               and 200 <= b[1] < 750:
+                W = max((x.get("bounds") or [0,0,1,0])[2] for x in els if x.get("bounds"))
+                if b[0] > W * 0.6:
+                    if best is None or b[1] < best.get("bounds")[1]:
+                        best = e
+        sw = best
+        how = "geo-fallback" if sw else "none"
+    if not sw:  # 末位:盲坐标——低置信留痕(已知 MIUI 击标题栏风险在案)
+        W = max((e.get("bounds") or [0,0,1440,0])[2] for e in els if e.get("bounds"))
         sw = {"center": [int(W * 0.955), 310]}
+        how = "blind-xy-lowconf"
         g.tick("switch-fallback-xy", W)
     cx, cy = sw["center"]
     r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
-    g.tick(f"tap switch ({cx},{cy})", r)
+    g.tick(f"tap switch[{how}] ({cx},{cy})", r)
     time.sleep(2.2)
     return {"ok": probe() == goal_state, "why": "post-probe"}
+
+
+def find_slider_bounds(elements):
+    """通用滑条定位:SeekBar 类过滤优先(接线 cls 判别式——
+    文档序首个宽元素=祖先容器误阳性,t3 复核翻案实证);
+    兜底=宽元素中面积最小者(容器恒大于真滑条)。零任务特判。"""
+    wide = [e for e in elements
+            if e.get("bounds") and (e["bounds"][2] - e["bounds"][0]) > 600
+            and e["bounds"][1] < 600]
+    if not wide:
+        return None, "none"
+    seek = [e for e in wide if "SeekBar" in (e.get("class") or "")]
+    if seek:
+        return seek[0]["bounds"], "cls-seekbar"
+    smallest = min(wide, key=lambda e: (e["bounds"][2] - e["bounds"][0])
+                                       * (e["bounds"][3] - e["bounds"][1]))
+    return smallest["bounds"], "area-min-fallback"
 
 def policy_slider_max(sess, g, category_names):
     """通用滑块满程策略:进类目→拖顶行滑块至最右。返回拖动后状态由 validator 判。"""
     if not act_open_settings_category(sess, g, category_names):
         return {"ok": False, "why": "category-not-found"}
     d = sess.tool("describe_screen", {})
-    # 滑块:SeekBar 类宽元件
-    sb = None
-    for e in d.get("elements", []):
-        b = e.get("bounds")
-        cls = e.get("class") or ""
-        if b and (b[2] - b[0]) > 600 and b[1] < 600:
-            sb = b; break
+    sb, how = find_slider_bounds(d.get("elements", []))
     if not sb:
         return {"ok": False, "why": "slider-not-found"}
     y = (sb[1] + sb[3]) // 2
     x1 = sb[0] + int((sb[2] - sb[0]) * 0.1)
     x2 = sb[2] + 100  # 过冲钳位
     r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1400})
-    g.tick(f"drag slider {x1}->{x2}", r)
+    g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb}", r)
     time.sleep(1.5)
     return {"ok": True, "why": "dragged"}  # 成败归 validator,诚实
 
@@ -174,18 +211,14 @@ def policy_slider_min(sess, g, category_names):
     if not act_open_settings_category(sess, g, category_names):
         return {"ok": False, "why": "category-not-found"}
     d = sess.tool("describe_screen", {})
-    sb = None
-    for e in d.get("elements", []):
-        b = e.get("bounds")
-        if b and (b[2] - b[0]) > 600 and b[1] < 600:
-            sb = b; break
+    sb, how = find_slider_bounds(d.get("elements", []))
     if not sb:
         return {"ok": False, "why": "slider-not-found"}
     y = (sb[1] + sb[3]) // 2
     x1 = sb[2] - int((sb[2] - sb[0]) * 0.1)
     x2 = max(sb[0] - 100, 0)
     r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1400})
-    g.tick(f"drag slider {x1}->{x2}", r)
+    g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb}", r)
     time.sleep(1.5)
     return {"ok": True, "why": "dragged"}
 

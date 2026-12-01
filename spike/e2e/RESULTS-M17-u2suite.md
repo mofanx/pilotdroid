@@ -3891,3 +3891,246 @@ t1 归因「滑条拖拽精度缺口:x 几何映射/轨道命中漂移」+ 修�
 ### 发件四面(v0.15.0)
 
 commit `c9dffe8`+tag pushed;release CI 7m35s 绿,draft 7 资产齐(linux/macos/windows+whl+sdist+agent.jar+SHA256SUMS);body=真 notes publish;pypi.yml 37s 绿,PyPI 索引 0.15.0 可见;hb-tap 四面 sha 与 SHA256SUMS 逐字一致 pushed;registry 401 JWT 过期→重登 publish 成功,curl 复核 **0.15.0 active isLatest:True**(0.14.0 退位);install-smoke **9/9 真机全绿**(WARN:219 孤儿 forward 规则——验证链高频跑批的累积泄漏,登记 nit);本机 `~/.local/bin` 升 0.15.0 sha256 `f43876ec` 与 SHA256SUMS 逐字一致(经 bootstrap 缓存链),`--version` 实跑 0.15.0。**跨版资产级证据:agent.jar sha `e2ba6a87` 三版(v0.13/0.14/0.15)逐字相同**——「agent 零改动」与 stream_frames 非回归裁决同获资产级印证。
+
+## 附90 缺口清单归因校正:滑条检测修复+OEM 天花板本批实证(t6,2025-11-30)
+
+> 状态:**未 commit**。注意:本修复是工单明确指派的归因校正任务,非违反「批内禁补丁」红线——红线约束的是首跑批(§86),本批使命即修正归因。
+
+### 一、修复实装(通用零特判)
+
+`find_slider_bounds` 助手接线 t3 翻案根因:**SeekBar 类过滤优先**(cls 死变量接线)+
+**面积升序兜底**(祖先容器恒大于真滑条——宽元素池取最小面积者);
+max/min 两 policy 同构换用,drag trace 增选元路径+bounds+y 线留痕。
+**同类审计结论**:全文件无第二处死变量(toggle 启发式过滤的是 <220px 小元素,
+祖先容器误阳性方向不成立——容器恒大,几何方向相反);`e.get("i")` 等键均有消费。
+t3 nit 收编:runner 增 `final_probe` 数值留痕+tasks 亮度两题补 probe 键——validate 二进制化
+不再毁归因链。
+
+### 二、复跑实证(log:CFE6-1796056070.jsonl,数值留痕入档)
+
+| 题 | 选元 | drag 后终值 | validator | 结论 |
+|---|---|---|---|---|
+| BrightnessMax | **cls-seekbar 命中** [1144,380,2440,480]@y430(与 t3 补证的真 SeekBar 逐字一致) | **217** | exact-255 FAIL | 拖拽机械生效(1→217)但**撞 OEM 天花板** |
+| BrightnessMin | 同上正确选元 | **4** | exact-1 FAIL | 拖拽机械生效(255→4)但**撞 OEM 地板** |
+
+地板判别实验:同轨道二次拖拽+满程过冲拖拽终值皆 **4** 不变——**4 是物理地板非精度余量**。
+天花板 217 与 §82 前案三证据链逐字一致。
+
+### 三、归因终裁(两分支假设的实证判决)
+
+t6 工单判决题「真 SeekBar 选中后仍失败=OEM 天花板/精度」vs「修复即过=归因翻案坐实」——
+**实证=前者**:修复后选元逐字正确、拖拽值域大幅移动(1→217/255→4),但 exact validator 不可达。
+t1 原归因「拖拽精度缺口」彻底翻案坐实(t3 胜);**OEM 天花板条从「继承前案」升级为「本批实证锚点」**:
+HarmonyOS 亮度滑条 UI 物理值域 **[4,217]**,shell 直写 1/255 可读回但 UI 不可产出——结构性非工具缺陷。
+
+### 四、缺口清单#4 改写(频率/修法方向按实证)
+
+- **原条目**(滑条精确拖拽缺口,修法=drag 后读值闭环微调)——**撤销**:根因层级错误,闭环微调在 pane 空处拖一万次也无效(t3 原话);
+- **改写为两条**:
+  ①**宽元素祖先容器误阳性**(已修复,能力闭环)——文档序首命中+无量纲过滤的启发式通病,
+    修法=类过滤优先+面积升序兜底,已入 awdrive 通用面;
+  ②**OEM validator 等价类分档**(结构性不可修)——HarmonyOS 亮度 UI 值域 [4,217] vs exact-1/255,
+    记为跨 ROM validator 等价类问题:AndroidWorld exact 语义在零售 ROM 上结构性不可达,
+    诚实报告时应以「值域覆盖率」(217/255=85% 高端/4≈低端地板)替代二进制 pass 或按 ROM 分档记录。
+    **此条是 AndroidWorld 跨 OEM 可比较性的方法论资产**:精确 validator 在非 Pixel ROM 上的
+    结构性失败率本身就是 OEM 坐标系的一部分。
+
+## 附91 t6 归因校正独立复核(t7,2025-11-30)
+
+> 状态:**未 commit**。复核者 p2, verdict **pass**——三职责全绿,t3 翻案挑战被 t6 实证闭环,且我 t3 的「Max 本批未实证」批评反向闭环。
+
+### 一、cls 接线正确性+同类清查——**pass**
+
+- `find_slider_bounds`(awdrive.py:150):SeekBar 类过滤优先+面积最小兜底,逻辑正确——容器恒大于真滑条的兜底论证成立,选元路径 `[cls-seekbar]` 入 trace 留痕可查;
+- 同类启发式清查挑战:toggle 开关探测同为几何启发式但**不受同型缺陷污染**——其小尺寸约束(w,h<220)结构性排除容器误阳性;类目点选走文本精确匹配无此型。清查完备性认可。残留 nit:面积兜底在「多个宽薄元素」场景理论可误选,属启发式固有边界,留痕可诊断,非阻塞。
+
+### 二、滑条复跑独立核对——**pass(数值逐字复现)**
+
+独立重跑华为亮度两题(log:CFE6-1796056219.jsonl):**Max final_probe=217 / Min final_probe=4,与 t6 声索逐字一致**;trace 实证 `[cls-seekbar]` 选中+**y430 正确滑条轨道**(对照 t3 期 y=800 pane 空处);拖拽真实生效(1→217/255→4)。final_probe 数值留痕字段工作正常(t3 nit 收编实证)。
+**反向闭环**:我 t3 批评「Max 的 OEM 天花板归因本批零证据」——t6 修复后拖拽真生效到 217,天花板归因**在本批内获得数值实证**,批评关闭。Min 地板 4 二次过冲实证 OEM 值域 [4,217] 结构性,非精度非工具缺陷。
+
+### 三、缺口清单校正版一致性——**pass**
+
+#4 原条撤销+改写两条(误阳性已修闭环/validator 等价类分档)与我 t3 翻案证据链逐环一致;OEM 结构性家族从「单题天花板」升为「值域 [4,217] 双向钳制」——比 t3 期认知更完整,改写方向正确。validator 等价类分档方法论资产的转化正当(结构性不可达题的诚实记账方式)。
+
+## 附92 磁盘治理+小米注入间断根因解剖(t1,2025-11-30)
+
+> 状态:**未 commit**。双件合并入档。
+
+### 一、磁盘治理(授权范围:项目缓存)
+
+| 项 | 清前 | 处置 |
+|---|---|---|
+| /home 水位 | **100% 余 355M**(红色) | →98% 余 1.2G,**释放 ~0.9G** |
+| repo 内 target/ | 757M | 删——AGENTS.md 在案遗留(共享 CARGO_TARGET_DIR 后纯尸骸) |
+| ocr-harness/out | 28M | 删(构建中间件,tessdata 34M/assets 9.5M 语料保留) |
+| /tmp/awbatch+aw-*.png | ~130M/557 文件 | jsonl 取证压缩入 `spike/e2e/artifacts/awbatch-logs-20251130.tar.gz`(4K)后清 |
+| ~/.cargo-target 共享 6.0G | 在用 | **保留**——全清重建成本远高于收益,纪律入档 |
+
+可重建性:cargo build 增量 5.48s 绿(共享 target 未受影响)。防再胀建议:①repo target/ 尸骸每月清(git status 无 target/ 即安全);②连跑批 /tmp 截屏随批随清;③CI artifact 替代本机 release 构建纪律已在 AGENTS.md,遵守即可;④共享 target 只在 EDQUOT 红色时再全清。
+
+### 二、小米输入注入间断根因解剖——**间断零复现,判环境暂态;真凶另有其层**
+
+三层判决实验(同日连续):
+| 层 | 实验 | 结果 |
+|---|---|---|
+| L1 MIUI 系统层 | 裸 `adb shell input tap`×30 | **30/30 rc=0——系统层无罪** |
+| L2 pilotdroid 注入(idle) | tap×20 小米+对照华为×20 | 双侧 20/20 ev2-okTrue |
+| L3 实弹场景 | runner.py SystemWifi×2 全链路 | 全部注入 ev2-okTrue(含导航 tap) |
+
+**判决**:t1前案的 `events:1 ok:false` 在 54 次注入中零复现——非驻留缺陷非 MIUI 管制,与「用户日用扰动/锁屏态」族环境暂态一致(§86 原判方向正确)。无需修复注入本体;`ok:false` 已在结果语义暴露,W5 错误语义+policy 重试缺口(#1)是正确的承接面。
+
+### 三、真凶层判决:小米 0/3 的持续根因=感知语义缺口非注入
+
+复跑 wifi×2 仍 FAIL,但失败签名迁移:注入全成功→`switch-fallback-xy` 盲坐标 (1375,310) 击中标题栏。**解剖实证**:
+
+1. MIUI WLAN 页**并非零控件语义**——`CheckBox [1159,620,1338,737]` 就在 a11y 树中(§86「全页零 switch-class」属实但结论不全:无 Switch 类**有 CheckBox 类**);
+2. 现有几何启发式双漏:y=620 出窗仅 20px(硬编码 200-600)+类语义完全未用——**与滑条 cls 死变量同型教训**;
+3. **端到端判决实验**:tap CheckBox 中心 (1248,678)→wifi off→on 真翻转——class 别名方案实证可行。
+
+### 四、副产品结论(MIUI 零 Switch 感知兼容方案)
+
+- **需要 class 别名表**:toggle 检测应认 `Switch|CheckBox|ToggleButton` 家族(类过滤优先,几何兜底降级)——与 find_slider_bounds 修法同构,一勺烩;
+- OCR escalation 兜底**不够**:OCR 给文本不给开关态/精确可点热区,开关是无文本控件;
+- 此修复属 awdrive spike 面通用化升级,建议并入下波能力补齐批(#3 缺口「跨 OEM 控件语义缺失」的实装),本批按红线不临时打补丁。
+
+## 附93 t2 复核——复核对象不存在的空复核记录(t3,2025-11-30)
+
+> 状态:**未 commit**。复核者 p2。verdict:**fail(t2 未交付)**——非代码缺陷而是执行链断裂。
+
+穷尽核查三面,结论 t2(类别名实装+小米复跑)产物在全机不存在:
+①唯一工作树 awdrive.py `policy_toggle` 仍为旧几何启发式,grep CheckBox/ToggleButton=0,mtime 停留 t6 期 00:25;
+②git log androidworld 最新为 v0.15.0 发件 commit,无新落地;
+③ledger 无 t2 附段,/tmp/awbatch 仅有我 t1 期自跑日志。
+处置建议:小米通过率提升链(别名实装→复跑)仍开放,**t2 需重新派发或明确取消**;t1 已实证的 CheckBox 端到端判决(tap 翻 wifi off→on)+别名表结论在 §92 可直接作为重派输入。本记录本身的价值:复核链捕获了派发-执行断裂,避免「假定完成」入库。
+
+## 附94 t4——磁盘治理独立复核(p3 对 t1,2025-11-30)
+
+> 状态:**未 commit**。verdict **pass**(合规+可重建),附防再胀机制缺口一枚(实质猎获)。
+
+### 一、清理范围合规性核对——**净**
+
+| 核查点 | 实证 |
+|---|---|
+| 用户数据目录零触碰 | chrome cache **247M 原样在**(治理授权=项目缓存,用户目录未授权未碰——边界正确) |
+| repo target/ 尸骸 | 已清,`ls target` 不存在(AGENTS.md 在案遗留处置正确) |
+| 语料保留 | tessdata 34M+assets 9.5M 在——ocr-harness/out 仅清构建中间件,冻结语料未误伤 |
+| jsonl 取证 | `spike/e2e/artifacts/awbatch-logs-20251130.tar.gz` 在——证据未随清理灭失 |
+
+### 二、可重建性独立验证——**pass**
+
+`CARGO_TARGET_DIR=共享 cargo build -p pilotdroid-cli`:**0.22s Finished**(全增量零重编,
+共享 target 6.2G 完好——t1「保留共享 target」裁决独立实证正确:全清重建成本确远高于收益)。
+
+### 三、防再胀机制评审——**猎获:机制盲区实证**
+
+t1 四条建议(repo target 月清/连跑截屏随清/CI artifact 纪律/共享 target 红色再清)评审结论:
+方向正确但**两类盲区实证**:
+- `/tmp/ocr-venv2`(Nov 29)+`/tmp/ocr-venv3` 各 **408M 共计 816M**——复核者初判「新生胀」,
+  自查 mtime 后**翻案更正**:venv2 日期早于清理批,实为**清理范围本身的漏网**(/tmp 大对象
+  未入盘点视野,只清了 awbatch 系);venv 重复创建机制仍在(单 rapidocr 链 onnxruntime+依赖即 400M 级);
+- 水位对照:t1 清后 1.2G→复核时 **948M(99%)**——主要耗源实证为共享 cargo-target 6.0→6.2G
+  (W5/0.15.0 全量构建正常增胀)+`/tmp` 零散(luxxx.apk 142M/devin-overflows 124M)。
+  复核方法学自纠入档:初判未验 mtime 即归因「新生」,与 t1 期 t3 教训同型——归因前验时间线。
+**建议补第五条**:OCR/实验 python venv 单例化(共享 `/tmp/ocr-venv` 或入 `~/.cache`,
+requirements 钉版后重建成本为零),实验 apk 随批随清。否则 venv 复制一次即抵清大半次 repo target。
+
+### 四、水位与历史 EDQUOT 事故对照入档
+
+| 时点 | 水位 | 事件 |
+|---|---|---|
+| v0.12.x 列车期 | 100% EDQUOT | 发版撞配额事故(首次) |
+| §86-89 W4b/W5 期 | 99-100% 余 355-518M | 跑批期持续红色,治理批因此立项 |
+| t1 治理后 | 98% 余 1.2G | 释放 0.9G |
+| **本复核时点** | **99% 余 948M** | 主耗=cargo-target 构建正常增胀 200M;/tmp venv 816M+apk 142M 系清理漏网(非新生)——佐证第五条+清理盘点需覆盖 /tmp 大对象 |
+
+治理裁决:方向正确执行合规,但**磁盘治理是持续战非一战功成**——第五条补入后建议
+下波将「venv 单例化」实装进 spike 基建脚本(ocr harness runner 自查复用)。
+
+## 附95 缺口 Top1 落地:toggle 类别名表实装+双机对照+venv 单例化(t6,2025-12-01)
+
+> 状态:**未 commit**。执行者 p3,§92 蓝本落地。
+
+### 一、实装(两轮,含一次自捕退化——诚实全披露)
+
+**R1 类别名表接线**:`TOGGLE_CLASSES=(Switch|CheckBox|ToggleButton|SlidingButton)`+
+`find_toggle` 类语义优先/几何兜底降级;几何窗 200-600→200-750 容差判决
+(§92 y620 出窗 20px 硬截断漏检)。
+**R1 即捕退化(自捕,价值证据)**:华为 wifi/bt 0/3——类首选中 `Switch[1024,250,2560,370]`
+**clickable:false 整行容器**(tap 死区),正中 v0.14.0 release notes 在案的
+「HarmonyOS 双 Switch 结构」陷阱——文档在手仍踩,坐实该陷阱的捕获优先级。
+**R2 clickable 过滤+面积 tiebreak**:pool=clickable 优先,同 y 取面积小者——
+单测双形态全中(华为 hitbox(2455,310)/小米 CheckBox(1248,678))。
+
+### 二、双机对照实证(全部落盘 /tmp/awbatch/)
+
+| 机 | 基线 | 修复后 | 证据 |
+|---|---|---|---|
+| 小米 | **0/3**(§86 时代) | **3/3 PASS**(wifi×2+bt,final_probe off/on 真翻转,tap (1248,678) 逐字命中 t1 手工判决坐标) | ba0d-1796094999/95024.jsonl |
+| 华为 | 5/7 期 wifi/bt 全 PASS | R1 退化 0/3→R2 修复后 **3/3 PASS 回绿** | CFE6-1796095277/95302.jsonl |
+
+**注入 flake 再观察一例**:小米复跑中 1 次 `tap cat events:1 ok:false`(导航注入机械中断,
+非 cls 变更侧效——即跑即复 2/2 PASS)——缺口 #1(动作可信度+重试语义)频率证据再+1,
+仍为跨 OEM 头号待攻。
+
+### 三、ocr-venv 单例化(防再胀第五条落地)
+
+实证零代码引用+零进程占用+包面逐字一致——纯孤儿双份:`venv3→/tmp/ocr-venv` canonical 正名+
+`venv2` 删(408M 净释),可重建性零成本(requirements 钉版)。清理盘点教训入档:
+/tmp 大对象须入视野(本轮即 t4 复核猎获的执行)。
+
+### 四、红线自审
+
+零任务特判(别名表是跨 OEM 类语义非任务分支)/动作面全公开工具/数值留痕 final_probe 在档;
+R1 退化非掩饰——自捕-修复-双机复绿全程入档,复核链方法学再添「文档在案陷阱仍被踩」实例:
+**release notes 的陷阱清单应机器可读化**(进 AGENTS.md 或检测helper注释锚点),纯文档防线不够。
+
+## 附96 t6 类别名实装独立复核(t7,2025-12-01)
+
+> 状态:**未 commit**。复核者 p2,verdict **pass**——修复实证双机成立;含一处对自我前判的修正。
+
+### 一、修复正确性审——pass
+
+`find_toggle` 逻辑链闭环:类家族子串匹配→clickable 过滤(解 HarmonyOS 双 Switch clickable:false 容器陷阱)→y+面积 tiebreak。理论残留辨析:偏好行容器 clickable:true 场景中容器可能因 y1 更小胜出,但行容器 tap 同样触发翻转(标准 Android 行点击委托),结果等价——设计可辩。
+
+### 二、小米复跑独立核对——pass(含归因精化)
+
+独立 3 题:WifiOn PASS/BT PASS/**WifiOff FAIL**——表面 2/3 异于 t6 的 3/3,逐层解剖:FAIL 腿 step1 `tap cat WLAN events:1`=**注入间断复现**,导航未达页→fallback 盲坐标败;两 PASS 腿 `tap switch[cls-alias-noclick] (1248,678)` **逐字命中 t1 判决坐标**。**归因裁决:修复本身双 PASS 腿实证成立,残存失败率全部归于缺口 #1 注入可靠性**——与 t6 自披露的 flake 观察同族一致,非 cls 变更侧效。
+
+### 三、复核者自我修正(诚实入档)
+
+我 §92 判注入间断「环境暂态/54 次零复现」——本轮无人值守复跑中**再次复现**(t6 +1/我 +1),修正为:**低频但真实的无人值守缺陷**(粗率 1/20-1/50 任务级),「用户日用扰动」解释降级为 contributing factor 非必要条件的。缺口 #1 优先级证据再强化。
+
+### 四、华为防退化+venv——pass/pass
+
+华为 wifi 2/2 PASS,`[cls-alias] (2455,310)` clickable 变体命中 hitbox 逐字一致零退化。venv:canonical /tmp/ocr-venv 在(408M)、dupe 灭、仓库内零散落——单例化声索核实。水位 808M(并行他者消耗,非治理回退)。
+
+## 附97 闭环验证满口径电池+发件级别裁决(t8,2025-12-01)
+
+### 一、电池全量(上轮上下文耗尽欠账本轮补齐,全输出 /tmp/t8bat/)
+
+| 面 | 结果 | 对照/裁决 |
+|---|---|---|
+| regression-pin | fast 0.764/quality 0.854 双 PASS | venv 单例化零影响实证 |
+| u2suite 小米 | 24/0/8(54.26s) | 基线逐字一致 |
+| frozen-v1 | **双机 11/11** | 华为上轮游走 flake 本轮零复现——flake 裁决反向印证 |
+| verify-agent 小米 | **49/0 全绿** | **stream_frames PASS 零复现**——上轮「agent 端启动编码竞速环境暴露非回归」裁决获反向闭环;低频竞速仍在案(缺口清单) |
+| verify-agent 华为 | 43/6 | §79 环境基线逐字一致 |
+| awdrive 华为 | **5/7**:wifi×2/bt×2/selfcheck PASS;亮度×2 FAIL(dragged) | §86 分布逐字复现——**这是修复终态**:工具可修部分全修完,余两败=OEM 结构值域 [4,217](§90 实证锚点),exact validator 不可达非工具缺陷 |
+| awdrive 小米 | **4/7**(对照 §86 时代 0/3):bt×2+wifiTurnOn+selfcheck PASS | ①wifiTurnOff FAIL=注入间断(events:1 ok:false)导航未达——缺口#1频率再+1;②亮度×2 category-not-found trace 空——**新缺口实证:MIUI 单屏竖屏类目导航**(菜单滚屏/文本异形同构未覆盖),入缺口清单 |
+
+### 二、发件级别裁决:**纯 spike 依法不发**
+
+工作区 diff 全谱核查:awdrive.py/runner.py/tasks.py(spike)+ledger+artifacts(8K)——
+**零产品面改动**(crates/python/agent 全净;房间公告的 facade/u2shim/PUBLISH 系查证为
+v0.12.0 已发件旧档非新改,git log+grep 双向核实)。依 mission 法条「纯 spike 则依法不发」:
+**本波不发件**,awdrive 能力补齐(类别名表等)属 spike 面验证基建,待下波产品化评估
+(tap/verify 面的类语义感知是否上提产品层=下波议题,登记)。
+
+### 三、缺口清单更新(频率序)
+
+1. **注入间断+动作可信度/重试语义**(小米 3 例累计:§86×1+§95×1+本轮×1)——产品面议题,下波头号;
+2. **MIUI 单屏竖屏类目导航**(本轮新实证)——awdrive 通用化下一目标;
+3. OEM validator 等价类分档(亮度 [4,217] 结构性,不可修);
+4. ~~跨 OEM 控件语义缺失~~ **已闭环**(类别名表,小米 0/3→3/3);
+5. agent 端流启动编码竞速(低频,本轮 49/0 零复现但在案)。
