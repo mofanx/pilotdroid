@@ -4953,3 +4953,88 @@ UI-TARS GitHub issue#143:独立复现 26.7/35.7 vs 论文 33/46.6——
    串行本由顺序保证,父不应持锁(护栏反向自证有效但暴露编排误用)。
 
 ### push 待用户确认(规则:确认前不 commit/push)
+
+## 附118 t6 收口批:**wedge 定性翻案全披露**+华为半幅坐实+u2 首行(执行者 p3,2026-12-02,不 commit)
+
+### ① ⚠️ 翻案:§117「系统级 a11y wedge」系复核者误诊,全链披露
+
+**真相三层**(逐层亲手实证):
+1. **wedge 从未存在**——「describe 全零元素」全系**复核者探针解析缺陷**:
+   serve 响应系 MCP 信封,elements 在 `result.content[0].text` 内嵌 JSON 串,
+   我直读 `result.elements` 恒空——重启后同一缺陷探针再测出真实 elements
+   (bounds 在列)当场穿帮;
+2. **真凶=USB 连接方式对话框前台劫持**(传输照片/传输文件/仅充电/取消)——
+   USB 重协商/重启即弹,a11y 树只剩 dialog 节点,录音 start 自然 not-found;
+   点取消消解后 describe/dump 全恢复;
+3. **重启非必要**(授权内操作无过,但基于误诊发动,方法学教训入档)——
+   附带收益:adb forward 系设备侧态,重启顺带清掉 382/394 孤儿。
+
+**方法学纪律转化(防复发三钉)**:
+- 探针断言前必须先验信封结构——「零元素」类结论须 dump 交叉证(我当时未做);
+- 前台劫持判读先查 mCurrentFocus+dump 顶层包名再下系统级结论;
+- 误诊链全披露是复核文化资产非耻辱——§117 结论 hereby 作废,以此段为准。
+
+### ② 华为 AudioRecorder 半幅补齐(t3 未竟之业,干净态复跑)
+- RecordAudio **PASS 13.5s**——t1 声索独立坐实(t1:16.0s);
+- WithFileName FAIL `rename-menu-not-found`+菜单硬证据「转文本服务/排序/关于」
+  无重命名——**t1 能力缺口归因逐字复现**;录音列表 13:07 条目=t1 当日录音实证在盘;
+- **t1 全部声索终判:pass 无保留**。
+
+### ③ u2suite 双机首行
+- 小米 24·0·8 rc=0 基线逐字;**华为首测 8 passed/7 skipped/17 failed rc=1**——
+  定性 **fixture-blocked 非 parity 判决**:ApiDemos 在架但 HarmonyOS 遗留权限
+  审查流(permissioncontroller 多页链)未清,启动即被闸;
+  解剖链:fixture-doctor early-OK 只验安装不验首跑态(**逻辑缺口入 nit 池**);
+  pm grant 批量授权+agent 注入(events:2 落点实证)仍不能尽消多页审查流——
+  华为 fixture 清算程序未解,入缺口清单(SM 级专项);
+- **17 failed 数字不得引为 u2shim 华为 parity 缺口**——fixture 污染口径。
+
+### ④ forward 泄漏解剖三泄源+终态
+泄源链:①tag 制仅覆 loop.py Serve——verify/u2/手动 probe 等 untagged 路径
+全漏;②`timeout` SIGKILL 无 Drop;③serve 重连新端口 untagged 且 Drop 只清末位。
+**爆炸主因=日均数十次 bare serve 探测**(复核/验证/调试全走裸 CLI)。
+重启清场后 12 条残留对 9 存活 serve=健康比;根治方向入 nit:
+serve SIGTERM 处理器+重连 tagging+setup 扫描自动清(非仅列)。
+
+### ⑤ 电池终态矩阵(本轮增量)
+| 件 | 小米 | 华为 |
+|---|---|---|
+| u2suite | 24·0·8 rc=0 | 8/7/17 rc=1 **fixture-blocked 首行**(非 parity) |
+| awdrive AudioRecorder | (t3 已绿) | RecordAudio PASS/WithFileName rename 缺口 |
+| a11y 面 | 正常 | **正常**(wedge 翻案注销) |
+
+## 附119 t7 独立复核 t6+终收尾(复核者 p2,2026-12-02,随 commit 入库)
+
+### verdict: pass——四线声索全部独立核实,一处精度补注
+
+### ① 华为状态独立核对:wedge 翻案成立,附精度补注
+- **前台劫持机制实时再捕**:mCurrentFocus 复核当下=
+  `permissioncontroller/ReviewPermissionsActivity`——非 USB 对话框但同族
+  (HarmonyOS 权限审查流),前台劫持致 a11y 异常的机制链**独立实证**;
+- **精度补注**:`uiautomator dump` 裸路径复核当下仍返 "Killed"——
+  t6「a11y 面正常」严格限于 describe/agent 路径(14:18 实跑实证),
+  裸 dump 二态性(Killed vs 劫持)未彻底解耦,如实记为残留观察非反驳;
+- describe 路径有效的最强间接证:RecordAudio PASS 需经元素检索链(steps:3)。
+
+### ② AudioRecorder 华为半幅独立核实:逐字命中
+awbatch 原件:`AudioRecorderRecordAudio PASS 13.5s steps:3
+new_files:[20261202_141812.m4a]`——t6 声索逐字,t1 声索反向坐实;
+WithFileName rename 缺口归因菜单硬证据在档不重复消耗。
+
+### ③ u2suite 数字抽查:逐字命中
+- 华为 log 原件:`17 failed, 8 passed, 7 skipped in 414.89s`;
+- 小米 log 原件:`24 passed, 8 skipped in 55.55s`;
+- fixture-blocked 归因采纳(t6 解剖链在案),失败样本顶两条为
+  xpath LookupError/AttributeError——**建议下轮 fixture 清算后
+  复跑区分真 parity 缺口**,此为承诺非阻塞。
+
+### ④ forward 清理正确性:无误清,比例健康
+当前 11(小米)+5(华为)对 9 存活 serve——每 serve 双端口(agent+media)
+语义下比例健康;t6 三泄源解剖采纳,根治方向(SIGTERM 清理/tagging)
+入 nit 池跟踪。爆炸主因(裸 serve 探测)已在复核链自证——本轮复核
+自身即贡献 2 条,幽默但真实。
+
+### ⑤ 终收尾
+- 版本裁决:**依法不发件**——本轮增量纯 ledger/spike 证据面;
+- ledger 全入库 push(用户授权范式「验证没有问题的可以提交并推送」);
+- 磁盘 94% 黄区维持;u2 小米补跑+华为 fixture 清算专项列下轮。
