@@ -405,12 +405,18 @@ def dismiss_gates(sess, g, rounds=3):
     return dismissed
 
 def _find_exact(elements, keys):
-    """精确 desc/text 匹配可点元素——子串误火谱系(「搜索录音」含「录音」
-    先中实证)根因防御:exact 优先,再退化 desc 精确"""
+    """精确 text/desc 匹配可点元素——子串误火谱系(「搜索录音」含「录音」
+    先中实证)根因防御:exact 优先。
+    text 优先于 desc 两段扫(§125 双候选错位实证):多选态下详情栏
+    overflow(desc='更多选项'无 text,文档序居前)与底栏「更多」
+    (text 在,居后)双候选并存——单段扫必中 overflow 错位打开详情
+    菜单(无重命名+退出多选)。带文本标签的候选是更可靠靶:
+    工具栏按钮有 label,纯图标 overflow 只有 desc"""
     for e in elements:
-        if not e.get("center"):
-            continue
-        if (e.get("desc") or "") in keys or (e.get("text") or "") in keys:
+        if e.get("center") and (e.get("text") or "") in keys:
+            return e
+    for e in elements:
+        if e.get("center") and (e.get("desc") or "") in keys:
             return e
     return None
 
@@ -551,7 +557,10 @@ def policy_record_audio_named(sess, g, pkg, file_name):
         # 方为列表态,详情页无此钮是跨 app 结构性差异
         entry2 = None
         for nav_round in range(4):
-            press_back(sess, g, f"nav-back round{nav_round}")
+            # 扫描先于 back(§125):双栏单 activity 列表常驻——盲压 back
+            # 是纯污染(关不掉菜单反可能退 app);只在扫不到时才压
+            if nav_round > 0:
+                press_back(sess, g, f"nav-back round{nav_round}")
             d = sess.tool("describe_screen", {})
             # 详情负证(「开始」双义污染实证:详情播放钮与列表录制钮同文)——
             # 播放器控件族在=仍在详情;负证缺席+条目在=列表态
@@ -587,9 +596,16 @@ def policy_record_audio_named(sess, g, pkg, file_name):
         # 与 menu-absent 是两种终局(华为四变体全灭实证谱系)
         ms_marks = {"已选择", "全选", "已选", "selected", "Select all"}
         def _ms_evidence(dd):
-            return any((e.get("text") or "") in ms_marks or
-                       any(m in (e.get("text") or "") for m in ("已选择", "已选"))
-                       for e in dd.get("elements", []))
+            # 双通道证据(§125 实证):①计数文本族;②选择态动作栏共现——
+            # 「已选择 N 项」在华为系 custom view 不进 a11y 树,
+            # 但底栏 分享+删除 组合仅在多选态同现(常规列表态结构性缺席)
+            ts = [(e.get("text") or "") for e in dd.get("elements", [])]
+            if any(t in ms_marks or "已选择" in t or "已选" in t
+                   or "selected" in t.lower() for t in ts):
+                return True
+            share = any(t in ("分享", "Share") for t in ts)
+            delete = any(t in ("删除", "Delete") for t in ts)
+            return share and delete
         ms_hit = _ms_evidence(d)
         if not ms_hit:
             # 冻结树假阴性防御(§121 双重翻案核心教训:a11y 阴性在冻结谱系
@@ -609,9 +625,18 @@ def policy_record_audio_named(sess, g, pkg, file_name):
             if not more2:
                 return {"ok": False, "why": "rename-menu-not-found-multiselect"}
             tap_reliable(sess, g, more2["center"][0], more2["center"][1], "more-multiselect")
-            time.sleep(1.5)
+            time.sleep(1.8)
             d = sess.tool("describe_screen", {})
             rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
+            if not rn:
+                # 冻结树防御复用(§125:手动链同路径菜单三项在树实证——
+                # 自动链阴性必疑冻结/时序,重连解冻重取再判,一次为界)
+                sess2 = sess_reconnect(sess)
+                time.sleep(1.2)
+                d = sess2.tool("describe_screen", {})
+                sess.p = sess2.p
+                sess.rid = sess2.rid
+                rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
             if not rn:
                 return {"ok": False, "why": "rename-menu-not-found-multiselect"}
         tap_reliable(sess, g, rn["center"][0], rn["center"][1], "rename-menu")

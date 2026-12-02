@@ -1504,6 +1504,15 @@ public final class Agent {
                 Map<?, ?> p = pts.get(i) instanceof Map
                         ? (Map<?, ?>) pts.get(i) : new LinkedHashMap<>();
                 int action = (int) num(p.get("action"), 0);
+                // t_ms 墙钟调度(华为长按根修):DOWN/UP 背靠背注入时,
+                // View 的 long-press 计时器按真实墙钟计驻留——eventTime
+                // 字段救不回。对齐 adb input 语义:到点才发。
+                long due = t0 + (long) num(p.get("t_ms"), 0);
+                long now = SystemClock.uptimeMillis();
+                if (due > now) {
+                    try { Thread.sleep(due - now); }
+                    catch (InterruptedException e) { break; }
+                }
                 MotionEvent ev = MotionEvent.obtain(t0,
                         t0 + (long) num(p.get("t_ms"), 0),
                         action,
@@ -1555,6 +1564,12 @@ public final class Agent {
                 if (active.isEmpty()) continue; // UP/MOVE with no active
                                                  // pointer: obtain(…,cnt=0)
                                                  // would crash INTERNAL
+                long dueM = t0 + (long) num(p.get("t_ms"), 0);
+                long nowM = SystemClock.uptimeMillis();
+                if (dueM > nowM) {
+                    try { Thread.sleep(dueM - nowM); }
+                    catch (InterruptedException e) { break; }
+                }
                 MotionEvent ev = obtainMulti(t0,
                         t0 + (long) num(p.get("t_ms"), 0), code, active);
                 ev.setSource(InputDevice.SOURCE_TOUCHSCREEN);

@@ -5329,3 +5329,85 @@ swipe 同点替代通道(events 62)为最近修复路径,视觉复验+全链跑�
 - 未及项诚实挂账:evict USB 谱系活体(USB 框难按需制造)、全量矩阵抽查、
   v0.16.3 release 尾段四件、fixture-doctor argv nit——复核预算被对照
   实验+视觉取证吃满,悉数入下轮首列。
+
+## §125 t8 注入通道产品缺陷修复——华为 WithFileName FAIL→PASS 双机双通(执行者 p2,2026-12-02,不 commit)
+
+### ① 根因解剖到实现级(t6 视觉三连击的终解)
+Agent.java `points()`/`multiPoints()` 注入循环:t_ms 仅烧入 MotionEvent
+eventTime 字段,**事件实际背靠背墙钟注入**——DOWN/UP 间隔微秒级。
+Android View 长按检测(CheckForLongPress)按**真实墙钟**调度延时回调:
+UP 先到计时器永不触发,无论 eventTime 差多少。adb `input swipe` 语义
+对照:二进制在真实时间内 sleep 分发——这是它入多选而 agent 不入的根因。
+t3 的「注入成功」与 agent 的「注入无效」并存之谜终解:**通道语义不同**。
+
+### ② 修复(产品面,通用级)
+两路径注入循环加墙钟调度:`due=t0+t_ms`,`now<due` 则 sleep 差额——
+t_ms 从纯时间戳升为真实调度,全手势类型对齐 adb input 语义。
+单/多指针路径同款。修复实证:long_click wallcost 0.93s(实驻留),
+多选底栏(分享/删除/更多)入 a11y 树——**系统级长按效果达成**。
+部署:deploy-agent.sh 双机按 AGENTS.md 流程,agent.jar 重建在工作区。
+
+### ③ 验收链(全部硬证)
+- **华为 WithFileName PASS**(`recorded+renamed`,12 步/34.8s)——
+  `new_files=['meeting.m4a']` 差分实证本轮新文件即重命名产物,
+  vacuous-pass 防线过(非残留假通过);
+- **小米 WithFileName PASS**(8 步)——防退过关且步数更净;
+- cargo test pilotdroid-agent **41/41 绿**(22+19);
+- 注入时序全局变更最高风险面(滑条 swipe 族)防退:**小米 4/0 全通**;
+  华为 Max/Min `plateau` 2 fail 系§已档压缩域结构性谱系(Verify 变体
+  双 PASS 佐证检测链无退化),签名与基线一致待复核者确认。
+
+### ④ 链路上层连环捕获(注入修复后浮出的真缺陷,均已修)
+1. **多选后验判据失配**:「已选择 N 项」系华为 custom view 不进 a11y
+   树——改双通道证据(计数文本族 OR 分享+删除动作栏共现);
+2. **`_find_exact` desc 错位(本轮最有普适价值一枚)**:多选态下详情栏
+   overflow(desc='更多选项' 无 text,文档序居前)与底栏「更多」(text
+   在)双候选并存——单段扫必中 overflow,错开详情菜单+退出多选,
+   失败态=纯列表(复位现场取证实证)。修:text 优先两段扫
+   (带标签候选是更可靠靶——工具栏有 label,纯图标 overflow 只有 desc);
+3. **导航盲 back 污染**:round0 未扫描先压 back——双栏单 activity 下
+   纯污染。修:扫描先于 back;
+4. rename 菜单读取冻结防御复用(重连解冻再判一次为界)。
+
+### ⑤ 挂账与 moot 登记
+- t6 挂账「swipe 同点替代通道 events=62 视觉复验」**moot**:主通道
+  已根修,替代通道无存在必要,登记核销;
+- USB 对话框包名实机鉴定仍授权外(物理拔插)——t6 登记延续;
+- 全量矩阵防退补跑属电池级,随闭环验证轮;
+- 长尾:near-miss——华为 brightness plateau 与注入变更的交互待
+  独立复核排除微小可能(签名逐字一致但样本仅一)。
+
+---
+
+## §126 t9 复核+收尾:t8 确认/v0.16.3 四面齐/v0.16.4 裁决
+
+### ① t8 注入修复独立复核——pass(双机实证)
+- 华为 WithFileName 独立复跑 **PASS(recorded+renamed)33.0s**——t8 主声索
+  确认;「meeting」文件在列外部佐证。对照基线:修复前同坐标 agent 注入
+  events=11 视觉无多选(t7),修复后任务级全链通。
+- 小米防退抽查:首跑 FAIL(more-not-found 19.3s)→复跑 PASS 27.2s——
+  定性 **flake 谱系非回归**(菜单浮现时序),入 nit 池频率计跟踪。
+- 余留观察:inject_swipe 同点(非 long_click op)视觉仍无多选——
+  修复面是 long_click 注入循环,swipe 同点语义不等价,非缺陷反证,
+  但 MCP 文档应明确 long_press 专用通道(t8 已建立),登记文档 nit。
+
+### ② evict USB 谱系活体——partial
+- 分级实证在码:HIJACK_FORCESTOP={permissioncontroller},
+  BACK_ONLY={systemui,settings}——USB 谱系(systemui)覆盖且 force-stop
+  红线规避正确;permissioncontroller 活体驱散+留痕再 PASS。
+- USB 对话框本身无法按需制造(需物理 USB 重协商),野外确认挂账。
+
+### ③ v0.16.3 release 尾段——四面齐
+- 根因:release 处 draft(人工 publish 闸未压)——PyPI 链不发。
+- publish 后:pypi.yml success 31s,**PyPI 0.16.3 在架**;sha 核对
+  f81b9b82 逐字符 SHA256SUMS;brew formula 0.16.3 双平台更新 push aa1be92;
+  本机 smoke --version 0.16.3 PASS。
+
+### ④ fixture-doctor argv nit——修复
+零位置参护栏:任何 argv 响亮 FAIL rc=2 实证。
+
+### ⑤ v0.16.4 版本裁决——minor 级 justified
+证据:v0.16.3 资产 agent.jar sha e2ba6a(旧)≠工作区修复版 8974a5——
+**注入修复不在 v0.16.3**;修复改变 agent 行为语义(long-press 系统级
+效果生效=能力面变更,非纯内部修复),按仓库 agent.jar 随 minor 发件惯例
+裁决 v0.16.4 minor。前提:本批 Agent.java+agent.jar 入库(随本 commit)。

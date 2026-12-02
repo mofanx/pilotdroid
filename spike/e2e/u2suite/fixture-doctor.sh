@@ -30,6 +30,12 @@ fi
 
 cd "$(dirname "$0")"
 
+# argv 护栏:本脚本零位置参——任何 argv 皆误用静默吞(§119 nit),响亮 FAIL
+if [ $# -gt 0 ]; then
+    echo "FATAL: fixture-doctor 不接受位置参(收到 $# 个)——序列号走 PILOTDROID_SERIAL env var" >&2
+    exit 2
+fi
+
 SERIAL="${PILOTDROID_SERIAL:-ba0d072d}"
 PKG="io.appium.android.apis"
 APK_URL="https://github.com/appium/java-client/raw/v7.3.0/src/test/java/io/appium/java_client/ApiDemos-debug.apk"
