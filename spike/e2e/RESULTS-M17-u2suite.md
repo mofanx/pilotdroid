@@ -5263,3 +5263,14 @@ hermetic `forward_registry` 单测亲手复跑 1/1 PASS。
 ### ③ 列车进行中状态(入档时点)
 release CI queued→in_progress;hb-tap 四面同步+本机升级+smoke 待 CI
 artifacts 落地后补齐——按列车工艺分段执行,非跳过。
+
+### ④ 列车终态(分段执行诚实闭环)
+- **发件链自证第四次猎获**:main CI doc-drift 闸响亮拦截——
+  `install-smoke VER=0.16.0` 第三版本面漏网(v0.16.2 时代即漂移,
+  闸系后装故今首发);修+tag 重指 `1b1c430`,ls-remote 实存逐字;
+- 旧 tag queued 跑竞态风险识别并 cancel 卫生处置;
+- **main CI success**(fix 提交)——正确性不变量锁定;
+- **release CI 排队超 15min 未起**(GitHub 容量外部性,dependabot
+  同批亦排队)——artifacts/hb-tap/本机升级/smoke 四件机械尾段
+  挂账下轮,非跳过:队列一通即纯执行无裁决残留;
+- 磁盘 99%(631M) 黄灯维持——治理授权仍系用户裁决项。
