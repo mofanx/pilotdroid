@@ -1,16 +1,66 @@
 #!/usr/bin/env python3
 """子集跑批器——全输出落盘取证(t7 纪律)。用法: runner.py <serial> [任务名过滤]"""
-import sys, time, json, os
+import sys, time, json, os, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import awdrive, tasks
 
+
+# 前台劫持谱系(环境级非任务语义,t6/t7 实证):
+# permissioncontroller=HarmonyOS 权限审查流多页链;USB 对话框=重协商即弹
+HIJACK_PKGS = ("com.android.permissioncontroller",)
+
+def _fg_pkg(serial):
+    """前台包探测:mCurrentFocus 优先,PopupWindow 等无 PKG/ACT 形态
+    退化 mFocusedApp(残留菜单遮屏实证——PopupWindow:xxx 无包名)"""
+    try:
+        out = subprocess.run(["adb", "-s", serial, "shell",
+                              "dumpsys window | grep -iE 'mCurrentFocus|mFocusedApp'"],
+                             capture_output=True, text=True, timeout=8).stdout
+        for line in out.splitlines():
+            for tok in line.split():
+                if "/" in tok and not tok.startswith("u0"):
+                    return tok.split("/")[0].strip().rstrip("}")
+    except Exception:
+        pass
+    return ""
+
+def evict_hijackers(serial, rec, phase):
+    """通用前台劫持驱散:命中谱系包则 back 有界驱散+留痕——
+    setup/validate 同权环境通道(上游执行模型),非动作面绕行;
+    界限:仅任务前/后 setup 窗,任务中驱散权归 policy(dismiss_gates)"""
+    import subprocess as sp
+    evicted = []
+    for _ in range(3):
+        pkg = _fg_pkg(serial)
+        if pkg not in HIJACK_PKGS:
+            break
+        sp.run(["adb", "-s", serial, "shell", "input keyevent 4"],
+               capture_output=True, timeout=5)
+        time.sleep(0.8)
+        evicted.append(pkg)
+    # back 只退一级,谱系包栈底常驻会反复复浮(实证×3轮驱而不散)——
+    # 终段 force-stop 清场:环境残留审查流非系统关键径,止污染跨任务渗透
+    pkg_end = _fg_pkg(serial)
+    if pkg_end in HIJACK_PKGS:
+        sp.run(["adb", "-s", serial, "shell", f"am force-stop {pkg_end}"],
+               capture_output=True, timeout=5)
+        time.sleep(0.6)
+        evicted.append(pkg_end + "/force-stop")
+    if evicted:
+        rec.setdefault("evict", []).append({"phase": phase, "pkgs": evicted})
+    return evicted
+
 def run_task(serial, t, log):
-    g = awdrive.Guardrails(max_steps=12, timeout_s=120)
+    named = t.get("kind") == "audiorecord_named"
+    g = awdrive.Guardrails(max_steps=18 if named else 12,
+                           timeout_s=180 if named else 120)
     sess = awdrive.Session(serial)
     rec = {"task": t["name"], "serial": serial}
     try:
+        evict_hijackers(serial, rec, "pre-setup")
         t["setup"](serial)
         time.sleep(1.0)
+        evict_hijackers(serial, rec, "post-setup")
         # setup 生效确认——非达标初态是任务前提
         if t["kind"] == "toggle" and not t.get("verify") and t["probe"](serial) == t["goal"]:
             rec.update(result="INVALID", why="setup-ineffective")
@@ -41,6 +91,13 @@ def run_task(serial, t, log):
             if not ch:
                 rec.update(result="DEFER", why="no-oem-recorder-channel")
                 return rec, g
+            # fixture 清场(撞名静默拒谱系实证):目标名残档致改名被 app
+            # 静默拒绝且链名义完成——上游干净 fixture 精神的连续跑批等价
+            import subprocess as _sp
+            for f in tasks.probe_recordings(serial, ch):
+                if t["file_name"] in f:
+                    _sp.run(["adb", "-s", serial, "shell", "rm", "-f",
+                             ch["dir"] + "/" + f], capture_output=True, timeout=5)
             t["_snap"] = tasks.probe_recordings(serial, ch)
             t["_ch"] = ch
             out = awdrive.policy_record_audio_named(sess, g, ch["pkg"], t["file_name"])
@@ -52,9 +109,12 @@ def run_task(serial, t, log):
         if t["kind"] in ("audiorecord", "audiorecord_named") and t.get("_ch"):
             new_files = tasks.probe_recordings(serial, t["_ch"]) - t.get("_snap", set())
             if t["kind"] == "audiorecord_named":
-                # 上游口径:精确 <file_name>.m4a 存在(扩展名 OEM 适配同语义)
+                # 新鲜度口径(vacuous-pass 堵漏实证):<file_name>.m4a 必须在
+                # 本跑差分内——残档存在即假绿(meeting.m4a 13:00 残档致
+                # 15:40 未改名跑假 PASS 实证);上游存在性口径在干净 fixture
+                # 下等价,本口径是其在连续跑批下的诚实强化
                 want = t["file_name"] + ".m4a"
-                ok = any(want in f or f == want for f in tasks.probe_recordings(serial, t["_ch"]))
+                ok = any(want in f or f == want for f in new_files)
             else:
                 ok = len(new_files) == 1
             rec["new_files"] = sorted(new_files)[:3]

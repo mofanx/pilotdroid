@@ -62,6 +62,35 @@ fn fnv1a_32(b: &[u8]) -> u32 {
 const RECOVER_SETTLE: std::time::Duration = std::time::Duration::from_millis(800);
 
 /// Deploy/launch/connect orchestration over an [`AdbTransport`].
+/// Process-wide ledger of live `adb forward` rules this process owns
+/// (serial, port). The SIGTERM/SIGINT handler runs on a side thread with
+/// no access to Session objects — this registry is its only ownership
+/// evidence for best-effort cleanup (§118 爆炸链根治:394 orphan 解剖
+/// 泄源②=signal 死亡无 Drop)。kill -9 remains uncoverable by design —
+/// the pid-tag sweep in spike harnesses owns that class.
+static FORWARD_REGISTRY: std::sync::OnceLock<std::sync::Mutex<Vec<(String, u16)>>> =
+    std::sync::OnceLock::new();
+
+/// Shared registry instance — public so the CLI binary's signal handler
+/// can drain it on termination.
+pub fn forward_registry() -> &'static std::sync::Mutex<Vec<(String, u16)>> {
+    FORWARD_REGISTRY.get_or_init(|| std::sync::Mutex::new(Vec::new()))
+}
+
+fn reg_push(serial: &str, port: u16) {
+    if let Ok(mut v) = forward_registry().lock() {
+        v.push((serial.to_string(), port));
+    }
+}
+
+fn reg_remove(serial: &str, port: u16) {
+    if let Ok(mut v) = forward_registry().lock() {
+        if let Some(i) = v.iter().position(|e| e.0 == serial && e.1 == port) {
+            v.swap_remove(i);
+        }
+    }
+}
+
 pub struct AgentManager<'a, T: AdbTransport> {
     adb: &'a mut T,
 }
@@ -132,6 +161,7 @@ impl<'a, T: AdbTransport> AgentManager<'a, T> {
                 return Err(e);
             }
         };
+        reg_push(serial, port);
         Ok((client, port))
     }
 
@@ -154,7 +184,10 @@ impl<'a, T: AdbTransport> AgentManager<'a, T> {
             &format!("localabstract:{socket}"),
         )?;
         match crate::MediaClient::connect(agent_addr(port), DEFAULT_TIMEOUT) {
-            Ok(c) => Ok((c, port)),
+            Ok(c) => {
+                reg_push(serial, port);
+                Ok((c, port))
+            }
             Err(e) => {
                 let _ = self.adb.forward_remove(serial, &format!("tcp:{port}"));
                 Err(e)
@@ -167,7 +200,9 @@ impl<'a, T: AdbTransport> AgentManager<'a, T> {
     /// connect with a disconnect — adb-server forward rules outlive the
     /// client socket (t4 review found ~95 leaked rules after a bench run).
     pub fn disconnect(&mut self, serial: &str, port: u16) -> Result<()> {
-        Ok(self.adb.forward_remove(serial, &format!("tcp:{port}"))?)
+        let r = self.adb.forward_remove(serial, &format!("tcp:{port}"));
+        reg_remove(serial, port);
+        Ok(r?)
     }
 
     /// Watchdog connect — graded recovery ladder (M3):
@@ -325,6 +360,26 @@ pub(crate) fn agent_addr(port: u16) -> SocketAddr {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn forward_registry_push_remove_roundtrip() {
+        let serial = "testserial-hermetic";
+        reg_push(serial, 39999);
+        reg_push(serial, 40000);
+        {
+            let v = forward_registry().lock().unwrap();
+            assert!(v.contains(&(serial.to_string(), 39999)));
+            assert!(v.contains(&(serial.to_string(), 40000)));
+        }
+        reg_remove(serial, 39999);
+        let v = forward_registry().lock().unwrap();
+        assert!(!v.contains(&(serial.to_string(), 39999)));
+        assert!(v.contains(&(serial.to_string(), 40000)));
+        drop(v);
+        reg_remove(serial, 40000);
+        // removal of a never-pushed entry must not panic (best-effort contract)
+        reg_remove(serial, 12345);
+    }
+
     use super::*;
 
     #[test]

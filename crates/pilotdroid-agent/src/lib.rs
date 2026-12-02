@@ -14,8 +14,8 @@ mod stream;
 pub use client::AgentClient;
 pub use facade::{is_interactive, parse_current_focus, Device, ElemInfo, ScrollDir, Session};
 pub use manager::{
-    embedded_jar_path, AgentManager, AGENT_DIR, AGENT_JAR_BYTES, AGENT_JAR_REMOTE,
-    AGENT_MAIN_CLASS, AGENT_SOCKET, MEDIA_SOCKET,
+    embedded_jar_path, forward_registry, AgentManager, AGENT_DIR, AGENT_JAR_BYTES,
+    AGENT_JAR_REMOTE, AGENT_MAIN_CLASS, AGENT_SOCKET, MEDIA_SOCKET,
 };
 pub use shellvalidate::{
     shell_single_quote, valid_activity, valid_pkg, valid_shell_token, valid_sync_path,

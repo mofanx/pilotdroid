@@ -40,12 +40,19 @@ PORT="${PILOTDROID_PORT:-17932}"
 say() { printf '[fixture-doctor] %s\n' "$*"; }
 
 # --- 1. idempotent check ----------------------------------------------------
+ALREADY=""
 if adb -s "$SERIAL" shell pm path "$PKG" 2>/dev/null | grep -q package:; then
-    say "OK: $PKG already installed — nothing to do"
-    exit 0
+    say "$PKG already installed — skipping install, but first-run state still verified (§118 gap fix)"
+    ALREADY=1
 fi
-say "$PKG missing — restoring"
+[ -z "$ALREADY" ] && say "$PKG missing — restoring"
 
+# forward 建链对安装与首跑核验同为前提,必须在条件块外
+if ! adb -s "$SERIAL" forward --list | grep -q "tcp:$PORT "; then
+    adb -s "$SERIAL" forward "tcp:$PORT" localabstract:pilotdroid_agent >/dev/null
+fi
+
+if [ -z "$ALREADY" ]; then
 # --- 2. apk ------------------------------------------------------------------
 mkdir -p "$(dirname "$APK_CACHE")"
 if [ ! -f "$APK_CACHE" ]; then
@@ -54,12 +61,6 @@ if [ ! -f "$APK_CACHE" ]; then
 fi
 
 # --- 3. install with a11y auto-confirm --------------------------------------
-# forward is idempotent to set up; adb forward fails loudly if a
-# *different* rule owns the port, so only add when absent.
-if ! adb -s "$SERIAL" forward --list | grep -q "tcp:$PORT "; then
-    adb -s "$SERIAL" forward "tcp:$PORT" localabstract:pilotdroid_agent >/dev/null
-fi
-
 adb -s "$SERIAL" push "$APK_CACHE" /data/local/tmp/fixture.apk >/dev/null
 
 say "installing (agent a11y will auto-confirm the 10s dialog)…"
@@ -134,9 +135,19 @@ if ! adb -s "$SERIAL" shell pm path "$PKG" 2>/dev/null | grep -q package:; then
     exit 1
 fi
 say "installed OK"
+fi  # end install-only block
 
-# --- 4. flush the one-shot LBE ReviewPermissions gate ------------------------
-say "first launch — flushing LBE review if present"
+# --- 4. first-run state verification(§118 缺口修复:不验安装态验首跑态)------
+# 缺口的根源:early-OK 只验 pm path——HarmonyOS 实证 app 在架但首跑权限审查
+# 流(permissioncontroller 多页链)从未清算,u2suite 17 题假失败。
+# 修复:无论新装与否都做首跑态核验——pm grant 批量缩短审查链,
+# monkey 起动后前台非 permissioncontroller 系审查闸则有界消解,终态必须
+# 回到 app 本身否则 FAIL 响亮(不 masquerade)。
+say "first-run state verification — bulk-granting runtime perms"
+for p in READ_CONTACTS WRITE_CONTACTS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION          READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE SEND_SMS READ_SMS RECEIVE_SMS          READ_PHONE_STATE RECORD_AUDIO CAMERA CALL_PHONE READ_CALL_LOG WRITE_CALL_LOG; do
+    adb -s "$SERIAL" shell "pm grant $PKG android.permission.$p" >/dev/null 2>&1 || true
+done
+say "first launch — flushing review chain if present"
 adb -s "$SERIAL" shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 \
     >/dev/null 2>&1 || true
 
@@ -146,9 +157,11 @@ from agent_client import Agent
 
 try:
     c = Agent(port=int(sys.argv[1])); c.connect()
-except Exception:
-    sys.exit(0)
+except Exception as e:
+    print(f"FAIL: agent unreachable on port {sys.argv[1]} ({e}) — first-run state unverifiable", flush=True)
+    sys.exit(1)
 
+PKG_MARKER = 'io.appium.android.apis'
 # ReviewPermissionsActivity is MULTI-PAGE (clipboard/sensors page,
 # then sms/contacts/location page …) — loop taps until lbe leaves
 # the foreground or we run out of pages/attempts.
@@ -167,7 +180,14 @@ while time.time() < deadline and page < 8:
         xml = c.dump()['payload'].get('xml', '')
     except Exception:
         time.sleep(0.3); continue
-    if 'lbe.security.miui' not in xml:
+    # 跨 OEM 审查闸族(§118 修复):MIUI=lbe.security.miui+「确定」;
+    # HarmonyOS=permissioncontroller 多页链+「继续/始终允许/允许」。
+    # 终态核验升级:不看闸包名消失,看 app 本身入树——masquerade 防。
+    gated = ('lbe.security.miui' in xml) or ('permissioncontroller' in xml)
+    if not gated:
+        if PKG_MARKER in xml:
+            flushed = True
+            break
         clean_streak += 1
         if clean_streak >= 2:
             flushed = True
@@ -177,18 +197,24 @@ while time.time() < deadline and page < 8:
     clean_streak = 0
     hit = None
     for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-        if m.group(1) == '确定':
+        if m.group(1) in ('确定', '继续', '始终允许', '允许'):
             hit = m; break
     if not hit:
-        print("LBE page without 确定 — leaving for user", flush=True)
+        print("review page without known button — leaving for user", flush=True)
         break
     x = (int(hit.group(2)) + int(hit.group(4))) // 2
     y = (int(hit.group(3)) + int(hit.group(5))) // 2
-    print(f"LBE review page {page} — tapping 确定 @({x},{y})", flush=True)
+    print(f"review page {page} — tapping {hit.group(1)} @({x},{y})", flush=True)
     c.inject_tap(x, y, wait_finish=True)
     page += 1
     time.sleep(0.8)
-print("done" if flushed else "WARN: LBE flush unconfirmed (late page may remain)", flush=True)
+print("done" if flushed else "WARN: review flush unconfirmed (late page may remain)", flush=True)
 PYEOF
+
+# a11y 冻结缓解(§119 实证):HarmonyOS 上 permissioncontroller 审查窗
+# 出现过后,长存 UiAutomation 连接的 a11y 树冻结在旧窗——重连即解。
+# flush 后强制重启 agent 连接,保证套件侧拿到新鲜树。
+say "restarting agent connection (a11y freeze mitigation)"
+bash "$AGENT_DIR/deploy-agent.sh" "$SERIAL" >/dev/null 2>&1 || true
 
 say "fixture restored: $PKG"

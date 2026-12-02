@@ -13,6 +13,7 @@ description = "pilotdroid command-line interface"
 [dependencies]
 anyhow = "1.0.104"
 clap = { version = "4.5.61", features = ["derive"] }
+ctrlc = { version = "3.4", features = ["termination"] }
 image = { version = "0.25.6", default-features = false, features = ["jpeg"] }
 pilotdroid-adb = { workspace = true }
 pilotdroid-agent = { workspace = true }

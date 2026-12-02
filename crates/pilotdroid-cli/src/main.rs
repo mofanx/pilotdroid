@@ -409,6 +409,23 @@ fn build_shell_command(args: &[String]) -> String {
 }
 
 fn main() -> Result<()> {
+    // SIGTERM/SIGINT forward cleanup(§118 泄漏链根治泄源②):ctrlc handler
+    // 跑在独立常线程(非信号上下文,shell-out 合法)——按注册表逐条
+    // `adb forward --remove` 后退出。Drop 在信号死亡下不执行,这是唯一
+    // 兜底;kill -9 仍不可覆盖(tag sweep 所有)。best-effort:清理失败
+    // 不影响退出码语义——进程本就已死,孤儿由 setup 扫描/tag sweep 兜。
+    let _ = ctrlc::set_handler(|| {
+        if let Ok(v) = pilotdroid_agent::forward_registry().lock() {
+            for (serial, port) in v.iter() {
+                let _ = std::process::Command::new("adb")
+                    .args(["-s", serial, "forward", "--remove", &format!("tcp:{port}")])
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .status();
+            }
+        }
+        std::process::exit(130);
+    });
     let mut cli = Cli::parse();
     // `-s` wins; PILOTDROID_SERIAL is the ambient fallback (the var
     // docs/mcp/server.json advertises to MCP clients).

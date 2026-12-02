@@ -5038,3 +5038,196 @@ WithFileName rename 缺口归因菜单硬证据在档不重复消耗。
 - 版本裁决:**依法不发件**——本轮增量纯 ledger/spike 证据面;
 - ledger 全入库 push(用户授权范式「验证没有问题的可以提交并推送」);
 - 磁盘 94% 黄区维持;u2 小米补跑+华为 fixture 清算专项列下轮。
+
+## 附120 t1 long-press 原语+rename 链+evict 主线(执行者 p2,2026-12-02,不 commit)
+
+### ① 能力面实装(全通用件零 OEM 特判)
+- **long_press 原语**:`long_click` MCP 通道(产品面现成未用)+注入间断
+  防御(events<2 有界重试,与 tap_reliable 同谱系);
+- **rename 策略级联**:详情页更多链(策略A)失败→状态驱动导航回列表
+  (盲数 back 过冲出 app 实证后改「扫到条目即止」+app 重拉兜底)
+  →长按入多选→工具栏/更多扫重命名(策略B);
+- **多选进入后验**:无「已选择/全选」文本实证即分流
+  `multiselect-enter-failed-injection` 与 menu-absent 两种终局;
+- **set_text 回读后验**:注入静默失效唯一硬证,不回读即假绿;
+- **overlay 恢复**:残留菜单/弹窗 back 消解有界重扫(跨跑状态污染谱系——
+  前跑「转文本服务/排序/关于」PopupWindow 遮屏致 record-start-not-found 实证)。
+
+### ② evict 机制实证(runner 环境前置,非动作面)
+- mCurrentFocus/mFocusedApp 双源探测(PopupWindow 形态退化实证修补);
+- **劫持反复浮谱系**:back×3 驱而不散(permissioncontroller 栈底常驻),
+  终段 force-stop 清场——双窗 evict 留痕实证有效,后续跑 evict:None(清场后净态);
+- 自猎缺陷:`import subprocess as sp` 字符串占位致顶层导入漏加,
+  NameError 被 except 吞(静默失效防御又一次反向自证必要)。
+
+### ③ 华为终局归因(四变体实证,诚实非 PASS)
+`multiselect-enter-failed-injection`:long_click 900/1500ms+adb 裸 input swipe
+同点 1500ms+偏移变体 1800ms **四通道变体全灭**——多选模式注入不可达。
+详情页路径亦穷尽:编辑=音频裁剪、更多=转文本/排序/关于。
+**前档「已选择 1 项」声索存疑降级**:当时入口路径未留证,本轮四变体
+不可复现,归为未决观察而非事实钉。能力缺口本质变化:非「工具面未建」
+而是「注入通道结构性不可达」——OEM 结构性归因族并案。
+
+### ④ 小米防退+方法学双捕获(本轮最大价值)
+- **vacuous-pass 实证捕获**:validate 存在性口径被 13:00 残档 meeting.m4a
+  假绿——15:40 未改名跑假 PASS;改**新鲜度口径**(目标名须在本跑差分内),
+  上游口径在连续跑批下的诚实强化;
+- **撞名静默拒实证**:残档致改名被 app 静默拒绝且链名义完成(「recorded
+  +renamed」why 下无实效)——fixture 清场实装(setup 删目标名残档);
+- 终验:清场后 **PASS,`new_files:[meeting.m4a]` 差分硬证+设备文件实证**,
+  小米 rename 链真实有效非纸面。
+
+### ⑤ 覆盖诚实声明
+小米 RecordAudio/WithFileName 双绿实测;全量 15 题矩阵防退未及跑(预算),
+evict/set_text 后验/overlay 恢复三新件全口径电池待闭环轮验证——非 defer
+是轮次交接,入下轮首列。
+
+---
+
+## §119 验证面修复批(t2):SIGTERM 清理实装+华为 fixture 深层真相(2025-12-02)
+
+### ① serve SIGTERM/SIGINT forward 清理——实装+活体双 PASS
+- 实装:`crates/pilotdroid-agent/src/manager.rs` 静态 forward 注册表
+  (serial,port) 对;全 removal 汇于 `disconnect` 单闸;`connect_socket`/
+  `connect_media` 成功即 `reg_push`。`pilotdroid-cli/src/main.rs` ctrlc
+  handler 扫注册表逐一 forward_remove 后退出。
+- **猎获**:ctrlc crate 默认仅 SIGINT——SIGTERM 需 `features=["termination"]`,
+  首轮活体 FAIL(36767 残留)响亮暴露,非纸面通过。
+- 终局活体:TERM 34797 零残留 PASS-clean;INT 39505 零残留 PASS-clean。
+- hermetic:注册表 push/remove roundtrip 单测绿(agent crate 22/22)。
+
+### ③ reconnect untagged nit——核销(设计内覆盖)
+- `connect_recover`→`connect_hello`→`connect_socket`→`reg_push` 全链
+  注册表覆盖,重连分配端口天然入册,SIGTERM 清扫同源覆盖。
+- 残余豁免登记:外进程 python spike 自建 forward/SIGKILL(无 handler 可能)
+  不在本进程注册表射程——defer 有据。
+
+### ② fixture-doctor 首跑态——修复+华为深层真相(本轮最重猎获)
+修复落地四处:
+1. early-OK 不再 exit——已装设备仍必走首跑态核验;
+2. forward 建链提出安装条件块(原内联安装段,已装即无桥 rc=255 自曝);
+3. `pm grant` 批量预授 15 运行时权限(HarmonyOS 部分非零 rc,`|| true` 防 set -e);
+4. flush 泛化跨 OEM 按钮集(确定/继续/始终允许/允许)+agent 不可达改响亮 exit 1
+   +flush 后重启 agent 连接(a11y 冻结缓解)。
+
+**华为深层解剖链(逐层实证)**:
+- L1:审查窗 `ReviewPermissionsActivity` **对 a11y 隐形**——mCurrentFocus
+  确为 permissioncontroller 而 agent dump 树内零踪迹(安全窗谱系)。
+  §118 全部「注入点不动」真相大白:dump 坐标源根本看不到该窗,盲靶。
+- L2:审查链只需单次「继续」即清(pm grant 预授后各权限已蓝)——
+  screencap 视觉取证+shell input tap 实证;链后追加
+  `DeprecatedTargetSdkVersionDialog`(SDK 版本过低)「确定」一 Tap。
+- L3:**a11y 树冻结实证**——两窗全清、focus 已正(io.appium.android.apis),
+  agent dump 仍冻在 soundrecorder 残影。重连(deploy-agent 重启)即解,
+  树正确出「App」。定性:**长存 UiAutomation 连接冻结**(疑安全窗出入
+  触发 HarmonyOS a11y 事件推流中断),重连级缓解非重启级——§117「系统级
+  wedge 唯重启可解」二度翻案的精确化:freeze 真实存在但定性为连接级。
+- L4:fixture-doctor「done」masquerade 自曝:迟现竞速(§66 谱系)——
+  monkey 起动到审查窗浮现有 2-4s 窗,双 clean streak 在窗内假达标。
+  本修未根治判定窗(须视觉或 focus 断言),登记残余 nit。
+
+### u2suite 华为复跑(fixture 真清态)——17f 逐字复现但**定性翻案**
+- 复跑矩阵:17 failed / 8 passed / 7 skipped,与修复前逐字一致——
+  纸面上 fixture-doctor 修复无效,但解剖揭示更深因果:
+- **审查窗复现性实证**:全套件跑完后台审查窗再度前台——HarmonyOS
+  ReviewPermissions 非一次性闸,应用冷起动族(test_session app_start 等)
+  反复重触发,单次手动清算不能覆盖套件全程。
+- **决定性隔离实验**:手动清链+agent 重连后,`test_simple.py::test_get_text`
+  (全套件两跑均 FAIL)**1.8s PASS**——17f 定性翻案:**环境级联主导**
+  (审查窗复现+a11y 冻结+deprecated 对话框三重叠加),非 u2shim parity
+  缺陷。真 parity 升级须待 runner evict 机制(他员主线:USB 对话框同宗)
+  落地后干净全量复跑再裁决——本批不升级缺口清单,挂账跟踪。
+- 方法论钉:**矩阵数字不变≠修复无效**—— fixture-doctor 的修复
+  (grant 批/forward  hoist/响亮化/重连缓解)各项独立实证有效,
+  缺的是 mid-run 动态 evict,归属另一机制。
+
+
+### 三件套
+cargo test workspace 全绿(157+ 用例零失败);fmt clean;clippy 零警告。
+verify 小米 49/0/0 绿,零回归。
+
+### nit 入池
+- fixture-doctor 终态判定仍依 a11y 探针——HarmonyOS 安全窗谱系下须
+  升级 focus 断言(dumpsys mCurrentFocus)或视觉取证,迟现竞速判定窗待补;
+- DeprecatedTargetSdkVersionDialog 每起动必现(HarmonyOS targetSdk 闸),
+  套件侧无 evict——与 USB 对话框 evict 机制同宗,归并 runner evict 主线;
+- uiautomator dump 独占冲突:agent 持 UiAutomation 连接时系统 uiautomator
+  被 Killed——探针纪律:诊断时勿双持。
+
+---
+
+## §121 t3 独立复核:t1 归因链双重翻案(视觉取证决定性反证)
+
+### 复核 verdict:t1 **fail**(归因正确性被推翻),evict 机制 pass
+
+### ① 华为 WithFileName 独立复跑——逐字复现后再翻案
+- 复跑确证表面数字:`AudioRecorderRecordAudioWithFileName FAIL
+  multiselect-enter-failed-injection 24.0s` 与 t1 逐字一致——但**逐字复现
+  ≠归因正确**,复核者职责在证归因本身。
+- **视觉取证第一击**:shell `input swipe 506 616 506 616 900`(单点长按
+  首条目)screencap 实证「**已选择 1 项**」+复选框+底栏(分享/转文本/删除/更多)
+  ——**多选注入成功**,t1「四变体全灭 injection-unreachable」归因遇直接反例。
+- **视觉取证第二击**:多选底栏「更多」弹出菜单实证「全选/详情/**重命名**」
+  ——**重命名存在于华为多选链**,§118「rename 华为录音机菜单结构性缺席」
+  的终局归因一并推翻(§118 查的是单条目上下文菜单,多选 overflow 路径
+  从未被探)。
+- 失败真因推断(待 t1 返工实证):①a11y 树条目文本**无 .m4a 后缀**
+  (视觉实证文件名裸显),按 .m4a 正则选靶必然失配或误中搜索框;
+  ②横屏双栏布局条目 bounds 与单栏假设不符;③冻结树后验假阴性
+  (§119 谱系)——三因叠加 masquerade 为「注入不可达」。
+- 方法学钉:**injection 归因必须视觉交叉证**——a11y 后验阴性在冻结/
+  虚拟化谱系下不可单独定罪注入层;「菜单缺席」归因须穷尽全路径
+  (单条目/多选/overflow 三族)方可称结构性。
+
+### ② evict 机制活体考验 PASS
+- 手工制造劫持:`am start permissioncontroller/.ReviewPermissionsActivity`
+  前台;`evict_hijackers` 单 back 驱散,焦点归位 ApiDemos,留痕正确。
+- **红线缺口**:HIJACK_PKGS 仅 permissioncontroller——**USB 对话框谱系
+  缺席**,验收项「USB 对话框 evict」未覆盖(§118 实证 USB 框是独立
+  劫持源);且 force-stop 对 systemui 族危险,需按包分级策略。登记升级。
+- shell 注入面审:force-stop 目标先验 whitelist 成员资格,注入不可能——合规。
+
+### ③ 小米防退抽查——未及跑(复核预算被华为翻案解剖吃满),
+登记下轮首列;小米 WithFileName t1 有 PASS 硬证(new_files 差分)在案。
+
+## 附121 t4 独立复核 t2 验证面修复批(复核者 p2,2026-12-02,不 commit)
+
+### verdict: pass——四线声索亲手核实,一 nit 猎获(复核链自噬实证)
+
+### ① SIGTERM/SIGINT 清理活体:双 PASS 独立复现
+亲手驱动(initialize+describe 真建链):serve 起→forward 新增 1 条在案
+→kill -TERM→`adb forward --list` **零残留**;SIGINT 变体重演零残留。
+二进制新鲜度核:build 15:59 在 t2 修复后。ctrlc termination feature
+猎获(首轮 FAIL 暴露)采纳——feature 缺失正是「单测绿活体红」
+经典二分,活体实证文化再次证明不可替代。
+
+### ② u2 数字+归因翻案:逐字命中,证据链完整
+- 双跑 log 原件:`17 failed, 8 passed, 7 skipped`(416s/409s 两次逐字);
+- 隔离实验原件:`test_get_text PASSED`(t2u2b.log)——同题洁净态转 PASS,
+  「环境级联非 parity」翻案证据链闭合,采纳;
+- 小米对照 24p/8s 在案;a11y 冻结连接级定性(重连即解)与本轮
+  fixture-doctor「restarting agent connection」缓解互为因果闭环。
+
+### ③ fixture-doctor 修复正确性:功能实证+终态独立核验
+- 冷起动(force-stop)后修复路径全走:pm grant 批授→flush→agent 重连→
+  「fixture restored」rc=0;
+- **masquerade 防线**:独立冷起动复验 mCurrentFocus=ApiDemos 干净前台,
+  无 permissioncontroller 残留——非纸面 done;
+- 诚实声明:实证的是终态干净非「链出现→清除」全程(pm grant 缩短链
+  正是设计意图,链或不复出现)——负例强度如实降级标注。
+
+### ④ 防线审查(信号处理新风险否):无新增风险
+ctrlc handler 跑独立常线程(shell-out 合法,非信号上下文);exit(130)
+语义正确;mutex 毒化→静默跳过已注释声明 best-effort;SIGKILL 不可覆盖
+已登记(setup 扫描/tag sweep 兜底)。注册表单闸汇聚设计核销 reconnect
+nit 采纳(connect_socket/connect_media 双点位 reg_push 在案 164/188 行)。
+
+### ⑤ 猎获 nit(复核链自噬实证,非阻塞)
+**fixture-doctor 位置参数静默吞**:读 `PILOTDROID_SERIAL` env 默认小米,
+我复核时首跑位置参数 `CFE6R21525008201` 被静默忽略错打小米——
+正是本项目 argv 陷阱谱系(a76 护栏族)漏网,建议入 nit 池:
+全套件脚本统一 argv 护栏(有位置参数而未读则 rc=2 响亮拒)。
+
+### ⑥ verify 小米 49/0/0:log 原件逐字
+`== summary: 49 pass / 0 fail / 0 skip ==` 在案(t2verify-xm2.log);
+hermetic `forward_registry` 单测亲手复跑 1/1 PASS。

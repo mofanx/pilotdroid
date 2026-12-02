@@ -425,6 +425,24 @@ def tap_reliable(sess, g, x, y, label):
         g.tick(f"tap {label} RETRY", str(r)[:80])
     return r
 
+
+def long_press(sess, g, x, y, label, duration_ms=800):
+    """长按原语(long_click MCP 通道)——注入间断防御同 tap_reliable:
+    events<2=空注有界重试一次。多选模式进入/上下文菜单通用链"""
+    r = sess.tool("long_click", {"x": x, "y": y, "duration_ms": duration_ms})
+    g.tick(f"longpress {label}", str(r)[:80])
+    if (r.get("events") or 0) < 2:
+        time.sleep(0.8)
+        r = sess.tool("long_click", {"x": x, "y": y, "duration_ms": duration_ms})
+        g.tick(f"longpress {label} RETRY", str(r)[:80])
+    return r
+
+def press_back(sess, g, label="back"):
+    r = sess.tool("press", {"keycode": 4})
+    g.tick(f"press {label}", str(r)[:80])
+    time.sleep(1.0)
+    return r
+
 def policy_record_audio(sess, g, pkg):
     """通用录音策略:启动→闸消解→录起(录音/开始/Record)→计时→完成保存。
     起止语义表跨 OEM(小米「录音/完成」华为「开始」实证同构)"""
@@ -432,9 +450,16 @@ def policy_record_audio(sess, g, pkg):
     g.tick(f"app_start {pkg}", str(r)[:80])
     time.sleep(2.5)
     dismiss_gates(sess, g)
-    d = sess.tool("describe_screen", {})
-    pre_texts = set(elements_texts(d))  # 通用差分基座(命名链新条目检测用)
-    start = _find_exact(d.get("elements", []), {"录音", "开始", "开始录音", "Record"})
+    start = None
+    d = {}
+    for overlay_round in range(3):  # 通用 overlay 恢复:残留菜单/弹窗 back 消解
+        d = sess.tool("describe_screen", {})
+        if overlay_round == 0:
+            pre_texts = set(elements_texts(d))  # 通用差分基座(命名链新条目检测用)
+        start = _find_exact(d.get("elements", []), {"录音", "开始", "开始录音", "Record"})
+        if start:
+            break
+        press_back(sess, g, f"overlay-evict round{overlay_round}")  # 菜单/弹窗对 back 必响应是 Android 通性
     if not start:
         return {"ok": False, "why": "record-start-not-found"}
     tap_reliable(sess, g, start["center"][0], start["center"][1], "record-start")
@@ -481,9 +506,60 @@ def policy_record_audio_named(sess, g, pkg, file_name):
     d = sess.tool("describe_screen", {})
     rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
     if not rn:
-        return {"ok": False, "why": "rename-menu-not-found"}
-    tap_reliable(sess, g, rn["center"][0], rn["center"][1], "rename-menu")
-    time.sleep(1.5)
+        # 策略B(通用级联非 OEM 特判):详情页菜单无重命名的 app 形态——
+        # 回列表长按入多选,重命名在多选工具栏或其更多内(华为实证谱系)。
+        # 导航改状态驱动:盲数 back 过冲出 app 实证(详情级数跨 OEM 不定)——
+        # 扫到目标条目即止,退化为 app 重拉兜底
+        entry2 = None
+        for nav_round in range(4):
+            press_back(sess, g, f"nav-back round{nav_round}")
+            d = sess.tool("describe_screen", {})
+            for e in d.get("elements", []):
+                t = e.get("text") or ""
+                if t and t in new_texts and e.get("center"):
+                    entry2 = e
+                    break
+            if entry2:
+                break
+        if not entry2:
+            sess.tool("app_start", {"pkg": pkg})
+            g.tick("app_relaunch nav-fallback", "raw")
+            time.sleep(2.0)
+            d = sess.tool("describe_screen", {})
+            for e in d.get("elements", []):
+                t = e.get("text") or ""
+                if t and t in new_texts and e.get("center"):
+                    entry2 = e
+                    break
+        if not entry2:
+            return {"ok": False, "why": "entry-not-found-multiselect"}
+        long_press(sess, g, entry2["center"][0], entry2["center"][1], "multiselect-enter")
+        time.sleep(1.8)
+        d = sess.tool("describe_screen", {})
+        # 多选进入后验(通用文本族):无实证则区分归因——injection-unreachable
+        # 与 menu-absent 是两种终局(华为四变体全灭实证谱系)
+        ms_marks = {"已选择", "全选", "已选", "selected", "Select all"}
+        ms_hit = any((e.get("text") or "") in ms_marks or
+                     any(m in (e.get("text") or "") for m in ("已选择", "已选"))
+                     for e in d.get("elements", []))
+        if not ms_hit:
+            return {"ok": False, "why": "multiselect-enter-failed-injection"}
+        rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
+        if not rn:
+            more2 = _find_exact(d.get("elements", []), {"更多", "更多选项", "More"})
+            if not more2:
+                return {"ok": False, "why": "rename-menu-not-found-multiselect"}
+            tap_reliable(sess, g, more2["center"][0], more2["center"][1], "more-multiselect")
+            time.sleep(1.5)
+            d = sess.tool("describe_screen", {})
+            rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
+            if not rn:
+                return {"ok": False, "why": "rename-menu-not-found-multiselect"}
+        tap_reliable(sess, g, rn["center"][0], rn["center"][1], "rename-menu")
+        time.sleep(1.5)
+    else:
+        tap_reliable(sess, g, rn["center"][0], rn["center"][1], "rename-menu")
+        time.sleep(1.5)
     # 输入框定位:EditText 类语义
     d = sess.tool("describe_screen", {})
     et = None
@@ -493,12 +569,24 @@ def policy_record_audio_named(sess, g, pkg, file_name):
             break
     if not et:
         return {"ok": False, "why": "rename-field-not-found"}
-    r = sess.tool("set_text", {"x": et["center"][0], "y": et["center"][1], "text": file_name})
-    if "raw" in r or not r.get("ok", True):
-        # 备选:索引空间
-        r = sess.tool("set_text_index", {"index": et.get("i", 0), "text": file_name})
-    g.tick("set rename text", str(r)[:80])
-    time.sleep(1.0)
+    # set_text 注入后验(静默失效谱系实证:vacuous 跑全链名义完成而
+    # 文件未改名——注入间断/落空无痕,回读字段是唯一硬证)
+    def _set_and_verify():
+        r = sess.tool("set_text", {"x": et["center"][0], "y": et["center"][1], "text": file_name})
+        if "raw" in r or not r.get("ok", True):
+            r = sess.tool("set_text_index", {"index": et.get("i", 0), "text": file_name})
+        g.tick("set rename text", str(r)[:80])
+        time.sleep(0.8)
+        d2 = sess.tool("describe_screen", {})
+        for e2 in d2.get("elements", []):
+            if "EditText" in (e2.get("class") or "") and file_name in (e2.get("text") or ""):
+                return True
+        return False
+    if not _set_and_verify():
+        time.sleep(0.6)
+        if not _set_and_verify():
+            return {"ok": False, "why": "rename-set-text-unverified"}
+    time.sleep(0.4)
     d = sess.tool("describe_screen", {})
     ok_btn = _find_exact(d.get("elements", []), {"确定", "保存", "好", "OK", "Save"})
     if not ok_btn:
