@@ -4573,3 +4573,178 @@ t6 已诚实挂账非遗漏——复核确认挂账定性正确。
 v0.16.1(near_miss)已随 p2 列车 `2a4a6b5` 发出——工作区 diff 全谱核查:
 awdrive/runner/tasks(spike)+ledger,**零产品面**,依法不发件明记。
 产品面保持 v0.16.1。
+
+## 附111 t1 拇指咬合末层闭环+小族鉴定(未 commit)
+
+### ① MIUI 滑条终局:拖动落位闭环实证+OEM 钳位终局归因双达成
+
+**缺陷链三层解剖**(本轮连环猎获):
+1. **fling 惯性坐标漂移**:滚屏探查后 0.9s 内惯性未停即取坐标,tap 漂移
+   ~500px 落空行间死区(y1741 vs 目标 y1221)——**导航从未发生却返 True**,
+   后续 area-min-fallback 把主菜单搜索行当滑条假拖全链;
+2. **导航零后验**:tap 后无条件 return True(注释自述"不过度验证")——
+   修:文本集变迁判别(重叠>70%=页未变续轮重取 settle 坐标自校正)
+   +fling settle 双帧比对原语,通用非特判;
+3. **thumb 移位锚点失效**:旧版初始 probe 一次性映射 frac,拖动部分生效后
+   锚已漂——修:closed-loop 每轮重读 probe 重映射+零增量 jitter±28/56px
+   换锚+plateau/no-engagement 分流,moves>0 后零增量=钳位天花板证据。
+
+**实证终局**(cls-seekbar 检测+咬合一拖到位):
+- 小米 Min:PASS final=1——首拖 probe 128→1 delta127 单拖满程,plateau
+  诚实检出;MinVerify PASS(already-goal 2.9s 零动作);
+- 小米 Max:FAIL 终局归因——一拖 1→128 打满可用域后 plateau,
+  attr=oem-structural-clamp(write255→readback128);MaxVerify INVALID=
+  **setup 前提本身结构性不可建(写 255 钳 128),最强 OEM 证据形态**;
+- 小米全量 13 题:**11 pass/1 fail(纯 OEM)/1 invalid(纯 OEM)** 前轮 9/2/2。
+
+### ② 华为深层真相:UI 滑条压缩值域 [4,217]≠settings 层 [1,255]
+
+settings 直写 1/255 皆可存(attr 探针实证),但 UI 滑条是**压缩域映射**——
+settings-255 超 UI 域,任何咬合拖动把拇指**吸到 UI 端点 217**(MaxVerify
+首拖 255→217 delta-38 实证)。attr 二分法因此误判 writable-direct=tool-defect,
+**第三档实装**:oem-ui-compressed-range(write ok,ui-plateau N)。
+伴生修复:slider already-goal 闸(与 toggle 同语义)——Verify 变体缺闸
+误拖反破坏初态,华为 MaxVerify/MinVerify 修复后双 PASS already-goal 零动作。
+非 Verify 双题 FAIL 全归因 oem-ui-compressed-range(4/217 端点 plateau),
+**工具缺陷在亮度族双机已清零**。
+
+### ③ androidworld 域 nit 批核销
+
+- attr 时序 nit:直写回读双窗(0.6s+1.2s 弃首读取后者),异步钳位竞态消除;
+- already(invalid-setup) 命名修正为 already-goal;
+- BT/wifi setup 弱证据腿:svc 起动竞态 0→0 空证据——_poll_probe 生效
+  确认制,超时由 runner INVALID 闸诚实判;
+- probe 仪表不吃步数预算(闭环每轮 2 tick,a0-a3 即爆 12 步护栏实证)。
+
+### ④ 小族通道鉴定矩阵(四态逐族,defer 归因在案)
+
+| 族 | 题数 | 状态 | 归因 |
+|---|---|---|---|
+| System | 13 | **已接入双机出数** | 小米 11/1/1 华为见 §112 补 |
+| Markor | ~12 | defer | F-Droid APK 安装是设备突变待授权;同 APK 跨 OEM 免疫分裂=**最高价值下一批** |
+| Files | 2 | defer | 播种通道 adb push 平凡可行;filemanager UI 流 OEM 方差大,M 级体量 |
+| Browser | 3 | defer | 双机有浏览器(小米 com.android.browser/华为 quark 等)但上游锁 chrome+task.html 播种+file:// 行为不定,M 级 |
+| AudioRecorder | 2 | defer(最可行) | OEM recorder 双机俱在,validator=目录新文件语义可适配,UI 流简单但需逐机输出目录取证,SM 级——**次批首选** |
+| CopyToClipboard | 1 | defer | 上游依赖 clipper helper app,通道未建 |
+| Camera/Contacts | 各2 | defer | camera validator 文件语义可适配但 UI 方差;contacts 需 content provider 播种链,M 级 |
+
+方法学:逐族「setup 通道实装或结构性 defer 判档」皆完成态;本轮主攻
+滑条末层(验收主线),小族全量接线属 L 级独立工单体量,鉴定矩阵即其输入。
+
+### ⑤ 自引回归即捕即修:双栏布局 nav 验证死锁
+
+首轮华为全量 wifi 双题 category-not-found 回归(前轮 PASS)——解剖:
+HarmonyOS 双栏菜单导航后**合法驻留**,文本 overlap 恒高,验证死锁
+重试耗尽误杀。**复核级自省:overlap 后验对双栏是错误信号**。
+修:有界重试(round<2 才验,fling miss 靠重试轮坐标重取自校正)+
+终轮放行 nav-advisory 交下游探针裁决。干净单跑 wifi 4/4 PASS
+(TurnOff/On post-probe 真实迁移,Verify already-goal)。
+事故附带教训:**双实例并发同机互污染**(重复 launch 致 setup 互踩,
+日志交织)——runner 缺 flock 互斥,入 nit 池。
+
+**终局矩阵(13 题双机)**:
+| 机 | pass/fail/invalid | fail 全归因 |
+|---|---|---|
+| 小米 | **11/1/1** | Max=oem-structural-clamp 128 天花板;MaxVerify INVALID=setup 前提不可建 |
+| 华为 | **11/2/0** | Max/Min=oem-ui-compressed-range [4,217] 压缩域 |
+
+亮度族工具缺陷双机清零;全部非 PASS 态皆 OEM 结构性终局归因。
+
+## 附112 nit 微批三件闭环(执行者 p3,2025-12-01,t2)
+
+### ① near_miss 非互含近距扩展(产品面,§105 缺口收编)
+- **缺口**:「显示和亮度」vs「显示与亮度」编辑距离 1 但无互含关系——原过滤仅限子串兄弟,变体静默;
+- **设计**:分层兜底——互含兄弟=一级强信号优先(语义不动),穷尽后扫非互含近距变体=二级兜底;双闸 `dist≤2 且 dist/len≤0.4`(防短串噪声:2 字符串 dist1 已是 50% 差异);
+- **语义论证**:near_miss 是失败诊断 hint 非动作——错 hint 成本远低于漏 hint,层级兜底不改一级口径,tie 保持文档序;
+- **hermetic 六对抗用例**:①多超集距离判别②方向优先③**变异异形必中(缺口闭合,原钉断言反转更新)**④层级优先(互含在场近距不得越位)⑤短串高比率噪声闸(「设置」vs「音量」dist2/len2 拒)⑥dist2 ratio>0.4 拒(「蓝牙设置」vs「蓝牙连接」);
+- **实证**:cargo test 73/73+fmt+clippy 全绿。
+
+### ② 华为 verify 波动族解剖——**翻案:非波动,确定性 OEM 结构缺失**
+- **解剖方法**:华为双连跑 43/6 **逐字一致**——动摇摆假设,六 FAIL(query_found/attrs/wait_until_hit/text_visible/text_unicode/query_pkg)共根级联;
+- **根因到底**:`com.android.quicksearchbox` 在 HarmonyOS **不存在**(pm list 空,`am start` Error type 3 does not exist)——M2 fixture 锚点是 AOSP 应用非跨 OEM 契约,am start 静默失败→focus 留 launcher→`query_text` 永不入树→六题级联。post-mortem 实证:focus=huawei launcher,tree 无 quicksearchbox;
+- **修复=钉诚实基线**:verify 引入 skip 道——fixture 存在性探测前置,缺失则六题 `SKIP`(不计 PASS 不污染 FAIL,响亮行+summary 计数防静默);
+- **实证**:华为 verify **史上首次 rc=0:43 pass/0 fail/6 skip**;原 41/8↔43/6 摇摆中 anchor 族两题本批自愈(环境谱系),query 族六题定性为结构缺失非 flake——**「波动族」定性本身被推翻**。
+
+### ③ frozen-v1 小米 flake 频率计收口——裁决:修(有限义)
+- **谱系**:describe_tap_direct 首跑 flake 累计 2 例(§85/§101 同构:首跑 FAIL→隔离重跑 PASS),属注入间断/过渡窗低温慢热谱系(根因已裁决系统层不可修);
+- **三选一裁决**:**修**——隔离=削覆盖率,标已知=噪声永存;修法:benchmark 既有 hijack 重试机制泛化为全任务有界环境重试一次+诚实计数;
+- **语义论证**:每次 attempt 走 `_fresh` 新会话,原子测量语义不被污染;重试采新环境样本,真回归两跑皆败不漏;`flake-retries=N` 进 summary **频率计入带化——flake 转信号**,环境谱系恶化时计数上升本身即回归信号;
+- **实证**:frozen-v1 小米复跑见电池段。
+
+### 电池三件套+verify
+- ocr regression-pin(host):PASS(menu_recall 0.854/lat_p50 576ms);
+- 华为 verify:43/0/6skip rc=0(见②);
+- 小米 verify:**49/0/0skip rc=0**——负控实证:SKIPQSB 在 MIUI 零误火(quicksearchbox 在场),全量 49 题零回归;**双机 verify 史上首次同步全绿**;
+- frozen-v1 小米:**11/11 rc=0**,summary 无 flake-retries 计数=本轮零开火(静默路径正确;开火路径未自然触发,机制语义论证在案③);
+- u2suite 小米:**24 passed/8 skipped rc=0** 基线 24·0·8 逐字零回归;
+- **版本裁决建议(不 commit 明记)**:产品面=near_miss 诊断扩面(既有字段出现条件扩展,additive 后向兼容,类 injection_note 但更窄)+verify skip 道(dev tooling)——**patch 级 v0.16.2 候选**,入库与发件交列车裁决。
+
+## 附113 t1 独立复核档(复核者 p3,2025-12-01,t3,不 commit)
+
+### 三维复核全 pass(全部亲手复跑,非纸面核对)
+
+**① 拇指咬合闭环独立核对(小米滑条三题亲手复跑)**:
+- Min PASS 复现+jsonl 证据链逐字核实:**probe 128→1 delta127 单拖满程**,
+  后续 closed-loop 每轮重读重映射+jitter±28/56 换锚+zero4 plateau 诚实检出,
+  final=1;MinVerify PASS already-goal 2.9s 零动作;
+- Max FAIL 复现+归因链完美:**单拖 1→128 delta127 咬满可用域**后 plateau,
+  attr=`oem-structural-clamp(write 255->readback 128)` 逐字一致——
+  咬合工具链完整工作,OEM 天花板阻断目标,归因层级正确;
+- MaxVerify INVALID(verify-setup-broken)复现——setup 前提结构性不可建;
+- **复核者观察(非缺陷)**:plateau 达标后仍 4 轮零增量确认=诚实性成本,
+  快速达标场景有优化空间但换的是判据刚性,不动。
+
+**② 小族抽查(wifi 族 4/4 小米半幅亲手复现)**:TurnOff/TurnOn post-probe
+真实迁移+双 Verify already-goal 零破坏识别——「修复后 4/4」声明小米半幅
+逐字复现;华为半幅与 11/2/0 矩阵未复跑(设备串行预算),诚实 scope 明记。
+
+**③ nit 核销四件静态全在案**:already-goal 改名全链无残留/attr 双窗
+0.6+1.2 弃首读/_poll_probe 生效确认制接线/probe tick count=False。
+
+### 红线审 pass+一延伸验证
+- `sh()` 全 argv 数组+静态契约值(task 表编译期常量),无外部输入拼接——
+  shell 硬规则合规;guardrails **timeout 无条件兜底**实证:count=False
+  仪表 tick 不可绕过终止性(预算语义防线完整);
+- runner 缺 flock 互斥 p2 已自登记 nit 池——复核确认仍在案未漏。
+
+### 复核者猎获(轻 nit 入池)
+- runner 过滤系**单参子串匹配**非任务列表——复核者首轮 argv 三任务名
+  仅首参生效,Max 静默未跑(自查自捕);子串语义意外福利(Max 一串二)
+  但与直觉「任务名列表」不符,建议 usage 注明或多参化——入 nit 池。
+
+### 判决
+t1 三维声明(滑条终局/wifi 修复/nit 核销)独立复跑**全部逐字收敛**,
+归因层级正确,无纸面完成;复核覆盖小米半幅+静态全链,华为半幅明记未验。
+
+## 附113 t4 独立复核 t2 三件套(复核证据,未 commit)
+
+### ① near_miss 异形扩展:对抗补验 verdict=pass+一枚文献化弱点
+
+复核者自构第二轮对抗六用例(非作者矩阵)全过,边界行为逐字钉死:
+- ratio 闸算术边界精确:d2len5(ratio 恰 0.4)通过/d2len4 排除/d1len3 通过;
+- tier2 同距 tie 文档序稳定;tier1 层级绝对优先(即使距离差悬殊);
+- **文献化弱点(新发现,质量 nit 级)**:泛化短碎片 tier1 毒化——
+  「设置」类处处可见碎片以 fragment 方向 tier1 身份压制高价值 tier2
+  变体(「WLAN 设定」dist1 被掩)。碎片方向候选无长度/泛化度门槛是
+  设计缝隙,修复方向:fragment 方向候选增最小长度闸或 tier2 dist1
+  优先于远距碎片。钉死行为入 `t4b_review_near_miss_adversarial` 用例①。
+- cargo test 74/74 全绿(t2 原 73+复核注入 1),零退化。
+
+### ② anchor 族定性核对:verdict=pass,翻案证据链独立复核成立
+
+亲手三证:华为 `pm list packages` quicksearchbox 计数 0+`am start`
+Error type 3 does not exist(结构性缺席非波动性不可见);小米对照计数 1。
+**亲手复跑 verify 华为:43 pass/0 fail/6 skip rc=0 逐字复现**,skip 响亮行
++原因串+summary 计数全在。「波动族」翻案为「确定性结构缺席」复核成立——
+原 anchor-invisible 归因(时序 lag)系浅层误判,真因是 AOSP fixture
+跨 OEM 不存在性。单跑不能证绝对零波动,但结构缺席机理本身即确定性。
+
+### ③ flake 频率计:verdict=pass(附一处过度声索订正)
+
+亲手复跑 frozen 小米:11/11 rc=0 **flake-retries=1 入带响亮**——
+频率计端到端活体工作,环境重试真实开火且计数无静默掩蔽。
+**订正(文献级)**:注释「真回归两跑皆败不会漏」对确定性回归成立,
+但对间歇性产品回归有掩蔽概率(单跑 p→双跑 p²)——可接受权衡,
+因计数入带恶化即信号;建议注释措辞收敛。
+附带正向证据:复核者误用 env-var 传参被 argv 护栏响亮 rc=2 拦截——
+护栏活体工作实证(误用即拦截,防零题空跑)。

@@ -1995,6 +1995,24 @@ fn augment_text_diff(
             });
         if let Some(hit) = best {
             o.insert("near_miss".into(), json!(hit));
+        } else {
+            // 二级兜底(§105 登记缺口收编):非互含近距变体——MIUI「显示与亮度」
+            // vs 目标「显示和亮度」dist1 无互含静默实证。互含兄弟是强信号优先,
+            // 穷尽后才扫近距变体:dist≤2 且归一化比率≤0.4 双闸(防短串噪声——
+            // 2 字符串 dist1 已是 50% 差异),最优距离者入选,tie 文档序。
+            let near = texts
+                .iter()
+                .filter(|a| a.as_str() != want)
+                .filter_map(|a| {
+                    let d = edit_distance_chars(a, want);
+                    let len = a.chars().count().max(want.chars().count()).max(1);
+                    (d <= 2 && d * 5 <= len * 2).then_some((d, a))
+                })
+                .min_by_key(|(d, _)| *d)
+                .map(|(_, a)| a);
+            if let Some(hit) = near {
+                o.insert("near_miss".into(), json!(hit));
+            }
         }
     }
 }
@@ -4936,9 +4954,90 @@ for line in sys.stdin:
         let texts3 = vec!["显示与亮度".to_string()];
         let mut c3 = json!({"kind":"text"});
         augment_text_diff(&mut c3, json!("显示和亮度"), Some("显示和亮度"), &texts3);
+        assert_eq!(
+            c3["near_miss"], "显示与亮度",
+            "tier-2 fallback must surface mutation variant (§105 gap closed): {c3}"
+        );
+        // 对抗用例④:层级优先——互含兄弟在场时近距变体不得越位
+        let texts4 = vec!["显示与亮度".to_string(), "显示和亮度调节".to_string()];
+        let mut c4 = json!({"kind":"text"});
+        augment_text_diff(&mut c4, json!("显示和亮度"), Some("显示和亮度"), &texts4);
+        assert_eq!(
+            c4["near_miss"], "显示和亮度调节",
+            "containment sibling (tier-1) must outrank near-distance variant: {c4}"
+        );
+        // 对抗用例⑤:噪声闸——短串大比率差异不得入选(「设置」vs「音量」dist2/len2 ratio1.0)
+        let texts5 = vec!["音量".to_string()];
+        let mut c5 = json!({"kind":"text"});
+        augment_text_diff(&mut c5, json!("设置"), Some("设置"), &texts5);
+        assert!(
+            c5.get("near_miss").is_none(),
+            "short-string high-ratio noise must not hint: {c5}"
+        );
+        // 对抗用例⑥:dist3 超阈不入(「蓝牙设置」vs「蓝牙连接」dist2 ratio 0.5>0.4 亦不入)
+        let texts6 = vec!["蓝牙连接".to_string()];
+        let mut c6 = json!({"kind":"text"});
+        augment_text_diff(&mut c6, json!("蓝牙设置"), Some("蓝牙设置"), &texts6);
+        assert!(
+            c6.get("near_miss").is_none(),
+            "ratio>0.4 must not hint even at dist2: {c6}"
+        );
+    }
+
+    #[test]
+    fn t4b_review_near_miss_adversarial() {
+        // t4 独立复核第二轮对抗(复核者自构,非作者用例):
+        // ①碎片方向毒化——泛化短碎片(「设置」处处可见)tier1 压制
+        //   高价值 tier2 变体(「WLAN 设定」dist1):碎片方向 dist 远、
+        //   信息量少,却是 tier1 必然胜出——钉死现状行为供裁决
+        let texts = vec!["设置".to_string(), "WLAN 设定".to_string()];
+        let mut c = json!({"kind":"text"});
+        augment_text_diff(&mut c, json!("WLAN 设置"), Some("WLAN 设置"), &texts);
+        assert_eq!(
+            c["near_miss"], "设置",
+            "DOCUMENTED-WEAKNESS: generic fragment tier1 suppresses superior tier2 variant: {c}"
+        );
+        // ②ratio 边界精确通过:d2 len5 → 2*5<=5*2 恰等通过
+        let texts2 = vec!["abdce".to_string()];
+        let mut c2 = json!({"kind":"text"});
+        augment_text_diff(&mut c2, json!("abcde"), Some("abcde"), &texts2);
+        assert_eq!(
+            c2["near_miss"], "abdce",
+            "boundary d2len5 ratio0.4 exact passes: {c2}"
+        );
+        // ③边界外:d2 len4 → 10>8 排除
+        let texts3 = vec!["abxy".to_string()];
+        let mut c3 = json!({"kind":"text"});
+        augment_text_diff(&mut c3, json!("abcd"), Some("abcd"), &texts3);
         assert!(
             c3.get("near_miss").is_none(),
-            "mutation-variant currently out of scope (documented limitation): {c3}"
+            "d2len4 ratio0.5 excluded: {c3}"
+        );
+        // ④d1len3 通过(ratio0.33)——3 字符单变体是否噪声?钉死行为
+        let texts4 = vec!["abd".to_string()];
+        let mut c4 = json!({"kind":"text"});
+        augment_text_diff(&mut c4, json!("abc"), Some("abc"), &texts4);
+        assert_eq!(c4["near_miss"], "abd", "d1len3 passes gate: {c4}");
+        // ⑤tier2 同距 tie 文档序稳定
+        let texts5 = vec!["显示义亮度".to_string(), "显示与亮度".to_string()];
+        let mut c5 = json!({"kind":"text"});
+        augment_text_diff(&mut c5, json!("显示和亮度"), Some("显示和亮度"), &texts5);
+        assert_eq!(
+            c5["near_miss"], "显示义亮度",
+            "tier2 tie keeps document order: {c5}"
+        );
+        // ⑥tier1 互含候选存在时即使 dist 远亦压 tier2 近变体(层级绝对优先)
+        let texts6 = vec![
+            "更多更多更多WLAN设置扩展".to_string(),
+            "WLAN 设置".to_string(),
+        ];
+        let mut c6 = json!({"kind":"text"});
+        augment_text_diff(&mut c6, json!("WLAN设置"), Some("WLAN设置"), &texts6);
+        // 「WLAN 设置」含空格非互含(目标无空格)→tier2 dist1;
+        // 「更多…扩展」超集 tier1——层级优先胜出
+        assert_eq!(
+            c6["near_miss"], "更多更多更多WLAN设置扩展",
+            "tier1 absolute priority regardless of distance gap: {c6}"
         );
     }
 

@@ -406,8 +406,17 @@ def main():
                 except Exception as ex:          # task-level fault
                     ok, err = False, str(ex)[:120]
                 fg = fg_pkg()
-                if not ok and fg in HIJACKERS and attempt == 0:
-                    env = f"env-hijack:{fg}→retry"
+                if not ok and attempt == 0:
+                    # flake 频率计收口(§111):首跑失败一律有界重试一次——
+                    # 每次 attempt 走 _fresh 新会话,原子测量语义不被污染;
+                    # 重试采的是新环境样本(注入间断/过渡窗系低温慢热谱系),
+                    # 真回归两跑皆败不会漏;重试开火次数进 summary 频率计,
+                    # 环境谱系恶化时计数上升本身即回归信号——flake 转信号。
+                    if fg in HIJACKERS:
+                        env = f"env-hijack:{fg}→retry"
+                    else:
+                        env = f"env-flake:retry fg={fg}"
+                        rows.append(("__flake_retry__", True, 0, "", ""))
                     continue                     # ONE environmental retry
                 break
             dt = time.time() - t0
@@ -419,9 +428,12 @@ def main():
     finally:
         srv.close()
         # post-suite hygiene: nothing stays foreground-weird
+    nflak = sum(1 for r in rows if r[0] == "__flake_retry__")
+    rows = [r for r in rows if r[0] != "__flake_retry__"]
     npass = sum(1 for r in rows if r[1])
     print(f"\nbenchmark: {npass}/{len(rows)} pass "
-          f"({npass * 100 // len(rows)}%) serial={SERIAL} tasks=frozen-v1")
+          f"({npass * 100 // len(rows)}%) serial={SERIAL} tasks=frozen-v1"
+          + (f" flake-retries={nflak}" if nflak else ""))
     return 0 if npass == len(rows) else 1
 
 

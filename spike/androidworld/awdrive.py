@@ -52,8 +52,11 @@ class Guardrails:
         self.max_steps, self.timeout_s = max_steps, timeout_s
         self.steps, self.t0 = 0, time.time()
         self.trace = []
-    def tick(self, action, outcome):
-        self.steps += 1
+    def tick(self, action, outcome, count=True):
+        # probe 回读属仪表非动作——闭环拖动每轮 2 tick 中探针不吃步数预算,
+        # 否则 12 步护栏在 6 次拖动尝试即爆(实证 a0-a3 即触顶)
+        if count:
+            self.steps += 1
         self.trace.append({"step": self.steps, "action": action, "outcome": str(outcome)[:160],
                            "t": round(time.time() - self.t0, 1)})
         if self.steps >= self.max_steps:
@@ -76,6 +79,7 @@ def act_open_settings_category(sess, g, category_names):
     sess.tool("app_start", {"pkg": "com.android.settings"})
     time.sleep(2.2)
     for round_ in range(3):  # a11y→OCR→滚屏复位 三段升级,通用零特判
+        nav_unverified = False
         d = sess.tool("describe_screen", {})
         # 通用类目匹配:精确→互含模糊(跨 OEM 文本异形——MIUI「显示与亮度」vs
         # 任务表「显示和亮度/显示」实证谱系;非任务特判是匹配器泛化)
@@ -98,6 +102,7 @@ def act_open_settings_category(sess, g, category_names):
                 # 坐标钳屏:折缘元素中心可出屏(MIUI 显示与亮度 center y3241>3200 实证)
                 cx = min(max(cands[0]["center"][0], 5), scrW - 5)
                 cy = min(max(cands[0]["center"][1], 5), scrH - 5)
+                pre_texts = set(elements_texts(d))
                 r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
                 g.tick(f"tap cat {name}@({cx},{cy})", str(r)[:100])
                 if not r.get("ok") or (r.get("events") or 0) < 2:  # 注入间断重试(§98)
@@ -105,9 +110,26 @@ def act_open_settings_category(sess, g, category_names):
                     r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
                     g.tick(f"tap cat RETRY {name}@({cx},{cy})", str(r)[:100])
                 time.sleep(1.6)
+                # 导航后验(t1):fling 惯性滚动未稳取坐标→tap 落空行间死区
+                # (实证 y1741 vs 目标 y1221 漂移 500px)——文本集变迁判别:
+                # 重叠>70%=页未变,不返 True 续轮(下轮重取 settle 后坐标自校正)
+                post = set(elements_texts(sess.tool("describe_screen", {})))
+                both = pre_texts & post
+                overlap = len(both) / max(len(pre_texts), 1)
+                if overlap > 0.7 and round_ < 2:
+                    g.tick(f"nav-unverified overlap{round(overlap,2)}", "retry-round", count=False)
+                    nav_unverified = True
+                    break  # 出 name 循环;滚动会移靶,直下轮重取 settle 坐标
+                # 双栏死锁修复:HarmonyOS 双栏菜单导航后合法驻留,overlap 恒高
+                # 致 wifi category-not-found 回归(实证)——终轮放行,fling miss
+                # 已由重试轮自校正,残余误判交下游探针(toggle/slider 存在性)裁决
+                if overlap > 0.7:
+                    g.tick(f"nav-advisory overlap{round(overlap,2)} proceed", "dual-pane?", count=False)
                 return True
             elif cands:
                 g.tick(f"cat {name} offscreen y{cands[0]['center'][1]} scroll-first", "skip-tap")
+        if nav_unverified:
+            continue
         # a11y 落空 escalation:OCR 感知(HarmonyOS 双栏左菜单可不入 a11y 树——
         # 视觉在而树不载,正是 ocr 模式设计靶;通用升级非任务特判)
         ocrs = sess.tool("describe_screen", {"ocr": True}).get("elements", [])
@@ -118,9 +140,16 @@ def act_open_settings_category(sess, g, category_names):
             sH2 = max((b[3] for b in allb), default=2400)
             if cands and cands[0]["center"][1] < sH2 - 160:
                 cx, cy = cands[0]["center"]
+                pre_texts = set(elements_texts(d))
                 r = sess.tool("tap", {"x": int(cx), "y": int(cy)})
                 g.tick(f"ocr tap {name}@({cx},{cy})", str(r)[:100])
                 time.sleep(1.6)
+                post = set(elements_texts(sess.tool("describe_screen", {})))
+                overlap = len(pre_texts & post) / max(len(pre_texts), 1)
+                if overlap > 0.7 and round_ < 2:
+                    g.tick(f"ocr-nav-unverified overlap{round(overlap,2)}", "retry-round", count=False)
+                    nav_unverified = True
+                    break
                 return True
             elif cands:
                 g.tick(f"ocr cat {name} offscreen scroll-first", "skip-tap")
@@ -137,6 +166,17 @@ def act_open_settings_category(sess, g, category_names):
         sess.tool("swipe", {"x1": sx, "y1": int(sH*0.7), "x2": sx, "y2": int(sH*0.3), "duration_ms": 350})
         g.tick(f"scroll round{round_} H{sH}", "swipe-reset+probe")
         time.sleep(0.9)
+        # fling settle(t1):惯性滚动 0.9s 内未停(实证 tap 漂移 500px)——
+        # 双帧文本位置比对,仍在飘则再等;通用滚动稳定原语非任务特判
+        for _ in range(3):
+            s1 = [(e.get("text"), str(e.get("bounds"))) for e in
+                  sess.tool("describe_screen", {}).get("elements", []) if e.get("text")]
+            time.sleep(0.6)
+            s2 = [(e.get("text"), str(e.get("bounds"))) for e in
+                  sess.tool("describe_screen", {}).get("elements", []) if e.get("text")]
+            if s1 == s2:
+                break
+            g.tick("fling-settling", "wait", count=False)
     return False
 
 
@@ -169,7 +209,7 @@ def policy_toggle(sess, g, category_names, goal_state, probe):
     # 当前态若已达标则零动作(诚实:AndroidWorld setup 保证非达标,出现即 setup 失效)
     cur = probe()
     if cur == goal_state:
-        return {"ok": True, "why": "already(invalid-setup)"}
+        return {"ok": True, "why": "already-goal"}
     d = sess.tool("describe_screen", {})
     els = d.get("elements", [])
     # 一级:类家族别名表(跨 OEM 语义,§92 蓝本)
@@ -239,62 +279,100 @@ def find_slider_bounds(elements):
                                        * (e["bounds"][3] - e["bounds"][1]))
     return smallest["bounds"], "area-min-fallback"
 
-def policy_slider_max(sess, g, category_names, probe=None, rng=None):
-    """通用滑块满程策略:进类目→拖顶行滑块至最右。返回拖动后状态由 validator 判。"""
-    if not act_open_settings_category(sess, g, category_names):
-        return {"ok": False, "why": "category-not-found"}
-    d = sess.tool("describe_screen", {})
-    sb, how = find_slider_bounds(d.get("elements", []))
-    if not sb:
-        return {"ok": False, "why": "slider-not-found"}
+
+def drag_slider_closed(sess, g, sb, how, probe, rng, direction, x2_target):
+    """拇指咬合闭环(t1 末层):每轮重读 probe 重映射锚点——拖动若部分生效,
+    thumb 已移位,下轮须从新位起拖(旧版初始 frac 一次性=移位后锚点失效)。
+    零增量→jitter 换锚(±28/56px,覆盖 MIUI SeekBar padding 映射误差,
+    拇指热区±40px 实证在案);moves>0 后零增量=plateau(值域钳位天花板,
+    OEM 并案证据)与 no-engagement(从未咬合,工具缺陷)分流。"""
     y = (sb[1] + sb[3]) // 2
     w = sb[2] - sb[0]
-    x2 = sb[2] + 100  # 过冲钳位
-    if probe and rng:
-        try:
-            v = float(probe())  # §103:MIUI 滑条仅拇指热区咬合(±40p),值映射精确位
-            fracs = [max(0.0, min(1.0, (v - rng[0]) / max(rng[1] - rng[0], 1)))]
-        except Exception:
-            fracs = []
-    else:
-        fracs = []
-    fracs += [f for f in (0.05, 0.3, 0.55, 0.8) if f not in fracs][:3 - len(fracs) + 1]
-    for frac in fracs[:3]:
-        x1 = sb[0] + int(w * frac)
-        r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1100})
-        g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb} frac{round(frac,2)}", r)
-        time.sleep(0.9)
-    time.sleep(0.8)
-    return {"ok": True, "why": "dragged"}  # 成败归 validator,诚实
-
-
-def policy_slider_min(sess, g, category_names, probe=None, rng=None):
-    """通用滑块零程策略:与 max 同构反方向。"""
-    if not act_open_settings_category(sess, g, category_names):
-        return {"ok": False, "why": "category-not-found"}
-    d = sess.tool("describe_screen", {})
-    sb, how = find_slider_bounds(d.get("elements", []))
-    if not sb:
-        return {"ok": False, "why": "slider-not-found"}
-    y = (sb[1] + sb[3]) // 2
-    w = sb[2] - sb[0]
-    x2 = max(sb[0] - 100, 0)
-    if probe and rng:
+    scan = [0.05, 0.3, 0.55, 0.8] if direction > 0 else [0.95, 0.7, 0.45, 0.2]
+    offsets = [0, -28, 28, -56, 56]
+    zero = moves = 0
+    off_i = 0
+    for attempt in range(8):
         try:
             v = float(probe())
-            fracs = [max(0.0, min(1.0, (v - rng[0]) / max(rng[1] - rng[0], 1)))]
         except Exception:
-            fracs = []
-    else:
-        fracs = []
-    fracs += [f for f in (0.95, 0.7, 0.45, 0.2) if f not in fracs][:3 - len(fracs) + 1]
-    for frac in fracs[:3]:
-        x1 = sb[0] + int(w * frac)
-        r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2, "y2": y, "duration_ms": 1100})
-        g.tick(f"drag slider[{how}] {x1}->{x2}@y{y} bounds{sb} frac{round(frac,2)}", r)
-        time.sleep(0.9)
-    time.sleep(0.8)
-    return {"ok": True, "why": "dragged"}
+            v = None
+        if v is not None and rng:
+            frac = max(0.0, min(1.0, (v - rng[0]) / max(rng[1] - rng[0], 1)))
+        elif scan:
+            frac = scan.pop(0)
+        else:
+            break
+        x1 = max(sb[0] + 5, min(sb[2] - 5,
+                                sb[0] + int(w * frac) + offsets[off_i % len(offsets)]))
+        r = sess.tool("swipe", {"x1": x1, "y1": y, "x2": x2_target, "y2": y,
+                                "duration_ms": 1100})
+        g.tick(f"drag[{how}] {x1}->{x2_target}@y{y} frac{round(frac,2)} off{offsets[off_i % len(offsets)]} a{attempt}", r)
+        time.sleep(1.0)
+        try:
+            v2 = float(probe())
+        except Exception:
+            v2 = None
+        if v is None or v2 is None:
+            zero += 1
+            if zero >= 4:
+                return {"ok": True, "why": f"probe-blind(moves{moves})"}
+            continue
+        delta = (v2 - v) * direction
+        g.tick(f"probe {v}->{v2} delta{int(delta)}", {"ok": True}, count=False)
+        if delta > 0:
+            moves += 1
+            zero = 0
+            off_i = 0  # 咬合点已找到,复位 jitter
+            if direction > 0 and rng and v2 >= rng[1]:
+                break
+            if direction < 0 and rng and v2 <= rng[0]:
+                break
+        else:
+            zero += 1
+            off_i += 1
+            if zero >= 4:
+                state = "plateau" if moves else "no-engagement"
+                return {"ok": True, "why": f"{state}(moves{moves},zero{zero})"}
+    state = "plateau" if (moves and zero) else "closed-loop"
+    return {"ok": True, "why": f"{state}(moves{moves},zero{zero})"}
+
+def policy_slider_max(sess, g, category_names, probe=None, rng=None, already=None):
+    """通用滑块满程策略:进类目→拖顶行滑块至最右。返回拖动后状态由 validator 判。"""
+    # already-goal 闸(t1,与 toggle 同语义):Verify 变体初态即终态,
+    # 缺闸误拖反破坏——华为实证 settings255 被 UI 压缩域吸入 217
+    if already:
+        try:
+            if already():
+                return {"ok": True, "why": "already-goal"}
+        except Exception:
+            pass
+    if not act_open_settings_category(sess, g, category_names):
+        return {"ok": False, "why": "category-not-found"}
+    d = sess.tool("describe_screen", {})
+    sb, how = find_slider_bounds(d.get("elements", []))
+    if not sb:
+        return {"ok": False, "why": "slider-not-found"}
+    x2 = sb[2] + 100  # 过冲钳位
+    return drag_slider_closed(sess, g, sb, how, probe, rng, +1, x2)
+
+
+def policy_slider_min(sess, g, category_names, probe=None, rng=None, already=None):
+    """通用滑块零程策略:与 max 同构反方向。"""
+    if already:
+        try:
+            if already():
+                return {"ok": True, "why": "already-goal"}
+        except Exception:
+            pass
+    if not act_open_settings_category(sess, g, category_names):
+        return {"ok": False, "why": "category-not-found"}
+    d = sess.tool("describe_screen", {})
+    sb, how = find_slider_bounds(d.get("elements", []))
+    if not sb:
+        return {"ok": False, "why": "slider-not-found"}
+    x2 = max(sb[0] - 100, 0)
+    return drag_slider_closed(sess, g, sb, how, probe, rng, -1, x2)
 
 def policy_open_app(sess, g, pkg):
     r = sess.tool("app_start", {"pkg": pkg})

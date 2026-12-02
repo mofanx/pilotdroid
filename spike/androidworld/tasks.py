@@ -31,13 +31,23 @@ def probe_fg_pkg(serial):
             return line.split("u0 ")[-1].split("/")[0].strip()
     return ""
 
+def _poll_probe(probe, serial, want, timeout=10.0):
+    """setup 生效确认(弱证据腿核销):svc 起动竞态致 before=0→after=0
+    空证据谱系——poll 至目标态确认,超时诚实返回实际态由 runner INVALID 闸判。"""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if probe(serial) == want:
+            return True
+        time.sleep(0.8)
+    return False
+
 def setup_wifi(serial, state):
     sh(serial, "svc", "wifi", "enable" if state == "on" else "disable")
-    time.sleep(1.5)
+    _poll_probe(probe_wifi, serial, state)
 
 def setup_bt(serial, state):
     sh(serial, "svc", "bluetooth", "enable" if state == "on" else "disable")
-    time.sleep(1.5)
+    _poll_probe(probe_bt, serial, state)
 
 def setup_bright(serial, v):
     sh(serial, "settings", "put", "system", "screen_brightness", str(v))

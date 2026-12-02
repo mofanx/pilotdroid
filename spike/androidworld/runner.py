@@ -22,9 +22,11 @@ def run_task(serial, t, log):
             out = awdrive.policy_toggle(sess, g, t["cat"], t["goal"],
                                         lambda: t["probe"](serial))
         elif t["kind"] == "slider_max":
-            out = awdrive.policy_slider_max(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"))
+            out = awdrive.policy_slider_max(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"),
+                                            already=lambda: t["validate"](serial))
         elif t["kind"] == "slider_min":
-            out = awdrive.policy_slider_min(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"))
+            out = awdrive.policy_slider_min(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"),
+                                            already=lambda: t["validate"](serial))
         elif t["kind"] == "openapp":
             out = awdrive.policy_open_app(sess, g, t["pkg"])
         else:
@@ -41,9 +43,15 @@ def run_task(serial, t, log):
             # 与工具缺陷分档。通用化:任何 system setting 皆适用,零任务特判
             tasks.sh(serial, "settings", "put", "system", t["setting"], str(t["target"]))
             time.sleep(0.6)
+            tasks.sh(serial, "settings", "get", "system", t["setting"])  # 首读丢弃
+            time.sleep(1.2)  # attr 时序 nit 核销:异步钳位最长 1s 级,双窗取后者
             rb = tasks.sh(serial, "settings", "get", "system", t["setting"]).strip()
             if rb != str(t["target"]):
                 attr = f"oem-structural-clamp(write {t['target']}->readback {rb})"
+            elif str(fin) not in (str(t["target"]), "?"):
+                # 第三档(t1):settings 层可直写但 UI 滑条压缩域不可达——
+                # 华为实证 write1/255 皆存而 UI 域[4,217],拖动被吸端点
+                attr = f"oem-ui-compressed-range(write ok,ui-plateau {fin})"
             else:
                 attr = "writable-direct(tool-defect)"
         rec.update(result="PASS" if ok else "FAIL", why=out.get("why", ""),

@@ -29,6 +29,11 @@ declare -A RESULTS
 
 ok()  { PASS=$((PASS+1)); echo "  PASS $1"; RESULTS["$1"]="pass"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL $1 :: $2"; RESULTS["$1"]="fail: $2"; }
+# skip(§111):fixture OEM 结构性缺失时诚实跳过——不计 PASS 不污染 FAIL,
+# 响亮行+summary 计数防静默(quicksearchbox 系 AOSP 应用,HarmonyOS 无此包
+# 实证:am start Error type 3 does not exist → query_text 锚点六级联 FAIL
+# 非产品缺陷)。存在性探测在 m2-setup 前置,SKIPQSB=1 时六题走此道。
+skip() { SKIP=$(( ${SKIP:-0} + 1 )); echo "  SKIP $1 :: $2"; RESULTS["$1"]="skip: $2"; }
 
 # MIUI's UiAutomation capture intermittently hands back a null bitmap
 # (`cap: null bitmap` in agent.log — a transient, not an agent defect).
@@ -192,6 +197,14 @@ echo "== M2: setup deterministic editable field =="
 # preceding inject/backend ops — window focus alone is not sufficient.
 # Launch → focus-wait → probe the anchor itself; relaunch up to 3 rounds
 # (~15s worst) before letting the family take its shot.
+# fixture 存在性探测(§111):quicksearchbox 是 AOSP 应用非跨 OEM 契约——
+# HarmonyOS 无此包(pm list 空+am start Error type 3),缺失时锚点族六题
+# 走 skip 诚实道而非级联 FAIL 污染口径。
+SKIPQSB=""
+adb -s "$DEV" shell 'pm list packages' 2>/dev/null | tr -d '\r' \
+  | grep -q '^package:com.android.quicksearchbox$' || SKIPQSB=1
+QSB_SKIP_REASON="quicksearchbox fixture absent (OEM-structural, §111)"
+[ -n "$SKIPQSB" ] && echo "  [m2-setup] quicksearchbox ABSENT — query_text 锚点族六题走 skip 道"
 for _ in 1 2 3; do
   # Curtain first: mid-run keyguard/pocket-mode (focus+tree = pkg
   # `android` only — observed) makes am start land behind it. WAKE +
@@ -218,6 +231,7 @@ $CLI query '{"id":"query_text"}' 2>/dev/null | grep -q '"found": *true' || {
 }
 
 echo "== M2-A8 QUERY found + structured node =="
+if [ -z "$SKIPQSB" ]; then
 Q=$($CLI query '{"id":"query_text"}' 2>&1) || true
 echo "$Q" | python3 -c 'import json,sys
 p=json.load(sys.stdin)["payload"]
@@ -225,14 +239,17 @@ assert p.get("found") is True, p
 n=p["node"]; assert "bounds" in n and len(n["bounds"])==4, n
 print("OK node bounds",n["bounds"])' >/dev/null 2>&1 \
   && ok "query_found" || bad "query_found" "$Q"
+else skip "query_found" "$QSB_SKIP_REASON"; fi
 
 echo "== M2-A8b QUERY attrs pruning: only requested fields returned =="
+if [ -z "$SKIPQSB" ]; then
 Q=$($CLI batch '[{"query":{"selector":{"id":"query_text"},"attrs":["text","bounds"]}}]' 2>&1) || true
 echo "$Q" | python3 -c 'import json,sys
 p=json.load(sys.stdin)["payload"]; n=p["results"][0]["data"]["node"]
 assert set(n.keys())=={"text","bounds"}, f"node keys={sorted(n.keys())} expected [text,bounds]"
 print("OK pruned",n)' >/dev/null 2>&1 \
   && ok "query_attrs" || bad "query_attrs" "$Q"
+else skip "query_attrs" "$QSB_SKIP_REASON"; fi
 
 echo "== M5-A1 QUERY class selector (className mapping) =="
 Q=$($CLI query '{"class":"android.widget.TextView"}' 2>&1) || true
@@ -260,7 +277,7 @@ echo "== M2-A9 wait_until hit (inside BATCH) =="
 adb -s "$DEV" shell 'am start -n com.android.quicksearchbox/.SearchActivityTransparent' >/dev/null 2>&1
 sleep 1.0
 W=$($CLI wait '{"id":"query_text"}' 3000 2>&1) || true
-echo "$W" | grep -q '"code": *"OK"' && ok "wait_until_hit" || bad "wait_until_hit" "$W"
+if [ -n "$SKIPQSB" ]; then skip "wait_until_hit" "$QSB_SKIP_REASON"; else echo "$W" | grep -q '"code": *"OK"' && ok "wait_until_hit" || bad "wait_until_hit" "$W"; fi
 
 echo "== M2-A10 wait_until TIMEOUT (impossible selector, 500ms) =="
 T0=$(date +%s%N)
@@ -275,18 +292,18 @@ sleep 1.2
 $CLI text "pdtest" >/dev/null 2>&1 || true
 sleep 0.4
 Q=$($CLI query '{"text":"pdtest"}' 2>&1) || true
-echo "$Q" | grep -q '"found": *true' && ok "text_visible" || bad "text_visible" "$Q"
+if [ -n "$SKIPQSB" ]; then skip "text_visible" "$QSB_SKIP_REASON"; else echo "$Q" | grep -q '"found": *true' && ok "text_visible" || bad "text_visible" "$Q"; fi
 
 echo "== M6-A1 TEXT unicode (ACTION_SET_TEXT is UTF-16 — no IME needed) =="
 $CLI text "试点pd" >/dev/null 2>&1 || true
 sleep 0.4
 Q=$($CLI query '{"text":"试点pd"}' 2>&1) || true
-echo "$Q" | grep -q '"found": *true' && ok "text_unicode" || bad "text_unicode" "$Q"
+if [ -n "$SKIPQSB" ]; then skip "text_unicode" "$QSB_SKIP_REASON"; else echo "$Q" | grep -q '"found": *true' && ok "text_unicode" || bad "text_unicode" "$Q"; fi
 
 echo "== M6-A2 QUERY pkg selector (owning package exact match) =="
 # foreground is quicksearchbox — the typed node lives in its window tree
 Q=$($CLI query '{"text":"试点pd","pkg":"com.android.quicksearchbox"}' 2>&1) || true
-echo "$Q" | grep -q '"found": *true' && ok "query_pkg" || bad "query_pkg" "$Q"
+if [ -n "$SKIPQSB" ]; then skip "query_pkg" "$QSB_SKIP_REASON"; else echo "$Q" | grep -q '"found": *true' && ok "query_pkg" || bad "query_pkg" "$Q"; fi
 Q=$($CLI query '{"text":"试点pd","pkg":"com.nonexistent.pkg"}' 2>&1) || true
 echo "$Q" | grep -q '"found": *false' && ok "query_pkg_neg" || bad "query_pkg_neg" "$Q"
 # foreground stays quicksearchbox — the batch query below anchors on it
@@ -841,7 +858,7 @@ ALIVE=$(adb -s "$DEV" shell 'ps -A -o ARGS' | grep -c "pilotdroid\.Agent" || tru
   || adb -s "$DEV" shell "nohup setsid env CLASSPATH=/data/local/tmp/pilotdroid/agent.jar app_process /data/local/tmp/pilotdroid pilotdroid.Agent </dev/null >/dev/null 2>&1 &"
 sleep 1
 
-echo "== summary: $PASS pass / $FAIL fail =="
+echo "== summary: $PASS pass / $FAIL fail / ${SKIP:-0} skip =="
 python3 - "$OUT/verify-$DEV.json" <<'EOF'
 import json,sys
 json.dump({"assertions":"see stdout","bench":json.load(open(sys.argv[1]))},
