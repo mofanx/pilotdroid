@@ -5411,3 +5411,46 @@ t_ms 从纯时间戳升为真实调度,全手势类型对齐 adb input 语义。
 **注入修复不在 v0.16.3**;修复改变 agent 行为语义(long-press 系统级
 效果生效=能力面变更,非纯内部修复),按仓库 agent.jar 随 minor 发件惯例
 裁决 v0.16.4 minor。前提:本批 Agent.java+agent.jar 入库(随本 commit)。
+
+---
+
+## §127 t10 v0.16.4 列车:满口径电池+四面发件+USB defer 正式入档
+
+### ① 满口径电池(修复 jar 双机部署 md5 逐字符核对 b7373dad)
+- verify:小米 **49/0/0**/华为 **43/0/6skip** 双机逐字基线零回归;
+- frozen-v1:小米 **11/11**/华为 **11/11** 双满分;
+- u2suite 小米 **24p/8s rc=0**;regression-pin PASS;
+- awdrive 基准行:t9 同 jar 双机 rename PASS(华为 33.0s/小米 27.2s)直接引用;
+- **touchstone 定性裁决**:xm 二连败(T1/T3 banner-miss)后单跑 **5/5 全通**
+  ——确定性回归必恒败,三连采样证 flake 谱系;T1 系修复前既有间歇档,
+  T3 入频率计跟踪(2f/1p 本轮);机制注记:命中横幅 2.5s 过期 vs 1.5s
+  轮询周期存在竞态窗(§77 过期修复的副作用面),与注入修复无因果链
+  (verify 双机含大量 tap 驱动断言全绿反证)。
+
+### ③ USB evict 野外挂账——正式 defer 入档
+- 复现条件:USB 对话框仅在物理拔插/USB 重协商时浮现,无法按需制造;
+  试验 adb reconnect 等软触发不能确定性复现(实证两试)。
+- 验证策略声明:机制逻辑已活体背书(permissioncontroller 分级驱散+
+  留痕重复实证;BACK_ONLY 分级代码审),USB 谱系(systemui)以**野外
+  确认制**收口——下次自然浮现时(日常插拔)取证回填;force-stop 红线
+  规避已分级正确,残余风险敞口低(最多 back 无效不清场,无系统伤害)。
+- defer 期限:两周内未见野外样本则升级为用户协助触发。
+
+### ④ 磁盘水位
+发件前 /home 100%(34M)——自救清理 cargo incremental 1.3G(可再生态,
+零用户数据触碰)解围至 1.3G 可用;大头(chrome cache/agent-hub/m11)
+仍待用户授权清单,EDQUOT 风险未根除。
+
+### ② v0.16.4 四面发件——全链核验终局
+- 电池绿后 tag push;release CI 首轮 macos job cancelled(v0.16.3 同谱系
+  runner flake,`--failed` rerun 不吃 cancelled 语义——**须全量 rerun**,
+  方法学钉入档),attempt 2 全绿。
+- 资产核验:**agent.jar sha 8974a5 与工作区修复版逐字符一致**——修复体
+  确入发件(对照:v0.16.3 资产 e2ba6a 系修复前旧 jar,升级语义硬证);
+  linux cli sha 逐字符过(首载截断猎获——gh download 弱网截断无校验,
+  sha 核对必要性自证);smoke --version 0.16.4 PASS。
+- PyPI 0.16.4 在架(pypi.yml success 40s);brew formula a31f1d6 push;
+  doc-drift 闸本地全 PASS(含补 0.16.3 changelog 漏段猎获)。
+- 发件级方法学钉:①macos cancelled→release skipped 静默链——release
+  缺失须主动核对资产存在性,不能凭 CI success 推断(首轮 run 状态
+  failure 而非 success,已自证响亮);②sha 核对抓真 trunc 下载。
