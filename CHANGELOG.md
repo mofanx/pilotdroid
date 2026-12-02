@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.16.4] — 2026-12-02
+
+### Fixed
+
+- **注入循环墙钟调度(long-press 系统级效果根修,agent 行为面)**——
+  inject 手势合成循环的 t_ms 从纯时间戳升为真实墙钟调度,对齐 adb input
+  语义:此前 long_click/长按手势事件序列在系统 input dispatcher 转换窗
+  丢失长按语义(华为录音机同坐标对照实证:agent 注入 events=11 视觉无多选,
+  adb input swipe 同参数正常入多选),修复后 long-press 系统级效果生效,
+  AndroidWorld AudioRecorderRecordAudioWithFileName 双机 FAIL→PASS。
+  单/多指针两路径同修。agent.jar 行为变更,随 minor 发件。
+
+## [0.16.3] — 2026-12-02
+
+### Added
+
+- **serve SIGTERM/SIGINT forward 清理**——进程级 forward 注册表追踪全部
+  本进程创建的 adb forward 规则(含 reconnect 重连分配),ctrlc handler
+  死亡前逐条 remove:serve 被杀不再泄漏 forward 孤儿(此前 bare serve
+  裸探针系泄漏主源,单机累积数百条)。SIGKILL 仍不可覆盖(内核语义),
+  残余由 setup 扫描兜底。
+- **awdrive long_press/press_back 原语+rename 多选链+前台劫持 evict**——
+  runner 检测 permissioncontroller/systemui 谱系前台劫持自动驱散
+  (分级:permissioncontroller 可 force-stop,systemui 族仅 back 键)。
+
+
 ## [0.16.2] — 2026-12-01
 
 ### Changed
