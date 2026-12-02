@@ -4748,3 +4748,31 @@ Error type 3 does not exist(结构性缺席非波动性不可见);小米对照�
 因计数入带恶化即信号;建议注释措辞收敛。
 附带正向证据:复核者误用 env-var 传参被 argv 护栏响亮 rc=2 拦截——
 护栏活体工作实证(误用即拦截,防零题空跑)。
+
+## 附114 v0.16.2 闭环电池+发件列车档(执行者 p3,2025-12-02,t5)
+
+### 满口径电池(全 rc=0/基线逐字)
+| 件 | 小米 | 华为 |
+|---|---|---|
+| verify-agent | **49/0/0skip** | **43/0/6skip**(skip 道双机首次同步全绿) |
+| frozen-v1 | 11/11(零 flake 开火) | 11/11(双机首次同步) |
+| u2suite | 24·0·8 | — |
+| ocr-touchstone | 4/5(T1  intermittent 文档化谱系:banner 文本在树 hit 未中=注入间断签名) | 5/5 |
+| regression-pin(host) | PASS | — |
+| awdrive 13 题基准行 | **12/1**(Max 纯 oem-structural-clamp128)史上最佳 | **11/2**(compressed-range 217/4)逐字复现 t1 |
+
+- awdrive 小米 12/1 较 t1 11/1/1 含 MaxVerify INVALID→PASS 环境方差(钳位时序),诚实注记;
+- 亮度族工具缺陷双机清零维持,全部非 PASS 皆 OEM 结构性终局归因。
+
+### 发件链自证第三次猎获
+release verify-tag 闸活体生效:**python/pyproject.toml 版本漏 bump(0.16.1≠0.16.2)**
+被闸响亮拦截——v0.16.0 断链教训入制后再产真缺陷。修:pyproject 同步+tag 重指
+`21000e8`+ls-remote 实存核对。发件前磁盘水位 4.0G 绿灯(92%)。
+
+### 四面发件终态(v0.16.2 闭环)
+- tag `21000e8` ls-remote 实存核对 ✓;release CI success,assets+SHA256SUMS 全到位;
+- **sha 核对**:linux 二进制下载件 sha256 `ae2e9cc…` 与 SHA256SUMS 逐字一致,`--version`=0.16.2;
+- hb-tap formula 更新 push——**复核级猎获:首轮 sha-url 位置错配(mac/linux 互换)自查自捕修正**,
+   url 感知重写后配对正确;
+- 本机升级 ~/.local/bin(无 brew 系手动二进制)+smoke:devices 三机在线+serve 握手 version 0.16.2;
+- 版本裁决:near_miss tier-2 诊断扩面 additive=patch 级,verify skip/flake 计系 dev/spike  tooling 不计产品面。
