@@ -5454,3 +5454,33 @@ t_ms 从纯时间戳升为真实调度,全手势类型对齐 adb input 语义。
 - 发件级方法学钉:①macos cancelled→release skipped 静默链——release
   缺失须主动核对资产存在性,不能凭 CI success 推断(首轮 run 状态
   failure 而非 success,已自证响亮);②sha 核对抓真 trunc 下载。
+
+## §128 t11 独立复核 t10 v0.16.4 发件列车(复核者 p2,2026-12-02)——全项 pass
+
+### 四面在架逐字核对(独立亲手复核非自报转述)
+| 面 | 证据 | 结论 |
+|---|---|---|
+| 远端 tag | `git ls-remote origin v0.16.4` = `c2dee41…` 与本地 tag 逐字一致 | ✓ |
+| GitHub assets | 7 件齐(agent.jar/whl/tar.gz/三平台 CLI/SHA256SUMS) | ✓ |
+| PyPI | `pypi.org/pypi/pilotdroid/json` latest=**0.16.4** | ✓ |
+| brew formula | version 0.16.4,linux sha `75ae3747…` 与 release SHA256SUMS 逐字 | ✓ |
+
+### 注入修复体入件三向 sha 逐字(本轮复核最高价值项)
+release 下载 agent.jar = 工作区 agent.jar = SHA256SUMS 登记值
+`8974a526221267b8b65850eb492f94bbc9c49d1688fab0fa19713c37bd7140b6`
+三向逐字——t8 墙钟调度修复体确在架内,非纸面发件。
+
+### 电池数字抽查(原始产物直查非 ledger 转述)
+frozen 小米 11/11(`/tmp/t10f-xm2.log`)/华为 11/11(`t10f-hw2.log`);
+verify 小米 49 pass(`t10v-xm.log`)/华为 43 pass(`t10v-hw.log`)——
+四件原始日志 grep 直出与 t10 自报逐字一致。
+
+### 注入修复活体 smoke(升级后通道验证一发)
+华为录音机实机 long_click 900ms:wallcost=**0.92s**(实驻留),
+多选底栏 `['分享','删除','更多']` 三件套在 a11y 树——**PASS**。
+墙钟调度在 release 同 sha 部署体上活体生效,退多选留净态。
+
+### 复核方法学注记
+本轮复核无猎获——但「无猎获」本身是四面逐字+三向 sha+原始日志
+直查后的结论,非转述放行。t10 的 macos-cancelled 静默链捕获与
+磁盘自救为列车护航实证,发件链自证机制第五次经受住实战。
