@@ -18,7 +18,7 @@ fi
 
 set -u
 # 被测发布版本；下个 milestone 只需改这一处（或 env 覆盖）。
-VER="${PILOTDROID_SMOKE_VER:-0.16.0}"
+VER="${PILOTDROID_SMOKE_VER:-0.16.3}"
 SERIAL="${1:-${PILOTDROID_SERIAL:-}}"
 ADB=(adb); [ -n "$SERIAL" ] && ADB+=( -s "$SERIAL" )
 V="$(mktemp -d)"; trap 'rm -rf "$V"' EXIT
