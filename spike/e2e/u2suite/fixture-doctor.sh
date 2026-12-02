@@ -70,7 +70,15 @@ fi
 adb -s "$SERIAL" push "$APK_CACHE" /data/local/tmp/fixture.apk >/dev/null
 
 say "installing (agent a11y will auto-confirm the 10s dialog)…"
-adb -s "$SERIAL" shell pm install -r -t --bypass-low-target-sdk-block \
+# --bypass-low-target-sdk-block 系 API34 引入(t8 实证:API31 华为 PM
+# 直接 Unknown option 安装全败——此前被「已装」遮蔽)——按 sdk 条件化,
+# 通用规则零 OEM 特判
+SDK=$(adb -s "$SERIAL" shell getprop ro.build.version.sdk | tr -d '\r')
+BYPASS=""
+if [ "${SDK:-0}" -ge 34 ] 2>/dev/null; then
+    BYPASS="--bypass-low-target-sdk-block"
+fi
+adb -s "$SERIAL" shell pm install -r -t $BYPASS \
     /data/local/tmp/fixture.apk &
 INSTALL_PID=$!
 
@@ -202,9 +210,17 @@ while time.time() < deadline and page < 8:
         continue
     clean_streak = 0
     hit = None
+    # 分页选靶(t6 两页振荡根修):列表页推进靠「继续」,详情页授权靠
+    # 「始终允许」——跨页文档序首匹配必振荡;按优先级序非文档序扫
+    priority = ('继续', '始终允许', '仅使用期间允许', '确定', '允许')
+    cands = []
     for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-        if m.group(1) in ('确定', '继续', '始终允许', '允许'):
-            hit = m; break
+        if m.group(1) in priority:
+            cands.append(m)
+    for want in priority:
+        hit = next((m for m in cands if m.group(1) == want), None)
+        if hit:
+            break
     if not hit:
         print("review page without known button — leaving for user", flush=True)
         break
@@ -214,7 +230,26 @@ while time.time() < deadline and page < 8:
     c.inject_tap(x, y, wait_finish=True)
     page += 1
     time.sleep(0.8)
-print("done" if flushed else "WARN: review flush unconfirmed (late page may remain)", flush=True)
+if flushed:
+    # masquerade 根修(§133):a11y 缺席单证假达标实证——终态必须
+    # mCurrentFocus 离链双证,fg 仍 permissioncontroller 则降级 WARN
+    import subprocess as _sp
+    try:
+        fg = _sp.run(['adb', '-s', sys.argv[2], 'shell', 'dumpsys', 'window'],
+                     capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        fg = ''
+    focus = ''
+    for line in fg.splitlines():
+        if 'mCurrentFocus' in line:
+            focus = line
+            break
+    if 'permissioncontroller' in focus:
+        print("WARN: flush masquerade-guard — fg still permissioncontroller, chain not cleared", flush=True)
+    else:
+        print("done", flush=True)
+else:
+    print("WARN: review flush unconfirmed (late page may remain)", flush=True)
 PYEOF
 
 # a11y 冻结缓解(§119 实证):HarmonyOS 上 permissioncontroller 审查窗

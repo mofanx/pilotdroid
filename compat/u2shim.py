@@ -1141,8 +1141,63 @@ class Device:
             else ["adb", "shell", "am", "start", "-n", comp]
         if self._sh(cmd) != 0:
             return False
+        self._flush_review_chain_inband()
         return self.app_wait(pkg, timeout=wait_timeout, front=True) \
             is not None
+
+    # ---- 带内 evict(t1 具名正确修复点,§129/§133):HarmonyOS 审查链随
+    # 冷起动 mid-test 复现,preamble 打不到未生之敌——app_start 后立刻
+    # 有界清链。分页选靶(列表页「继续」推进/详情页「始终允许」授权),
+    # mCurrentFocus 离链为终态;通用化零题面特判。----
+    _REVIEW_FG = "com.android.permissioncontroller"
+    _REVIEW_PRIORITY = ("继续", "始终允许", "仅使用期间允许", "确定", "允许")
+
+    def _foreground_pkg(self):
+        import re
+        rc, out = self._sh_out(["adb", "shell", "dumpsys", "window"]) \
+            if hasattr(self, "_sh_out") else (1, "")
+        if rc != 0:
+            try:
+                import subprocess
+                serial = getattr(self, "serial", "") or os.environ \
+                    .get("PILOTDROID_SERIAL", "")
+                r = subprocess.run(["adb", "-s", serial, "shell",
+                                    "dumpsys", "window"],
+                                   capture_output=True, text=True, timeout=10)
+                out = r.stdout
+            except Exception:
+                return None
+        for line in out.splitlines():
+            if "mCurrentFocus" in line:
+                m = re.search(r"([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)/", line)
+                if m:
+                    return m.group(1)
+        return None
+
+    def _flush_review_chain_inband(self, max_pages=8):
+        import re
+        import time
+        for _ in range(max_pages):
+            if self._foreground_pkg() != self._REVIEW_FG:
+                return
+            try:
+                xml = self.dump_hierarchy()
+            except Exception:
+                return
+            hit = None
+            cands = list(re.finditer(
+                r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+                xml))
+            for want in self._REVIEW_PRIORITY:
+                hit = next((m for m in cands if m.group(1) == want), None)
+                if hit:
+                    break
+            if not hit:
+                return
+            x = (int(hit.group(2)) + int(hit.group(4))) // 2
+            y = (int(hit.group(3)) + int(hit.group(5))) // 2
+            self._sh(["adb", "shell", "input", "tap", str(x), str(y)])
+            time.sleep(0.9)
 
     def app_stop(self, pkg):
         self._check_pkg(pkg)

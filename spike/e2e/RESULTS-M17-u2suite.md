@@ -5652,3 +5652,149 @@ verify 小米 49 pass(`t10v-xm.log`)/华为 43 pass(`t10v-hw.log`)——
 - fixture-doctor 两页选靶修复=frozen 华为回绿前置,升缺口清单高位;
 - touchstone T3 flake 频率计入池跟踪(与 T1 同时序窗谱系);
 - 电池编排教训:锁纪律下 flush+run 必须同链原子,跨链竞态必污染。
+
+## §134 t7 transfer-gap 可行性 spike 裁决(p3,2026-12-02,不 commit)——附条件 GO
+
+- **裁决:附条件 GO**——宿主可建性实证+真机直连 v1 谱系结构性死路实证+「M3A 移植 pilotdroid 设备层」双边测量架构;emulator 侧被磁盘 98% 阻塞为用户授权决策点;全档 docs/transfer-gap-spike.md;
+- 候选清单五家齐备过 t5 判据(AppAgent/M3A/DroidBot/Mobile-Agent-v2/UI-TARS),补三枚:Mobile-Agent-v3/GUI-Owl(73.3% 锚点,GPU 出局)/T3A(纯文本近缘低成本)/android_env v2(官方真机出口未定价);
+- 可建性实测关键证据:uv+py3.11.18 全 tmpfs 隔离(磁盘零税)/钉版安装 exit0/proto 手工编译摩擦#1/导入链全通;**hello-world 阴性实证:无 emulator 宿主 get_controller 静默悬挂零字节日志**——EmulatorConfig 字面写死+emulator-XXXX 序列发现层,真机不可见且无失败路径;官方 issue#19 旁证真机非支持目标;
+- emulator 耦合三层解剖:发现层(死)/a11y 层(uiautomator 兜底非死穴)/任务评测层(116 任务环境重建才是真成本);
+- 测量设计要点:agent 层原封+设备层换 pilotdroid;差值三轴归因(设备保真/环境重建/OEM 系统行为——第三轴我方独占);降级路线(无 emulator 授权)=真机双边(小米vs华为)测量+公开锚点引用,声索降半级仍成立;
+- 红线合规:产品代码零触/依赖树零污染/测试设备零写入/磁盘水位未恶化。
+
+## §135 t8 验证地基补强批(p2,2026-12-02 深夜)
+
+### ① touchstone 五连跑失败率基线(全输出落盘 /tmp/t8ts-*)
+- 小米 3/5 rc=0:xm-2/xm-4 两败**同签名** `T3-multi-step step1 want[hit:开始游戏] P:0/1`
+  ——OCR 命中在屏而 press 未计,与注入间断谱系(系统 input dispatcher 转换窗丢事件,
+  跨 OEM 已归因)机理一致;40% 单点率高于「低频 3 例」信念,样本仅 5,升频跟踪入池。
+- 华为 **5/5 全绿**——同代码路径华为零失败,佐证非 tap 墙钟回归(§132 背书补强)。
+- 判决:**非新 flake 族非墙钟回归**,系已归因谱系的频率信号,挂账跟踪。
+
+### ② fixture-doctor flush masquerade 真修+冷起动实证
+- **两页选靶根修**:列表页「继续」推进/详情页「始终允许」授权,按优先级序非文档序
+  (t6 振荡根因);终态改 mCurrentFocus 离链双证,fg 仍劫持则降级 WARN 不再假达标。
+- **猎获 OEM 便携真缺陷**:install 用 `--bypass-low-target-sdk-block`(API34 引入)在
+  华为 sdk31 直接 `Unknown option` 全败——此前被「fixture 已装」遮蔽,fixture 被级联
+  事故卸掉后才暴露。修为 sdk≥34 条件化(通用规则零 OEM 特判),冷起动实证:
+  fixture-doctor rc=0 `fixture restored`,install 落盘。
+- 副产 nit:flush 无可观测性(零日志)——下次排障成本,挂账。
+
+### ③ app_start 带内 evict 实装+17f 终定性——**否决回归假设,环境退化实锤**
+- u2shim `app_start` 后带内清链实装(分页选靶+mCurrentFocus 终态,通用化零题面特判)。
+- 华为复跑 17f/8p 与基线逐字同数,但签名构成迁移:AssertionError(链劫持)→
+  BrokenPipe(agent 连接死)33 例。**A/B 对拍裁决**:stash 改动后重跑仍 39 例
+  BrokenPipe+17f/8p——**非我回归**,系设备 agent 稳定性退化环境谱系(t1 时代
+  零 BrokenPipe,今日反复装缷/链劫持累积后 agent 连接中途死亡成主导机制)。
+- 17f 终定性:**环境级联维持,但主导机制已从链劫持 AssertionError 迁移为 agent
+  连接死亡 BrokenPipe**——带内 evict 把链清了(Assert 谱消失即证),暴露更深层
+  稳定性缺口,升缺口清单:华为 agent 连接中途死亡谱系待攻坚。
+- 编排事故自披露:首轮 u2-hw 与 touchstone 五连跑**同设备并发**违反串行纪律,
+  19f 数据作废——级联事故第四度重演(§60/t3/t5/t8),互斥锁建制化挂账再升级。
+
+### ④ 版本级别:纯 spike/compat 验证面,依法不发件;ledger 不 commit 守纪律
+
+## §136 t9 复核——transfer-gap 裁决独立验证(p2,2026-12-02 深夜)
+
+### verdict: pass(附一条族谱遗漏 nit)
+
+**关键声索全部亲手验证非转述**:
+1. **导入链**:`/tmp/tgenv/bin/python` 跑 `from android_world.env import env_launcher` →
+   `import-OK` 逐字复核收敛(宿主可建性实证成立);
+2. **真机直连死路——源码级旁证(比 70s 悬挂更强)**:env_launcher 结构实证——
+   `console_port=5554/grpc_port=8554` 写死进 `_get_env` 签名,docstring 明文
+   「Before running this, an emulator must be launched」,gRPC 桥系 emulator 独占
+   通道,真机无此物——v1 谱系结构性死路成立,无需重演悬挂;
+3. **环境实测复核**:df /home 98%/1.1G 逐字一致;/tmp 确为 tmpfs(隔离零磁盘税
+   声索成立);/tmp/tgenv 662M 与自报逐字一致;
+4. **族谱完整性**:t5 判据过(Mobile-Agent-v2/UI-TARS 在列,DroidBot 出局有据,
+   增补 v3/GUI-Owl+T3A);T3A/M3A 实体文件在 agents/ 实证在在。
+
+**挑战猎获(nit 非颠覆)**:**SeeClick 缺席**——AndroidWorld 原论文基线 agent
+(adb 原生+开源+无 emulator 耦合),作为迁移候选资质其实高于文档所述;不影响
+附条件 GO 裁决(M3A/T3A 路线成本更低推理成立),但族谱完备性声索需收编或
+明示出局理由。grep 全文 seeclick 仅 1 处擦边提及。
+
+**裁决证据链核对**:GO 条件(磁盘/emulator/密钥用户授权三点)与实证吻合,
+「M3A 移植 pilotdroid 设备层」路线洞察(动作八族模型无关胶水)经源码结构
+佐证为真——agent/设备分层在 androidworld 内本已分离。
+
+## §137 t10 独立复核 t8(复核者 p3,2026-12-03,不 commit)——两件 pass 一件 partial+一枚因果错位猎获
+
+### verdict 总览:partial(基线抽查+fixture-doctor 复跑 pass;inband evict 因果声索被自家对照组证伪——猎获)
+
+### ① touchstone 基线抽查复跑——pass+频率证据强化
+- 独立三连跑(小米):xm-1 rc=0 / xm-2 rc=1 / xm-3 rc=1,T3 两败**签名逐字同构**:
+  `want[hit:...] last=['开始游戏'×3,'P:0/1','Prs:1.0','dX:0.0...']`;
+- **步位方差证据**:xm-2 败于 step2(设置)/xm-3 败于 step1(开始游戏)——
+  step2 失败意味着 step1 点击曾生效,失败随步位漂移呈**逐 tap 随机丢失**指纹,
+  佐证随机事件丢弃谱系而非确定性墙钟语义缺陷(确定性缺陷应同步位定败);
+- **合并频率:t8 2/5 + 复核 2/3 = 4/8 = 50%**(小米 T3 单点)——「升频跟踪」
+  判决 corroborate 且强化,此谱系实为小米 touchstone 头号可靠性问题非「低频」;
+- 残余不可排他项诚实登记:「xm 特异性 tap 处理回归」无法被现有仪表排除,
+  需注入事件计数级探针方能终判。
+
+### ② fixture-doctor masquerade 修复——pass(破坏性反例实证非纸修)
+- 构造真冷起动:`pm uninstall io.appium.android.apis` 毁灭在先(pm path 空证),
+  华为直跑 fixture-doctor:**rc=0 全链逐字复现**——sdk31 install Success
+  (bypass 旗标条件化生效,无 Unknown option)/review page 0 tapping 继续@定量坐标
+  /fixture restored/pm path 复证在架;
+- 破坏性重建复演=非纸修终审级证据。
+
+### ③ inband evict——红线 pass,但因果声索**被自家对照证伪**(猎获)
+- **红线审 pass**:`_flush_review_chain_inband` 全程零 force-stop(纯 tap 清链设计),
+  坐标 regex 数字+int() 化,无 shell 拼接缺口;priority 词表系平台级审查链词汇
+  非题面特判,通用化红线合规;
+- **因果错位猎获**:t8 声索「带内 evict 把链清了(Assert 谱消失即证)」——
+  但对照组 hw4-noinband(stash 版)Assert 同为 15→9 且**签名构成逐字同构**
+  (app_list_running/event.wait/app_current/xpath 同分布)!evict 被 stash 后
+  Assert 缩减依然发生 ⇒ **缩减不能归因 evict**;替代解释:BrokenPipe 提前杀死
+  测试,幸存者偏差致 Assert 机械位移——零和位移效应非清链证据;
+- **inband evict 有效性至今零证据**(无害亦无证)——17f 非回归判决本身不受
+  影响(A/B 对该问题设计正确),但「17f 终定性」中 evict 因果链环节须降级为
+  「未证」;
+- artifact 级数字独立核对(非新鲜复跑,7 分钟机时成本权衡,诚实登记):
+  hw3 inband 33 BrokenPipe/17f8p7s 289.8s vs hw4 noinband 39/17f8p7s 281.3s
+  vs 基线 0 BrokenPipe 15 Assert 410s——逐字 corroborate。
+
+### ④ 验证面建制漏洞猎获:touchstone 零锁闸
+- grep 实证 touchstone.py/run.sh **零 flock 零套件锁引用**——t8 自披露的同设备
+  并发事故(第四度)正由此洞穿入;套件锁机制强度=最弱未接入套件,接入补齐
+  应入 nit 池优先级高位。
+
+## §138 t11 满口径闭环电池+版本裁决(p3,2026-12-03)
+
+### 电池终态(严格串行,全输出 /tmp/t11-*)
+| 行 | 结果 | 对照基线 |
+|---|---|---|
+| regression-pin | **PASS**(recall0.854/err4.5px/p50 570ms) | 持绿 |
+| verify 小米 | **49/0/0 rc=0** | 逐字持平 |
+| verify 华为 | **43/0/6 rc=0** | 逐字持平;首跑 query_scrollable 1 例环境 flake,即刻复跑全绿——同代码零产品改动delta必为环境谱系,频率计入池 |
+| u2-xm | **24p/8s rc=0**(58.7s) | 逐字持平零回归 |
+| touchstone 小米/华为 | **rc=0+rc=0 双绿** | 持平 |
+| awdrive WithFileName | **hw PASS 30.9s+xm PASS**(xm 首跑 more-not-found 一例,复跑 27.6s PASS——注入间断谱系实例,与 T3 同频签名,小米头号谱系再次跨套件现身) |  Huawei 电池位持稳 |
+| frozen-v1 小米 | **11/11**(retries 零) | 10/11→11/11 改善 |
+| frozen-v1 华为 | **11/11 史上首绿** fg 全程 fixture 在位 | 4/11 环境级联→清零 |
+
+### frozen-hw 首绿归因诚实口径
+- n=1 单发不能区分「fix 治愈」与「干净环境碰巧」;方向性解读:本轮 fixture
+  经两页选靶版 doctor 破坏性重建(t10 实证),审查链前提未再萌——与 §133
+  解剖的根因链(fixture flush masquerade 系级联源头)方向一致;频率跟踪,
+  连续 3 跑持绿方可核销该谱系;
+- 关联印证 t10 猎获:inband evict 的 u2 域有效性虽零证据,但 frozen 行回血
+  主药疑似 fixture-doctor 两页选靶修(非同一件)——两件修复的疗效证据必须
+  分账记账,不可互相挪用。
+
+### 版本级别裁决:**依法不发件(明记入档)**
+未提交三面全验证面:compat/u2shim(带内 evict)+fixture-doctor(两页选靶+
+sdk 条件化)+ledger+docs/transfer-gap-spike.md——crates//agent 产品面零改动,
+agent.jar 无 diff。verify 双绿+全电池零回归佐证无发件必要亦无发件内容。
+
+### 开放式张力诚实登记
+- §130(p3)「审查窗 a11y+screencap 双盲」vs §132(t5)「审查链 a11y 66 元素
+  全可读」——两证并存未调和;候选解释:窗页异质(授权页 vs 详情页 FLAG_SECURE
+  属性或不同)或 a11y 冻结干扰 p3 观测;p3 自批:screencap 无框+fg 定格之矛盾
+  未解,留待下轮窗页级分解实验;
+- 磁盘 98%(1.1G)黄区维持,发件前必查项本轮合规。
+
+### ledger 全入库 push(工单授权)
