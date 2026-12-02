@@ -79,9 +79,32 @@ jobs:
           name: python-dist
           path: dist/
 
+  # 静默链护栏(t10 macos-cancelled 实战+t5 复核驱动实装):matrix 单腿
+  # cancelled 时 needs 依赖默认静默 skip——release 不出件且 workflow 不红。
+  # always() guard 把静默 skip 转为响亮 failure;dispatch 冒烟场景
+  # verify-tag/release 按设计 skipped,宽容放行(push 外不强制)。
+  guard:
+    if: always()
+    needs: [verify-tag, cli, python-dist]
+    runs-on: ubuntu-latest
+    steps:
+      - name: fail loudly when any dependency did not succeed
+        run: |
+          vt="${{ needs.verify-tag.result }}"
+          cli="${{ needs.cli.result }}"
+          pyd="${{ needs.python-dist.result }}"
+          echo "verify-tag=$vt cli=$cli python-dist=$pyd event=${{ github.event_name }}"
+          bad=0
+          [ "$cli" = "success" ] || { echo "::error::cli matrix not success ($cli) — cancelled/failed leg would silently skip release"; bad=1; }
+          [ "$pyd" = "success" ] || { echo "::error::python-dist not success ($pyd)"; bad=1; }
+          if [ "${{ github.event_name }}" = "push" ]; then
+            [ "$vt" = "success" ] || { echo "::error::verify-tag not success ($vt)"; bad=1; }
+          fi
+          exit $bad
+
   release:
     if: github.event_name == 'push'
-    needs: [verify-tag, cli, python-dist]
+    needs: [verify-tag, cli, python-dist, guard]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

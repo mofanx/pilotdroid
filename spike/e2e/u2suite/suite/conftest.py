@@ -69,6 +69,63 @@ def _device_fixture_guard():
         pytest.exit(f"fixture broken: {reason}", returncode=2)
 
 
+# --- 逐题前台劫持 evict(awdrive runner.py §124 机制移植)---------------
+# 17f 假失败谱系:HarmonyOS permissioncontroller 审查链/USB 对话框在
+# 测试中段浮到前台,u2 操作打在劫持窗上。逐题 preamble 检查前台包,
+# 分级驱散:permissioncontroller=审查残留可 force-stop;
+# systemui/settings=系统关键径 back-only(force-stop systemui=杀系统UI)。
+_HIJACK_FORCESTOP = {"com.android.permissioncontroller"}
+_HIJACK_BACK_ONLY = {"com.android.systemui", "com.android.settings"}
+
+
+def _fg_pkg_evict(serial):
+    """awdrive _fg_pkg 移植:dumpsys window 的 mCurrentFocus/mFocusedApp"""
+    import subprocess
+    try:
+        r = subprocess.run(["adb", "-s", serial, "shell", "dumpsys window"],
+                           capture_output=True, text=True, timeout=10)
+    except Exception:
+        return None
+    import re
+    for line in r.stdout.splitlines():
+        if "mCurrentFocus" in line or "mFocusedApp" in line:
+            m = re.search(r"(?:^|\s)([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)/", line)
+            if m:
+                return m.group(1)
+    return None
+
+
+def evict_hijackers_once(serial, log=print):
+    """单发驱散:前台属劫持谱系则按分级处理,返回驱散记录或 None"""
+    import subprocess
+    import time
+    pkg = _fg_pkg_evict(serial)
+    if pkg not in _HIJACK_FORCESTOP | _HIJACK_BACK_ONLY:
+        return None
+    subprocess.run(["adb", "-s", serial, "shell", "input keyevent 4"],
+                   capture_output=True, timeout=5)
+    time.sleep(0.8)
+    pkg2 = _fg_pkg_evict(serial)
+    if pkg2 in _HIJACK_FORCESTOP and pkg2 != "com.android.systemui":
+        subprocess.run(["adb", "-s", serial, "shell", f"am force-stop {pkg2}"],
+                       capture_output=True, timeout=5)
+        time.sleep(0.6)
+        return f"{pkg2}/force-stop"
+    return f"{pkg}/back" if pkg2 == pkg else None
+
+
+@pytest.fixture(autouse=True)
+def _hijack_evict_guard():
+    """逐题 preamble:前台劫持谱系有界驱散(2 发为界非死循环)"""
+    import os
+    serial = os.environ.get("PILOTDROID_SERIAL", "ba0d072d")
+    for _ in range(2):
+        rec = evict_hijackers_once(serial)
+        if not rec:
+            break
+    yield
+
+
 @pytest.fixture(scope="module")
 def d(device):
     _d = device

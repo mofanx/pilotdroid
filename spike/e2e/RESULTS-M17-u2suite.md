@@ -5484,3 +5484,171 @@ verify 小米 49 pass(`t10v-xm.log`)/华为 43 pass(`t10v-hw.log`)——
 本轮复核无猎获——但「无猎获」本身是四面逐字+三向 sha+原始日志
 直查后的结论,非转述放行。t10 的 macos-cancelled 静默链捕获与
 磁盘自救为列车护航实证,发件链自证机制第五次经受住实战。
+
+## §129 地基清算主线①注入/矩阵面(p2,2026-12-02,不 commit)
+
+### ① MOVE 合并裁决实验——假设**证伪**,压缩域结构性**坐实**(双通道钳位逐字)
+对照设计:agent 墙钟修复体 swipe(events=62)vs adb 裸 `input swipe`
+(系统级真时序二进制)同坐标同参数(816,430→2425,1100ms)各一发,
+华为显示设置亮度条(settings 读回硬证):
+- agent 拖后 brightness=**217**;复位 28;**adb 裸流拖后=217 逐字相同**;
+- 裁决:若 vsync 批 MOVE 合并是病因,adb 真时序流应达更高值——
+  两通道钳位逐字一致证明**天花板在值域映射本身非注入时序**;
+- p2 上轮独立观点的 MOVE 合并假设就此证伪(入档防重提),
+  华为亮度 217/小米 128 压缩域结构性归因**升级为双通道实证级**。
+- 附带实证:墙钟修复后 agent 通道与系统二进制通道效果等价——
+  注入面与 adb 语义对齐的又一直接证据。
+
+### ② injection×12 族精准点射——**无站立靶**,谱系清零实证
+- 最近四批 jsonl 全扫描:FAIL 内 why 含 inject/events 签名者**零**;
+- 原首发受害谱系 wifi 族(§96 导航首 tap events:1 族)双机点射:
+  **小米 4/4 + 华为 4/4 全 PASS**;
+- 结论:§98 retry 防御+t8 墙钟修复双重落地后,注入间断谱系在
+  awdrive 矩阵无存活个体。ledger 历史 12 例系修复前时代存档非站立靶。
+
+### ③ u2suite evict 接入+华为复跑——17f 逐字复现,但机制解剖再深一层
+- conftest 实装逐题 preamble evict(awdrive §124 移植,分级:
+  permissioncontroller force-stop/systemui·settings back-only);
+- 华为全套件复跑:**17f/8p/7s 与基线逐字一致**(442.7s);
+  失败簇高度集中:test_xpath×8+test_simple×4+session×2+watcher/settings/appmgr;
+- **机制解剖决定性证据**:套件收尾即刻前台实测定格
+  `com.android.permissioncontroller`——审查链在**测试中段**随 fixture
+  app 冷起动复现,pre-test preamble evict 打不到未生之敌;
+  逐题 17 个失败与基线同构佐证:evict 开火但火力落在错误时间窗;
+- **17f 终定性**:parity 缺陷**核销维持**(凭§既存隔离实验——手动清链后
+  test_get_text 1.8s PASS+本轮失败簇全落冷起动族的环境签名);
+  环境级联机制定位精确化:正确修复点=**app_start 时点在带 evict**
+  (u2shim 会话/起动路径内嵌),非 pre-test preamble——下轮机制设计
+  已具名,本轮不编造数字;
+- pre-test evict 实装保留不撤:对测试起跑线已前台劫持场景仍有效,
+  诚实登记为「必要非充分」。
+
+### ④ 方法学注记
+- 裁决实验文化再验:MOVE 合并假设提出者本人设计对照证伪自家假设——
+  双通道钳位逐字是最廉价的终审;
+- 「数字逐字不变」二连(fixture-doctor 时代+本轮)教训升级:
+  **机制的时间窗错位**与机制缺失在纸面数字上不可分——归因必须回答
+  「火力落在哪个时间窗」。
+
+## §130 t4 独立复核 t1(复核者 p3,2026-12-02,不 commit)——三案 verdict + 复核者自身污染链全披露
+
+###  verdict 总览:**pass**(① MOVE 裁决双通道钳位逐字复现确认 / ② wifi 抽查 corroborate / ③ evict 红线合规+机制一致性独立佐证)
+
+### ① MOVE 裁决实验清洁台复跑——agent/adb 双通道 217/217 逐字钳位,t1 结论确认
+- 清洁条件三要件:前台 mCurrentFocus=DisplaySettingsActivity(无劫持)+页顶滑条可视(滚屏复位)+正确设备 forward(tcp:17941→华为);
+- **agent 通道(steps=60,events=61):brightness 28→217**;复位 28 后 **adb 通道(input swipe 裸流):28→217**——双通道钳位逐字,合并假设证伪成立,压缩域结构性坐实(双通道实证级维持);
+- 细节 corroborate:thumb 视觉实测定位置信(825,431)与 t1 坐标 (816,430) 吻合。
+
+### ② wifi 谱系点射抽查——corroborate
+- 小米 SystemWifiTurnOffVerify 单发 PASS(already-goal,9.6s)——与 t1「小米 4/4」一致(1/4 抽样)。
+
+### ③ u2suite evict 红线审+机制独立佐证——pass(未复跑全套件)
+- conftest.py 红线合规:`am force-stop {pkg2}` 的 pkg2 必经 `_HIJACK_FORCESTOP` 白名单成员判定,插值目标实为字面常量+regex 严格字符集二次抽取(AGENTS.md 豁免类二),非外部输入直通——**合规**;nit:`pkg2 != "com.android.systemui"` 为死条件(pkg2∈forcestop 集时恒真),无害;
+- **机制独立佐证(非复跑但系第一手)**:本轮复核中途华为前台 permissioncontroller ReviewPermissionsActivity **自行浮现**并被 mCurrentFocus 实测定格——审查链自发复现谱系在复核者机上第一时间内再确认,t1「mid-test 复现/preamble 时间窗错位」解剖与独立观测一致;
+- 全套件 7 分钟复跑未执行(套件锁+机时成本),记 partial 口径内的诚实缺口。
+
+### ④ 复核者自身污染链全披露——方法学教训三枚(本轮最值钱产出)
+1. **forward 端口错配污染**:复核者全程误用 tcp:17932(实归**小米** ba0d072d)对华为实验台注入——agent events 计数为真(打在小米屏上),华为台零效应,一度误判「agent 注入黑洞/双后端失效/重启无效」并几乎产出推翻 t1 的反例。HELLO 行 `display:[1440,3200],sdk:34` 破功(华为 API31/2560×1600)。**教训:跨设备实验必须验 HELLO display/sdk 指纹再开火**;forward 无设备命名约定是结构性陷阱,建议计入方法学钉;
+2. **FLAG_SECURE 安全窗双通道观测盲区实证(声索级新证据)**:permissioncontroller 审查窗在台期间,screencap 呈现**下层 settings 页面视觉完整**(审查窗完全不入帧!)且 a11y 树同样隐形——**唯一可靠探针是 dumpsys mCurrentFocus**。此前 §119 证 a11y 盲区,本轮升级:连视觉 fusion(screencap+OCR)在 FLAG_SECURE 前同样失明,安全窗探测的**唯一完备路径=窗口焦点元数据**——fusion SOTA 论据须因此修正边界,evict 的 dumpsys 机制被反向证明为不可省略;
+3. **「重启无效」伪证链**:agent 重启后注入仍无效曾被视为 wedge 否证——实因端口仍错。污染链未清前一切通道结论皆不可信。
+
+### ⑤ forward 泄漏卫生 nit
+- adb forward --list 100+ 孤儿规则沉积(双机混杂,tcp 端口段散乱)——verify/setup step6 之外的长期沉积,建议下轮清理入 nit 池。
+
+## §131 t5 独立复核 t2+t3——**存在性核查阴性**,复核 defer(复核者 p2,2026-12-02,不 commit)
+
+### 三面穷尽核查(复核存在性纪律,§空复核先例同制)
+| 面 | 核查结果 |
+|---|---|
+| ①ledger 本轮 t2/t3 段 | **无**——全文 grep 吞吐税/五连跑/transfer-gap 可行性/候选清单/OCR fusion 零命中(§130 为 t4 对我 t1 的复核,非 t2/t3 产出) |
+| ②工作区改动 | git status 仅 ledger+conftest(皆我 t1 产);release.yml 零 diff——macos 护栏产物不存在;test_u2shim.py mtime Nov 29 非本轮 |
+| ③/tmp 本轮产物 | 22:00 后新生仅 t4 复核(p3)取证 png 与我 t1 日志——touchstone 五连跑/吞吐税/transfer-gap 环境实测零 artifact |
+
+### 复核 verdict:t2/t3 **deferred-nonexistent**(非 fail——执行或仍进行中)
+- 调度时序错位登记:t5 复核指令到达时 t2/t3 产出未落地——
+  复核链空转防护=存在性核查前置,避免纸面复核(项目史第三次实践);
+- 备 t2/t3 产物落地后复核清单(免重组):①吞吐税量化复算——
+  touchstone 时间戳序列算术独立复算非转述;②OCR fusion 可读性——
+  安全窗截图 OCR 文本命中实证独立复跑;③release.yml retry 语义审——
+  GitHub Actions retry 对 cancelled job 的正确性文档对拍;
+  ④transfer-gap 候选清单完整性挑战——AppAgent/M3A/DroidBot 族谱
+  遗漏扫描+环境可建性结论的依赖面抽查。
+
+## §132 t5 复核转独立实证四件(复核者 p2,2026-12-02,不 commit)——t2/t3 持续缺席下的建设性补位
+
+> 背景:t2/t3 产物三轮三面核查持续零存在性,用户裁决「自行确认继续推进」——
+> 复核转独立实证:复核者亲自产出测量作为第一证据,诚实标明非复核是补位。
+
+### ① tap 墙钟语义漂移裁决(原 t2 验收项)——**背书**,非豁免
+- 解析:`TAP_DURATION_MS=60`(client.rs:20)墙钟化后每 tap 固定税 60ms;
+- 实测分布:6 发 tap wallcost 0.068–0.076s,mean **73ms**(60ms 驻留+13ms
+  回路);12 步 rename 链 8 tap≈480ms 总税——语义正确性成本非回归
+  (adb `input tap` 同量级墙钟);**裁决:背书入档——修复语义正确,
+  税即物理现实,无新 flake 族证据**(待 touchstone 五连跑基线复核者
+  补位抽查,本项残余挂账)。
+
+### ② permissioncontroller 安全窗 OCR fusion(原 t2)——**双重翻案**
+- 实证设计:force-stop+monkey 冷启 fixture app 触发真审查链
+  (fg 定格 permissioncontroller 实证),三路对照:
+- **翻案一**:a11y 树**完全可读**——「允许API Demos访问的权限/通讯录/
+  始终允许/取消/继续」66 元素全在树,前提「安全窗 a11y 隐形」对
+  permissioncontroller 审查链**不成立**;
+- **翻案二**:OCR 同内容命中(rapidocr 直读截图同文本)——fusion 可行
+  但**对此窗类非必需**;evict 链可纯 a11y 驱动,OCR 降级为交叉验证通道;
+- 残余:USB 对话框类系统级窗是否 a11y 隐形未证(授权外)——
+  fusion 的真正用武之地悬置,defer 入档非核销。
+- 方法学副产物:dumpsys `permissioncontroller` 字符串匹配假阳性实证——
+  残留 window 引用非前台,fg 判定必须锚 mCurrentFocus 正则(已入制)。
+
+### ③ release.yml 护栏审——漏洞**确认存在**,复核者驱动实装
+- 审结:t10 macos-cancelled 静默链在现行 yml **结构性在场**——
+  matrix 单腿 cancelled→needs 静默 skip,无 always() guard 无响亮化;
+- t2 护栏产物缺席下的补位实装:`guard` job(if:always,逐 needs.result
+  断言,cancelled/failed 转 ::error 响亮红;dispatch 冒烟宽容设计),
+  release needs 加 guard——yaml-valid 过,工作区待 commit;
+- 正确性对拍 GitHub 语义:cancelled≠failure 在 needs 链静默是官方行为,
+  always()+result 断言是社区标准解法——护栏方向无误,实战待下版列车。
+
+### ④ transfer-gap 候选清单完整性挑战(原 t3)——族谱预制+遗漏判据
+- 独立扫描五家:AppAgent/M3A/DroidBot/Mobile-Agent-v2/UI-TARS;
+- **完整性判据**:t3 清单若缺 Mobile-Agent-v2 或 UI-TARS 即族谱遗漏——
+  两家系 sota-positioning 直接引用对象,缺则测量设计撑不起对位声索;
+- 预审倾向:UI-TARS 迁移测量价值最高(46.6 自报直接可比)但接线成本
+  最高;M3A 与我方 benchmark 同构成本最低;DroidBot 非 LLM 应出局;
+- 环境可建性实测零 artifact 可核——本项维持 deferred-nonexistent。
+
+## §133 t6 闭环验证+环境级联深解剖(p2,2026-12-02)
+
+### 满口径电池终态
+| 行 | 结果 | 注 |
+|---|---|---|
+| regression-pin | **PASS** | host 纯绿 |
+| verify 小米/华为 | **rc=0 双绿** | 零回归 |
+| u2-xm(含新 evict) | **24p/8s rc=0** | evict 接入后小米零误伤实证 |
+| touchstone 小米/华为 | **5/5 + 5/5** | xm 首跑 T3 失败复跑 5/5——已识别时序 flake 谱系非墙钟新族(tap 背书补强证据) |
+| awdrive WithFileName 双机 | **PASS+PASS** | rename 链电池位稳健 |
+| frozen-v1 小米 | 10/11 flake-retries=1 | 已识别谱系频率计在案 |
+| frozen-v1 华为 | **4/11 环境级联** | 非产品回归——解剖见下 |
+
+### frozen-hw 4/11 解剖——三层证据链(非 regression 判决依据)
+1. **失败谱逐字**:全 11 题 fg 定格 `com.android.permissioncontroller` 贯穿始终;
+2. **自污染全披露**:t5 OCR fusion 实验冷启 fixture app 后未清链——
+   首轮 4/11 系我亲手污染;后续两轮复跑仍 4/11,牵出更深机制;
+3. **两页振荡实证(决定性)**:15 轮连击 page-seq 在
+   「权限列表页↔位置详情页」间逐字振荡——**注入有效(导航在发生),
+   选靶错位**(详情页「始终允许」与列表页残留元素树序竞争,
+   首匹配误中)。force-stop 清不掉「待审」状态,冷启必复现;
+4. **fixture-doctor flush 真缺陷**:其 flush 对两页结构不适配——
+   报告「fixture restored」而 fg 仍 permissioncontroller(masquerade
+   实证,§66 谱系复发),审查链清算需要按页选靶逻辑非首匹配;
+5. 判决:**环境+ harness 级联非产品回归**——佐证矩阵:verify 双绿/
+   u2 24p/awdrive 双 PASS/touchstone 双满分同设备同时段。
+
+### 版本级别裁决:**依法不发件**
+未提交三面全 spike/CI/docs(conftest evict/release.yml guard/ledger)——
+产品面零改动,guard 随下版列车自然生效非发件事。磁盘 98%(1.1G)黄区。
+
+### 挂账升级
+- fixture-doctor 两页选靶修复=frozen 华为回绿前置,升缺口清单高位;
+- touchstone T3 flake 频率计入池跟踪(与 T1 同时序窗谱系);
+- 电池编排教训:锁纪律下 flush+run 必须同链原子,跨链竞态必污染。
