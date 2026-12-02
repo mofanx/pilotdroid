@@ -6,8 +6,14 @@ import awdrive, tasks
 
 
 # 前台劫持谱系(环境级非任务语义,t6/t7 实证):
-# permissioncontroller=HarmonyOS 权限审查流多页链;USB 对话框=重协商即弹
-HIJACK_PKGS = ("com.android.permissioncontroller",)
+# permissioncontroller=HarmonyOS 权限审查流多页链;USB 对话框=重协商即弹。
+# 分级(t3 红线审查):systemui 族为系统关键径——force-stop 会杀整个
+# systemui(状态栏/导航),仅 back/dismiss;permissioncontroller 审查流
+# 系残留可安全 force-stop。USB 对话框包名实机未捕获(需物理拔插复现,
+# 授权外)——systemui 族按保守覆盖先入册,实机鉴定后精化。
+HIJACK_FORCESTOP = {"com.android.permissioncontroller"}
+HIJACK_BACK_ONLY = {"com.android.systemui", "com.android.settings"}
+HIJACK_PKGS = tuple(HIJACK_FORCESTOP | HIJACK_BACK_ONLY)
 
 def _fg_pkg(serial):
     """前台包探测:mCurrentFocus 优先,PopupWindow 等无 PKG/ACT 形态
@@ -41,11 +47,13 @@ def evict_hijackers(serial, rec, phase):
     # back 只退一级,谱系包栈底常驻会反复复浮(实证×3轮驱而不散)——
     # 终段 force-stop 清场:环境残留审查流非系统关键径,止污染跨任务渗透
     pkg_end = _fg_pkg(serial)
-    if pkg_end in HIJACK_PKGS:
+    if pkg_end in HIJACK_FORCESTOP:  # 分级:仅安全谱系 force-stop
         sp.run(["adb", "-s", serial, "shell", f"am force-stop {pkg_end}"],
                capture_output=True, timeout=5)
         time.sleep(0.6)
         evicted.append(pkg_end + "/force-stop")
+    elif pkg_end in HIJACK_BACK_ONLY:
+        evicted.append(pkg_end + "/back-only-grade")  # systemui 族禁 force-stop
     if evicted:
         rec.setdefault("evict", []).append({"phase": phase, "pkgs": evicted})
     return evicted

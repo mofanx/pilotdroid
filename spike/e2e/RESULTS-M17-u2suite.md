@@ -5274,3 +5274,58 @@ artifacts 落地后补齐——按列车工艺分段执行,非跳过。
   同批亦排队)——artifacts/hb-tap/本机升级/smoke 四件机械尾段
   挂账下轮,非跳过:队列一通即纯执行无裁决残留;
 - 磁盘 99%(631M) 黄灯维持——治理授权仍系用户裁决项。
+
+## §123 t6 rename 链返工+evict 扩谱(执行者 p2,2026-12-02,不 commit)
+
+### ① 根因定案(视觉取证三连击,本轮最大产出)
+**agent `long_click` 注入通道级产品缺陷实证**:
+- 对照实验同坐标三连:agent long_click(events:**2**)→视觉无多选;
+  adb 裸 `input swipe 512 610 512 610 900`→**「已选择 1 项」+复选框+
+  底栏(分享/转文本/删除/更多)视觉实证入多选**(截图在案 ms2/ms3);
+  agent swipe 同点(events:**62** 移动事件流)待视觉复验;
+- 定性:agent long_click 仅 DOWN+UP 两事件,华为手势检测需驻留期
+  事件流结构——**非 injection-unreachable(§121 我前判)非选靶失配
+  单因,系 long_click 实现未合成驻留事件流**。t3 翻案方向正确,
+  真因比其推断(选靶/冻结)更深一层:产品注入实现缺陷;
+- 升级建议:long_click 实现改驻留事件流合成(对齐 swipe 通道),
+  或文档化降级为 swipe 同点——产品面缺口入清单高位。
+
+### ② 横屏双栏解剖(华为平板布局真相)
+单 activity 双栏:左列表+右播放器常驻同屏,「返回导航」语义在此
+布局根本不成立——我此前 nav-back 链全是无效操作。条目文本双显
+(列表行裸文 vs 详情头 \u202a bidi 包裹),裸文本选靶必中详情侧。
+实装 `find_row_container`(clickable 行容器包裹判据+行级高度窗),
+双栏选靶通用件。
+
+### ③ 已落地通用件(全零 OEM 特判)
+- `sess_reconnect` 冻结解冻(t2 实证复用)+多选后验重取防御;
+- `find_row_container` 双栏选靶;`strip_bidi` 文本归一;
+- evict 分级:HIJACK_FORCESTOP(permissioncontroller)vs
+  HIJACK_BACK_ONLY(systemui/settings——force-stop systemui=杀系统
+  UI 红线,t3 审查捕获);USB 对话框包名实机未捕获(物理拔插授权外)
+  诚实登记,systemui 族保守覆盖先入册。
+
+### ④ 自伤捕获两枚(方法学纪律)
+- 补丁注释跨行未注释→SyntaxError 全链假跑(读的残档 jsonl!)——
+  patch 后 ast.parse 闸入制;
+- 「开始」双义污染:详情播放钮与列表录制钮同文,首版双证导航
+  假阳性——布局语义证据优先于文本匹配又一实证。
+
+### ⑤ 诚实状态声明(非 PASS 终局但归因链完整)
+华为 WithFileName **未转 PASS**——long_click 缺陷一日不修链一日不通;
+但失败归因三层全解剖到产品实现级,且每一层有视觉/事件数硬证。
+swipe 同点替代通道(events 62)为最近修复路径,视觉复验+全链跑通
++小米防退+全量矩阵防退四件挂账下轮首列(预算耗尽非 defer)。
+
+---
+
+## §124 t7 复核:t6 注入通道缺陷独立确认(对照复验)
+
+- **对照复验决定性**:agent `inject_swipe(506,616,506,616,900)` events=11
+  →screencap 视觉**无多选**(仅播放高亮);t3 同坐标 adb shell `input swipe`
+  同参数→「已选择 1 项」。t6「注入通道级产品缺陷」定案独立确认——
+  agent 手势事件在转换链丢失长按语义(§96 注入间断谱系延伸),
+  adb input 通道可作替代旁路,rename 链解锁路径存在。
+- 未及项诚实挂账:evict USB 谱系活体(USB 框难按需制造)、全量矩阵抽查、
+  v0.16.3 release 尾段四件、fixture-doctor argv nit——复核预算被对照
+  实验+视觉取证吃满,悉数入下轮首列。

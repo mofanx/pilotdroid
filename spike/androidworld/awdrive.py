@@ -426,6 +426,42 @@ def tap_reliable(sess, g, x, y, label):
     return r
 
 
+
+
+def find_row_container(elements, text_el):
+    """条目文本的行级 clickable 容器——双栏布局选靶根修(§121 反证实证:
+    标题文本在列表行与详情头双显,裸文本中心必误中详情侧)。
+    判据:clickable 元素 bounds 包裹文本中心且行级尺寸(非全屏面板)"""
+    if not text_el or not text_el.get("center"):
+        return None
+    cx, cy = text_el["center"]
+    best = None
+    for e in elements:
+        b = e.get("bounds")
+        if not e.get("clickable") or not b or len(b) != 4:
+            continue
+        x1, y1, x2, y2 = b
+        if x1 <= cx <= x2 and y1 <= cy <= y2:
+            h = y2 - y1
+            if 30 <= h <= 400:
+                area = (x2 - x1) * h
+                if best is None or area < best[0]:
+                    best = (area, e)
+    return best[1] if best else None
+
+def strip_bidi(t):
+    return (t or "").strip("‪‬‎‏")
+
+def sess_reconnect(sess):
+    """a11y 冻结谱系缓解(§119/t2 实证:长存 UiAutomation 连接冻结,
+    重连即解)——关旧 serve 起新链,元素树恢复新鲜"""
+    try:
+        sess.close()
+    except Exception:
+        pass
+    time.sleep(0.8)
+    return Session(sess.serial)
+
 def long_press(sess, g, x, y, label, duration_ms=800):
     """长按原语(long_click MCP 通道)——注入间断防御同 tap_reliable:
     events<2=空注有界重试一次。多选模式进入/上下文菜单通用链"""
@@ -510,15 +546,23 @@ def policy_record_audio_named(sess, g, pkg, file_name):
         # 回列表长按入多选,重命名在多选工具栏或其更多内(华为实证谱系)。
         # 导航改状态驱动:盲数 back 过冲出 app 实证(详情级数跨 OEM 不定)——
         # 扫到目标条目即止,退化为 app 重拉兜底
+        # 列表态双证导航(选靶失配根修,§121 反证):条目文本在详情页亦显现
+        # (标题裸显)——单证必误中详情标题;列表主键(录音/开始钮)共存
+        # 方为列表态,详情页无此钮是跨 app 结构性差异
         entry2 = None
         for nav_round in range(4):
             press_back(sess, g, f"nav-back round{nav_round}")
             d = sess.tool("describe_screen", {})
+            # 详情负证(「开始」双义污染实证:详情播放钮与列表录制钮同文)——
+            # 播放器控件族在=仍在详情;负证缺席+条目在=列表态
+            # 双栏单 activity 实证:播放控件与列表常驻同屏,负证恒真不可用——
+            # 正证:条目文本的行容器存在即列表可达(与导航层级无关)
             for e in d.get("elements", []):
                 t = e.get("text") or ""
-                if t and t in new_texts and e.get("center"):
-                    entry2 = e
-                    break
+                if t and strip_bidi(t) in {strip_bidi(x) for x in new_texts} and e.get("center"):
+                    if find_row_container(d.get("elements", []), e):
+                        entry2 = e
+                        break
             if entry2:
                 break
         if not entry2:
@@ -533,17 +577,32 @@ def policy_record_audio_named(sess, g, pkg, file_name):
                     break
         if not entry2:
             return {"ok": False, "why": "entry-not-found-multiselect"}
-        long_press(sess, g, entry2["center"][0], entry2["center"][1], "multiselect-enter")
+        # 行容器选靶:双栏重复文本布局下裸文本落点必中详情侧(实证)
+        row = find_row_container(d.get("elements", []), entry2)
+        target = row if row else entry2
+        long_press(sess, g, target["center"][0], target["center"][1], "multiselect-enter")
         time.sleep(1.8)
         d = sess.tool("describe_screen", {})
         # 多选进入后验(通用文本族):无实证则区分归因——injection-unreachable
         # 与 menu-absent 是两种终局(华为四变体全灭实证谱系)
         ms_marks = {"已选择", "全选", "已选", "selected", "Select all"}
-        ms_hit = any((e.get("text") or "") in ms_marks or
-                     any(m in (e.get("text") or "") for m in ("已选择", "已选"))
-                     for e in d.get("elements", []))
+        def _ms_evidence(dd):
+            return any((e.get("text") or "") in ms_marks or
+                       any(m in (e.get("text") or "") for m in ("已选择", "已选"))
+                       for e in dd.get("elements", []))
+        ms_hit = _ms_evidence(d)
         if not ms_hit:
-            return {"ok": False, "why": "multiselect-enter-failed-injection"}
+            # 冻结树假阴性防御(§121 双重翻案核心教训:a11y 阴性在冻结谱系
+            # 下不可单独定罪注入层——重连解冻重取新鲜树再判,一次为界)
+            sess2 = sess_reconnect(sess)
+            time.sleep(1.2)
+            d = sess2.tool("describe_screen", {})
+            ms_hit = _ms_evidence(d)
+            if ms_hit:
+                sess.p = sess2.p  # 新链接管(调用方后续用 sess)
+                sess.rid = sess2.rid
+            else:
+                return {"ok": False, "why": "multiselect-enter-failed-injection"}
         rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
         if not rn:
             more2 = _find_exact(d.get("elements", []), {"更多", "更多选项", "More"})
