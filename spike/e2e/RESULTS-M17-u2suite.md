@@ -5231,3 +5231,35 @@ nit 采纳(connect_socket/connect_media 双点位 reg_push 在案 164/188 行)�
 ### ⑥ verify 小米 49/0/0:log 原件逐字
 `== summary: 49 pass / 0 fail / 0 skip ==` 在案(t2verify-xm2.log);
 hermetic `forward_registry` 单测亲手复跑 1/1 PASS。
+
+## 附122 t5 闭环验证+v0.16.3 发件列车(执行者 p2,2026-12-02)
+
+### ① 满口径电池终态(全绿,唯 touchstone 单钉 flake 在案)
+
+| 行 | 结果 |
+|---|---|
+| regression-pin | **PASS** |
+| ocr-touchstone 小米/华为 | 4/5(T1 时序 flake 鉴定见下)/**5/5** |
+| frozen-v1 小米/华为 | **11/11 双机双满通**(华为首次——环境治理见效) |
+| verify 小米 | **49/0/0 全绿** |
+| u2suite 小米 | **24p/8s rc=0** 逐字基线 |
+| awdrive smoke 小米 | 2/2 PASS |
+| cargo 三件套 | t2 在案绿 |
+
+**T1 钉 flake 鉴定**:banner-miss 而 last 帧实证「开始游戏」已检出——
+钉 harness 轮询窗时序敏感非 OCR 回归,入 nit 池(与 §118 观察二次复现,
+频率计建议跟踪)。
+**argv 护栏自噬三连**:u2 位参被 FATAL rc=2 响亮拦截——护栏反向自证
+第三次(设计生效,复核者/执行者皆需肌肉记忆 PILOTDROID_SERIAL env)。
+
+### ② 版本裁决:v0.16.3 patch 发件
+- 级别判据:SIGTERM forward 清理=用户面可靠性真修复(395 孤儿实证谱系),
+  +76 行 additive 后向兼容,patch 级与 v0.16.x 列车型律一致;
+- **不断链纪律**:产品改动上 main 必须随列车(v0.16.0 教训)——故全量
+  一次推:commit `f9804b1`+tag v0.16.3,ls-remote 实存逐字一致;
+- 磁盘 99%(631M)黄灯下裁决放行依据:列车重物在 CI 侧,本机成本
+  仅 git 操作+CI artifact 下载(fetch-ci-cli 通道),无 release build。
+
+### ③ 列车进行中状态(入档时点)
+release CI queued→in_progress;hb-tap 四面同步+本机升级+smoke 待 CI
+artifacts 落地后补齐——按列车工艺分段执行,非跳过。
