@@ -112,6 +112,15 @@ TASKS = [
      "setup": lambda s: setup_bright(s, 1), "probe": probe_bright,
      "validate": lambda s: probe_bright(s) == "1",
      "setting": "screen_brightness", "target": 1, "range": [0, 255]},
+    # AudioRecorder 族(t1 接线):validate=目录恰 1 新 .m4a(上游 is_successful 同语义,
+    # OEM 适配点=目录鉴定表非判定逻辑);snap 运行时键由 setup 写入
+    {"name": "AudioRecorderRecordAudio", "kind": "audiorecord",
+     "setup": lambda s: None,
+     "validate": lambda s: False},  # validate 在 runner 特化(需 ch+snap)
+    {"name": "AudioRecorderRecordAudioWithFileName", "kind": "audiorecord_named",
+     "file_name": "meeting",
+     "setup": lambda s: None,
+     "validate": lambda s: False},
     {"name": "SystemOpenSettings-selfcheck", "kind": "openapp", "pkg": "com.android.settings",
      "setup": setup_none,
      "validate": lambda s: probe_fg_pkg(s) == "com.android.settings"},
@@ -119,3 +128,28 @@ TASKS = [
 # 注:Verify 变体(初态即终态的零动作题)不纳入——零判别度且虚增通过率,
 # 与上游 116 计数脱钩在此声明;SystemCopyToClipboard 上游属 system 类但
 # pilotdroid 无剪贴板能力(三路证伪在档),作归因样本保留见 runner。
+
+# ---------- AudioRecorder 族(t1 接线,OEM 通道鉴定表) ----------
+# 通道鉴定(双机实证):包名/落点目录系 OEM 适配数据非任务特判;
+# 小米落点在 app 私有域(.nomedia 隔离 MediaStore),华为在共享 Sounds
+RECORDER_CHANNELS = [
+    {"pkg": "com.android.soundrecorder", "act": "com.android.soundrecorder/.StartActivity",
+     "dir": "/sdcard/Android/data/com.android.soundrecorder/files"},
+    {"pkg": "com.huawei.soundrecorder", "act": "com.huawei.soundrecorder/com.android.soundrecorder.RecordListActivity",
+     "dir": "/sdcard/Sounds"},
+]
+
+def recorder_channel(serial):
+    """探测本机录音通道——首个在架 OEM 通道即返,零适配即 None(诚实结构性)"""
+    for ch in RECORDER_CHANNELS:
+        if sh(serial, "pm", "list", "packages", ch["pkg"]).strip():
+            return ch
+    return None
+
+def probe_recordings(serial, ch):
+    out = sh(serial, "ls", ch["dir"])
+    return {l.strip() for l in out.splitlines() if l.strip().endswith(".m4a")}
+
+def setup_record_snapshot(serial, ch):
+    """setup:快照既有录音(validate 新文件差分语义对齐上游)"""
+    return probe_recordings(serial, ch)

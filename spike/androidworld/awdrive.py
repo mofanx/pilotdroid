@@ -379,3 +379,130 @@ def policy_open_app(sess, g, pkg):
     g.tick(f"app_start {pkg}", r)
     time.sleep(2.0)
     return {"ok": "raw" not in r, "why": "started"}
+
+# 首跑闸消解语义表(通用,跨 app 跨 OEM):同意类/权限允许类/营销关闭类
+AFFIRMATIVE_KEYS = ["始终允许", "同意", "允许", "知道了", "好的",
+                    "Allow", "Agree", "OK", "Got it"]
+
+def dismiss_gates(sess, g, rounds=3):
+    """通用首跑闸消解:协议/权限/营销弹窗的肯定项点击——
+    与任务语义无关的环境前置,scans-taps 有界循环"""
+    dismissed = 0
+    for _ in range(rounds):
+        d = sess.tool("describe_screen", {})
+        hit = None
+        for e in d.get("elements", []):
+            t = (e.get("text") or "").strip()
+            if t in AFFIRMATIVE_KEYS and e.get("center") and e.get("clickable"):
+                hit = e
+                break
+        if not hit:
+            return dismissed
+        r = sess.tool("tap", {"x": hit["center"][0], "y": hit["center"][1]})
+        g.tick(f"dismiss gate {hit['text']}", str(r)[:80])
+        dismissed += 1
+        time.sleep(1.5)
+    return dismissed
+
+def _find_exact(elements, keys):
+    """精确 desc/text 匹配可点元素——子串误火谱系(「搜索录音」含「录音」
+    先中实证)根因防御:exact 优先,再退化 desc 精确"""
+    for e in elements:
+        if not e.get("center"):
+            continue
+        if (e.get("desc") or "") in keys or (e.get("text") or "") in keys:
+            return e
+    return None
+
+def tap_reliable(sess, g, x, y, label):
+    """注入间断防御(§98 谱系):events<2=空注必无效,有界重试一次——
+    record-start events1 实证:无重试则静默漏注后续全链空转"""
+    r = sess.tool("tap", {"x": x, "y": y})
+    g.tick(f"tap {label}", str(r)[:80])
+    if (r.get("events") or 0) < 2:
+        time.sleep(0.8)
+        r = sess.tool("tap", {"x": x, "y": y})
+        g.tick(f"tap {label} RETRY", str(r)[:80])
+    return r
+
+def policy_record_audio(sess, g, pkg):
+    """通用录音策略:启动→闸消解→录起(录音/开始/Record)→计时→完成保存。
+    起止语义表跨 OEM(小米「录音/完成」华为「开始」实证同构)"""
+    r = sess.tool("app_start", {"pkg": pkg})
+    g.tick(f"app_start {pkg}", str(r)[:80])
+    time.sleep(2.5)
+    dismiss_gates(sess, g)
+    d = sess.tool("describe_screen", {})
+    pre_texts = set(elements_texts(d))  # 通用差分基座(命名链新条目检测用)
+    start = _find_exact(d.get("elements", []), {"录音", "开始", "开始录音", "Record"})
+    if not start:
+        return {"ok": False, "why": "record-start-not-found"}
+    tap_reliable(sess, g, start["center"][0], start["center"][1], "record-start")
+    time.sleep(1.5)
+    dismiss_gates(sess, g, rounds=2)  # 通知权限闸(小米实证二级)
+    time.sleep(3.0)  # 录音时长——上游任意 clip 语义
+    d = sess.tool("describe_screen", {})
+    done = _find_exact(d.get("elements", []), {"完成", "停止", "结束", "Done", "Stop"})
+    if not done:
+        return {"ok": False, "why": "record-done-not-found"}
+    tap_reliable(sess, g, done["center"][0], done["center"][1], "record-done")
+    time.sleep(2.0)
+    return {"ok": True, "why": "recorded", "pre_texts": pre_texts}
+
+def policy_record_audio_named(sess, g, pkg, file_name):
+    """含名录音策略:record 基础流+重命名链(详情页更多→重命名→set_text→确定)。
+    重命名语义实证在案(小米更多菜单「重命名/分享/删除此录音」)"""
+    base = policy_record_audio(sess, g, pkg)
+    if not base.get("ok"):
+        return base
+    # 完成已回列表——通用新条目检测:文本差分(后-前)零 OEM 形状假设,
+    # 华为 entry-not-found 败因即 MIUI「周/下午」文本特判(红线级,复核级自省)
+    time.sleep(1.0)
+    d = sess.tool("describe_screen", {})
+    pre = base.get("pre_texts") or set()
+    new_texts = [t for t in elements_texts(d) if t and t not in pre]
+    entry = None
+    for e in d.get("elements", []):
+        t = e.get("text") or ""
+        if t and t in new_texts and e.get("center"):
+            entry = e
+            break
+    if not entry:
+        return {"ok": False, "why": "entry-not-found"}
+    tap_reliable(sess, g, entry["center"][0], entry["center"][1], "open-entry")
+    time.sleep(1.8)
+    dismiss_gates(sess, g, rounds=2)
+    d = sess.tool("describe_screen", {})
+    more = _find_exact(d.get("elements", []), {"更多", "更多选项", "More"})
+    if not more:
+        return {"ok": False, "why": "more-not-found"}
+    tap_reliable(sess, g, more["center"][0], more["center"][1], "more")
+    time.sleep(1.5)
+    d = sess.tool("describe_screen", {})
+    rn = _find_exact(d.get("elements", []), {"重命名", "Rename"})
+    if not rn:
+        return {"ok": False, "why": "rename-menu-not-found"}
+    tap_reliable(sess, g, rn["center"][0], rn["center"][1], "rename-menu")
+    time.sleep(1.5)
+    # 输入框定位:EditText 类语义
+    d = sess.tool("describe_screen", {})
+    et = None
+    for e in d.get("elements", []):
+        if "EditText" in (e.get("class") or "") and e.get("center"):
+            et = e
+            break
+    if not et:
+        return {"ok": False, "why": "rename-field-not-found"}
+    r = sess.tool("set_text", {"x": et["center"][0], "y": et["center"][1], "text": file_name})
+    if "raw" in r or not r.get("ok", True):
+        # 备选:索引空间
+        r = sess.tool("set_text_index", {"index": et.get("i", 0), "text": file_name})
+    g.tick("set rename text", str(r)[:80])
+    time.sleep(1.0)
+    d = sess.tool("describe_screen", {})
+    ok_btn = _find_exact(d.get("elements", []), {"确定", "保存", "好", "OK", "Save"})
+    if not ok_btn:
+        return {"ok": False, "why": "rename-confirm-not-found"}
+    tap_reliable(sess, g, ok_btn["center"][0], ok_btn["center"][1], "rename-confirm")
+    time.sleep(1.5)
+    return {"ok": True, "why": "recorded+renamed"}

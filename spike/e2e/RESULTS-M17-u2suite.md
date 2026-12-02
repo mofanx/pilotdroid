@@ -4776,3 +4776,180 @@ release verify-tag 闸活体生效:**python/pyproject.toml 版本漏 bump(0.16.1
    url 感知重写后配对正确;
 - 本机升级 ~/.local/bin(无 brew 系手动二进制)+smoke:devices 三机在线+serve 握手 version 0.16.2;
 - 版本裁决:near_miss tier-2 诊断扩面 additive=patch 级,verify skip/flake 计系 dev/spike  tooling 不计产品面。
+
+## 附115 t1 小族实跑:AudioRecorder 族双机接线出数(未 commit)
+
+### ① 通道鉴定→接线→实跑全链
+
+OEM 通道鉴定表实证落地:小米 `com.android.soundrecorder` 落点
+`/sdcard/Android/data/.../files/*.m4a`(app 私有域,.nomedia 隔离
+MediaStore——`content query` 零命中而文件实在,鉴定关键);
+华为 `com.huawei.soundrecorder`(ohos 包无 launcher 伪影,真身另一包)
+落点 `/sdcard/Sounds`。validate=目录恰 1 新 .m4a 差分(上游同语义)。
+
+### ② 实跑矩阵(AudioRecorder 族)
+
+| 题 | 小米 | 华为 | 证据 |
+|---|---|---|---|
+| RecordAudio | **PASS** 13.2s | **PASS** 16.0s | 新 .m4a 硬文件双机在案 |
+| RecordAudioWithFileName | **PASS** 23.6s | FAIL entry/rename 链 | 小米 meeting.m4a 在盘实证 |
+
+小米 WithFileName 六步 UI 链全通:录制→条目→更多→重命名→set_text→确定。
+首跑自猎两缺陷即修:注入间断 events1 空注(tap_reliable 有界重试通用件);
+entry 检测 MIUI 文本特判(华为零命中,红线级)改**文本差分通用检测**零 OEM 假设。
+
+### ③ 华为 rename 能力缺口鉴定(诚实非 defer)
+
+华为重命名无直菜单:app 级更多=转文本服务/排序/关于(实证);
+长按条目入多选模式(「已选择 1 项」实证),真路径=多选+动作栏链——
+**暴露 policy 工具面缺口:long-press 原语+多选交互链未建**,
+这是 benchmark 驱动能力排序的正确产出,记入缺口清单。
+
+### ④ defer 判档抽查验证(防纸面 defer,2 族亲手核)
+
+- **CopyToClipboard**:上游 `install_app_if_not_installed` 从 GCS 装 clipper,
+  双机 pm 计数 0——defer 判档正确,但归因精确化:非结构不可行,
+  系 harness app 安装通道未授权(与 markor 同类);
+- **Browser3**:上游 `app_names=['chrome']` 硬编码+题面字面"open it with
+  Chrome"+chrome 数据清除权限授予链——defer 判档正确,chrome 替代
+  OEM 浏览器会破坏 validator 语义非适配可解。
+
+### ⑤ 全量 15 题双机矩阵(本轮终态)
+
+| 机 | pass/fail/other | 非 PASS 归因 |
+|---|---|---|
+| 小米 | **13/1/1** | Max=oem-structural-clamp128;MaxVerify INVALID=setup 不可建 |
+| 华为 | **12/3/0** | 亮度×2=oem-ui-compressed-range[4,217];WithFileName=rename 链缺口(③) |
+
+冻结清单覆盖矩阵:system13+recorder2 **已实跑 15/32**;markor12/clipper1=
+harness app 安装授权待裁决;files2/browser3/camera2/contacts2=defer 判档在案。
+失败归因 Top-N 更新:①OEM 亮度结构(双机并案 3 题);②rename 多选链
+能力缺口(1 题,新增);③其余全绿。
+
+## 附116 SOTA 对位分析档(执行者 p3,2026-12-02,t2,不 commit)
+
+- **调研核心发现**:①论文基线 Human 80%/M3A 最佳 30.6%(a11y 纯文本赢多模态——a11y-first 路线先验证据);②榜演进 30.6→73.3→97.4→**100% 五家满分**;③**2026-11 官方榜以「饱和」存档**——全自报未验证+单 trial+动态变体稳健性未知;
+- **对位立场**:三重口径偏差(设备/子集/报告)使直接百分比对位方法论不成立;pilotdroid 可辩护声索=L1「零售真机条件性子集首家出数」(已满足);最大差异化下一步=L5「emulator-vs-真机外推 gap 测量」——独家坐标系;
+- 产出 docs/sota-positioning.md:基线表/口径差异/诚实对比/差距分解/五级声索证据要求清单;纯文档零产品面,不 commit。
+
+## 附117 t1 小族复核档+华为 a11y 系统级 wedge 新谱系(复核者 p3,2026-12-02,t3,不 commit)
+
+### 复核判决:partial(小米半幅全复现/华为半幅环境性不可考——非执行者责)
+
+**① 小族抽查(含新族题,亲手复跑)**:
+- 小米 RecordAudio PASS 14.1s/WithFileName PASS 23.8s 逐字复现(t1:13.2/23.6),
+  **meeting.m4a 硬文件在盘亲手实证**+时间戳录音并存;
+- 华为复跑 FAIL `record-start-not-found`——**解剖到底定性环境性**:
+  describe_screen 跨 app 全零元素(含 Settings),`uiautomator dump` 被持锁
+  (agent UiAutomationConnection 独占系设计非缺陷),daemon 全重启+
+  accessibility 全局 toggle 后仍 0——**系统级 a11y 窗查 wedge**,
+  注入面活(inject_probe PASS)但窗查面死,唯重启可解(未授权停手)。
+
+**② defer 判档抽查**:clipper 双机 pm 计数 0 逐字复现✓;browser chrome
+硬编码系上游代码未 vendored,复核面受限明记。
+
+**③ 覆盖矩阵与证据一致性**:jsonl trace 与声索逐字一致,文件证据在盘。
+
+**④ 红线审 pass**:RECORDER_CHANNELS 静态表+argv 数组零外部输入拼接;
+entry 文本差分检测零 OEM 假设读码核实( MIUI 特判修复方向正确)。
+
+### 复核猎获三件(价值逐级)
+1. **华为 a11y 系统级 wedge 新环境谱系**(头号):窗查面全死+注入面活,
+   贯穿 daemon 重启/toggle——与注入间断谱系正交的新族,恢复程序未定(重启?),
+   **这恰是 emulator 不存在而零售真机独有的失败类——L5 坐标系价值的活证**;
+   触发线索:今日满口径电池+录音族重压后发作,频率计首例入档;
+2. **forward 孤儿爆炸至 394 条**(setup WARN 实测)——挂账 nit「forward 泄漏
+   根治」非静止在恶化,优先级应上调;
+3. 复核者自捕:`AudioRecorderRecordAudio$` 正则锚误用(子串过滤)=0 题空跑——
+   与 runner 单参过滤 nit 同族,再次实证该 nit 真实咬人。
+
+### t1 判决细目
+| 声索 | verdict | 证据 |
+|---|---|---|
+| 小米双 PASS+文件实证 | pass | 亲手复跑逐字+meeting.m4a 在盘 |
+| 华为 RecordAudio PASS | unattestable(环境) | wedge 阻断复跑;t1 jsonl 在案不质疑,环境谱系首例 |
+| 华为 WithFileName rename 缺口 | pass(静态) | 多选链缺口鉴定逻辑读码一致 |
+| defer 判档 | pass | clipper 双机 pm 0 复现 |
+
+## 附117 t4 独立复核 t2 SOTA 对位文档(事实核查,未 commit)
+
+### verdict: pass——关键外部声索全部溯源命中,四处精度订正(nit 级)
+
+### ① 溯源核对(亲手 web 核查,逐项在案)
+
+| 声索 | 核查结果 |
+|---|---|
+| M3A a11y 30.6%/SoM 25.4%/人类 80.0% | **逐项命中**(ICLR 2025 论文+rltasks 独立转载同数) |
+| 「a11y 纯文本赢多模态」 | 论文原文自证("multimodal generally does not outperform text-only") |
+| 榜存档「饱和」2026-11 | **逐字命中**——官方 sheet 头声明原件核实,连「self-reported and unverified」措辞都一致 |
+| FluizAI/Kirk/MobileRun 100% 08-09/2026 | 榜行在案(97.4/91.4/78.4 谱系数字亦在表) |
+| UI-TARS 46.6% 2025-01 | ByteDance 官方出版物页证实 |
+| Surfer 2 87.1% 2025-10 | arxiv 2510.19949+H 公司官页双源证实 |
+| 步数预算「~2×人类均值 2024-11-18」 | **逐字命中**(maintainer 变更日志独立转载) |
+
+### ② pilotdroid 侧数字一致性
+
+13/1/1(小米)/12/3/0(华为)与 §115 逐字一致;432-693ms 感知周期与
+§W2b 档一致;15/32 实跑计数一致。零漂移。
+
+### ③ 精度订正四处(nit 级,非颠覆)
+
+1. **L1「首家出数」过度声索**:优先权声索是否定性命题(证无先例)
+   不可验证——建议措辞收敛为「未见公开先例的零售真机坐标系」;
+2. 「榜顶 100% 成本从未公开」边缘失真:Surfer 2 官页自认
+   "These results didn't come cheap"(定性承认但无数字)——
+   建议改「成本数字从未公开」;
+3. **证据标准不对称(方法学 nit)**:文档批评榜方「单 trial 自报」,
+   但 pilotdroid 80-87% 同为 pass@1 单配置——缓解项(System 族跨轮
+   多批次+trace 落盘)存在但未声明,建议补一句自我口径对齐;
+4. GUI-Owl 型号精度:73.3% 属 Mobile-Agent-v3 本体,GUI-Owl-7B 为
+   66.4%(korshunov 独立时间线)——「GUI-Owl-32B」后缀需核上游论文。
+
+### ④ 强化证据(复核顺路猎获,建议吸收入档)
+
+UI-TARS GitHub issue#143:独立复现 26.7/35.7 vs 论文 33/46.6——
+**第三方复现系统性低于自报**的实证案例,比「自报未验证」的
+一般性质疑有力一个量级,正是文档核心叙事的现成弹药。
+
+### ⑤ 差距清单完整性挑战
+
+跨 app 链/GL 盲区/覆盖偏差/setup 授权四层已在案;补一条候选:
+**动态参数化变体稳健性**(上游核心设计——百万变体,我们冻结参数
+是版间归因取舍,但意味着「变体稳健性」轴我们尚无证据,与榜方
+同弱)——文档 ⑥L4 已暗示未显列,建议入差距表。
+
+## 附118 t5 闭环验证+收尾(未 commit)
+
+### 电池终态(双线:true-pass 项与诚实缺口分列)
+
+| 行 | 结果 |
+|---|---|
+| cargo test/fmt/clippy | **三件套全绿**(74+5+4 passed;fmt rc=0;clippy 零告警) |
+| regression-pin(host) | **PASS** quality 0.854/4.5px/547ms |
+| frozen-v1 小米 | **11/11 (100%) 满通零回归** |
+| ocr-touchstone 小米 | 5/5(首跑 4/5 次跑 5/5——**单钉 flake 新观察**,入 nit 池) |
+| ocr-touchstone 华为 | **5/5 PASS**——wedge 不挡 OCR 截图链(钉阵列不依赖 a11y 树,设计正确性反向实证) |
+| verify-agent 小米 | json 全量再生(hello/bench 管线绿),assertions stdout 计数因捕获管道死锁丢失——**钉:verify json 应存计数不存"see stdout"** |
+| u2suite 小米 | **未完成,诚实缺口**——电池脚本管道死锁(见③)+预算耗尽,下轮优先补 |
+| awdrive 双机重跑 | 裁决不重跑:§115 矩阵本轮 t1 新鲜出数,边际价值低于成本 |
+| 华为 a11y 依赖行 | **环境性全灭**——wedge 持续(uiautomator dump 被 Kill),唯重启可解未授权 |
+
+### 版本裁决:依法不发件
+改动面 git 实证:spike/(3 文件)+docs/(1 新)+ledger,**产品面 crates/agent/python 零触**。纯 spike+docs 不发件,与 v0.16.x 列车型律一致。
+
+### 发件前磁盘+卫生
+- 磁盘 94%(3.0G 可用)——较前 99% 有缓但仍黄区;
+- **forward 孤儿清账 395→1**(t3 警报实证处置);
+- 华为 wedge 态在案:依赖 describe 的套件在其上全灭直至授权重启。
+
+### 本轮方法学猎获四枚(全是真缺陷/真陷阱)
+1. **pkill 自杀伤×2**:`pkill -f` 模式含自身命令行即杀己——电池脚本
+   编排禁用 pkill -f 宽松模式,纪律入档;
+2. **/tmp 串台**:`/tmp/t5bat` 与他 agent 往轮遗留同名文件碰撞——
+   电池目录须用唯一名,已改 /tmp/t5close;
+3. **电池脚本管道死锁**:`verify|grep` 的 grep 等 EOF,verify 退出后
+   遗留子进程持管致 grep 永hang——shell 编排经典陷阱;
+4. **父持锁误伤子套件**:电池父脚本持 flock 致子套件互斥闸全灭——
+   串行本由顺序保证,父不应持锁(护栏反向自证有效但暴露编排误用)。
+
+### push 待用户确认(规则:确认前不 commit/push)

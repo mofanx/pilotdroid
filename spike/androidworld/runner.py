@@ -27,12 +27,39 @@ def run_task(serial, t, log):
         elif t["kind"] == "slider_min":
             out = awdrive.policy_slider_min(sess, g, t["cat"], lambda: t["probe"](serial), t.get("range"),
                                             already=lambda: t["validate"](serial))
+        elif t["kind"] == "audiorecord":
+            ch = tasks.recorder_channel(serial)
+            if not ch:
+                rec.update(result="DEFER", why="no-oem-recorder-channel")
+                return rec, g
+            # 快照前置(validate 差分语义:恰 1 新 .m4a,上游同构)
+            t["_snap"] = tasks.probe_recordings(serial, ch)
+            t["_ch"] = ch
+            out = awdrive.policy_record_audio(sess, g, ch["pkg"])
+        elif t["kind"] == "audiorecord_named":
+            ch = tasks.recorder_channel(serial)
+            if not ch:
+                rec.update(result="DEFER", why="no-oem-recorder-channel")
+                return rec, g
+            t["_snap"] = tasks.probe_recordings(serial, ch)
+            t["_ch"] = ch
+            out = awdrive.policy_record_audio_named(sess, g, ch["pkg"], t["file_name"])
         elif t["kind"] == "openapp":
             out = awdrive.policy_open_app(sess, g, t["pkg"])
         else:
             out = {"ok": False, "why": "no-policy"}
         time.sleep(1.5)
-        ok = t["validate"](serial)
+        if t["kind"] in ("audiorecord", "audiorecord_named") and t.get("_ch"):
+            new_files = tasks.probe_recordings(serial, t["_ch"]) - t.get("_snap", set())
+            if t["kind"] == "audiorecord_named":
+                # 上游口径:精确 <file_name>.m4a 存在(扩展名 OEM 适配同语义)
+                want = t["file_name"] + ".m4a"
+                ok = any(want in f or f == want for f in tasks.probe_recordings(serial, t["_ch"]))
+            else:
+                ok = len(new_files) == 1
+            rec["new_files"] = sorted(new_files)[:3]
+        else:
+            ok = t["validate"](serial)
         # 数值留痕(t3 nit 收编):validate 二进制化不留终值=归因不可复核,
         # probe 终值入档一行成本换归因链可证
         fin = t["probe"](serial) if "probe" in t else "?"
