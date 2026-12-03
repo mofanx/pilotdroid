@@ -5798,3 +5798,197 @@ agent.jar 无 diff。verify 双绿+全电池零回归佐证无发件必要亦无
 - 磁盘 98%(1.1G)黄区维持,发件前必查项本轮合规。
 
 ### ledger 全入库 push(工单授权)
+
+## §139 t1 transfer-gap 实测主线一跑(2025-12-03,p3)——管线闭环实证+密钥双路断供诚实降级
+
+### 部署面(非/home 落地实测)
+- df 实测:/home 1008M free(98% 禁写区)/media/yan/mofanx 1.8T free——emulator 资产全在外置盘:system-images 8.2G+avd-home 1.3G+emulator 二进制 853M,/home 零新增大件
+- 隔离合规:uv/py3.11/venv 全在 /tmp(tmpfs),AndroidWorld clone /tmp/aw-repo,pilotdroid 依赖树零污染,11.0.0.2 全程未触
+
+### 桥接实现(spike/transfer-gap/m3a_bridge.py,~200 行)
+绕开 env_launcher emulator 写死层,adb-native 直桥 AndroidEnvInterface:get_state(screencap PNG magic 对齐——MIUI 前缀 warning 污染实证修复+uiautomator dump 元素树)/execute_action(click/long_press/input_text/scroll/keyevent 族)/logical_screen_size/orientation/physical_frame_boundary(除零 bug 修复:零填充桩→实际屏幕边界)
+
+### 管线闭环实证(emulator-5554,mock-LLM 替身,LLM 替换点显式声明)
+```
+[perception] elements: 33 pixels: (2400, 1080, 3)   ← screencap+a11y 双通道通
+[step] 1 JSONAction(action_type='click', index=25)  ← prompt 构造+动作解析+索引寻址通
+[verdict] foreground: com.android.chrome            ← adb 注入执行+状态回流验证通
+```
+hello-world 级任务「Open the chrome app」全链路实证:perception→prompt→parse→inject→verify 五环全通。另:click idx=25 独立直证(Chrome 图标→前台 com.android.chrome)。
+
+### 密钥可得性诚实探测(降级裁决依据)
+- GEMINI_API_KEY 存在且文本调用通,但**多模态配额耗尽**:gemini-3.8-flash free-tier 20 次/日,429 RESOURCE_EXHAUSTED,retry in 8h3m——今日不可用
+- OPENAI_API_KEY 存在但**无效**:"Incorrect API key provided"(401)
+- XAI_API_KEY 存在但 AndroidWorld 无 wrapper,适配超本轮预算
+- 裁决:**降级路径激活**——通路打通+管线就绪实证+测量脚本 reviewable 即为交付,零伪造数字
+
+### 已知诚实卡点(挂账)
+1. emulator uiautomator dump ~60s/次(host 高负载+swiftshader 软渲)——正式测量需 pilotdroid a11y 快通道替换或性能归因,否则单步成本 unacceptable
+2. launcher 抽屉 scroll-up 500ms/600px 速度不达 fling 阈值,Settings 路径未通——emulator UX 细节非管线缺陷,真机测量时需按 OEM 重校准手势参数
+3. Xiaomi 侧桥曾现零步 stall——根因已定位为 LLM 429 重试 backoff 静默循环(infer.py max_retry),非桥缺陷;测量器需加 LLM 错误快速失败面
+4. hello_run.py(跑批器)在库 reviewable,但未经真 LLM 端到端跑通——密钥恢复后首验项
+
+### 交付物清单
+- spike/transfer-gap/m3a_bridge.py(桥,adb-native,设备无关——emulator 实证,真机同桥)
+- spike/transfer-gap/hello_run.py(跑批器,验证驱动+步数上限)
+- spike/transfer-gap/launch-emu.sh(emulator 启动脚本,外置盘路径+软渲参数固化)
+- /tmp/t1mock.py(管线闭环实证脚本,mock-LLM 替身点显式)
+
+## §137 t2 缺口攻坚+欠账清零(p2,2026-12-03 凌晨)
+
+### ② long-press-drag 原语实装——验收欠账清零
+- Rust client.rs `long_press_drag`+facade 曝光:纯 host 侧组合(wire 本载任意点序列,
+  零 agent 改动),DOWN→dwell 静止 MOVE(hold 窗)→插值 drag MOVE→UP 单连续手势;
+  纯函数 `long_press_drag_motion` 抽取可测化(同 polyline_motion 模式);
+- 单元钉 `long_press_drag_timeline`:dwell 窗 MOVE 不破位/drag 段单调/时序非降/
+  UP 端点精确——23+19 全绿;**事故自披露:插入吃原钉 #[test] 属性,clippy dead_code
+  钓出修复——护栏反向自证又一例**;
+- **华为实机拖拽验证三证**:①dwell 长按语义——从行坐标起 drag 后多选底栏
+  「分享/删除/已选择」在树(长按在拖拽前的 dwell 窗触发);②单手势连续语义——
+  UP 后未开详情(非点击);③时序精确——wallcost 1.02s vs 组成 1000ms;
+- 方法学副产:首验从 y520 起 drag 未入多选,对照纯长按 y610 入多选——**坐标错位
+  非手势缺陷**,对照实验是假象解毒剂;通用化零 OEM 特判。
+
+### ③ touchstone flock 锁闸建制
+- run.sh 接入 suite.lock 自持闸(同 u2suite/frozen-v1 机制),并发双开实证:
+  后者 `FATAL: 另一设备套件在跑` 响亮拒绝——级联事故第五度防线的建制化补全
+  (touchstone 是最后一个无闸套件)。
+
+### ① BrokenPipe 谱系根因解剖——定位到实现层+级联斩断修复
+解剖证据链:
+1. **非进程死亡**:BrokenPipe 风暴后 agent app_process 活体实证(pid 27449 在);
+2. **非 test_session 本体**:隔离跑 5/5 全绿;
+3. **非永久性死亡**:全套件中 18-21% FAIL 后 25-34% 仍 PASS——死亡-恢复交替;
+4. **Assert 谱 vs BrokenPipe 谱分离**:appmgr+session 序列复现 Assert(app 状态错位,
+   环境级联本体)但零 BrokenPipe——两谱系不同根;
+5. **实现层根因**:Agent.java 单控制连接替换语义(新连接谋杀旧会话——设计如此,
+   pinch/media 分离架构的代价)+ 客户端无断连重建 = 任何瞬态抖动(USB/adbd 层,
+   HarmonyOS 谱系,小米同代码零 BrokenPipe 对照)被放大成全套件级联;
+6. **修复**:agent_client.call 断连透明重建——只重建不重放(注入非幂等),
+   级联在单题内斩断;验证跑签名对比见下条。
+
+### ①修复验证——BrokenPipe 33→0 级联斩断实证
+| 跑 | BrokenPipe | AssertionError | 总数 |
+|---|---|---|---|
+| hw3(修复前) | 33 | 9 | 17f/8p |
+| hw-reconn(修复后) | **0** | 15 | 17f/8p |
+| t1/t6 基线 | 0 | 15 | 17f/8p |
+
+- **级联放大器实锤并斩断**:BrokenPipe 系瞬态连接死亡在「无重建」放大器下的
+  级联签名,非独立失败——修复后签名纯化回 Assert 环境谱,与 t1/t6 基线逐字同型;
+- 总数不变佐证 17f 本体系审查链环境级联(inband evict 与逐题 evict 在位仍残余,
+  系链劫持谱系深层),与连接层正交——两谱系正式分离入档;
+- 失败题单与基线近逐字(±1 题 flake 噪声);
+- 残留挂账:Assert 环境谱根治需审查链不清源(两轮选靶 flush 已修但 force-stop
+  清不掉「待审」态),升缺口清单首位;BrokenPipe 触发源(USB/adbd 瞬断谱系)
+  未根治但已无害化——放大器拆除后单题隔离。
+
+## §140 t3 复核——transfer-gap t1 独立验证(p2,2026-12-03 晨)
+
+### verdict: pass(附复核者自我翻案全披露+两条环境警报)
+
+**四声索亲手验证**:
+1. **df/部署证据——先惊后洗,复核者几乎产出假反例**:初查
+   `system-images 8.2G` 在 `/home/yan/Android/Sdk/` 路径下且今日 07:25 新生,
+   一度判 t1「全在外置盘」声索为假;深查发现 **`/home/yan/Android/Sdk` 本身是
+   symlink→/media/yan/mofanx**(子目录实目录在 symlink 父内,readlink 子路径
+   假阴性)——资产物理在外置盘实证,emulator 853M 与声索逐字吻合。
+   **方法学注记:symlink 父级穿透是 df 类证据审计的陷阱族,readlink 必须
+   逐级验到根**。avd-home 1.4G 外置盘实测在在;
+2. **桥接 import**:`m3a_bridge` 亲手 import-OK(AdbBridgeEnv 在列);
+3. **hello-world 管线复现**:mock 管线亲手跑通——screen(1080,2400)→
+   perception 21 元素→step→verdict foreground com.android.chrome,五环闭环
+   corroborate;**诚实注记**:step 细节与 t1 叙述略异(我跑出 status/infeasible
+   vs t1 的 click idx25)——mock 驱动脚本重放态差异,管线闭环本体 corroborate,
+   计 partial-corroborate 非逐字;
+4. **密钥声明**:429 RESOURCE_EXHAUSTED/401 逐字证据在档(5820 行),
+   降级裁决有据;**红线扫描零泄漏**(transfer-gap 全文件无密钥明文,
+   env-var 引用合规)。
+
+**两条环境警报(非 t1 缺陷)**:
+- /home 1008M→**400M(100%)** 自 t1 测量后持续恶化——非部署所致(资产外置
+  实证),但磁盘危机已临发件红线,用户授权治理窗口紧迫度再升级;
+- `11.0.0.2:5555` 在 adb devices 在列(约束禁用机)——非本轮使用,观察登记。
+
+## §140 t4 独立复核 t2 三件(2025-12-03,p3)——机制实证全 PASS+两 nit 一记
+
+### ① BrokenPipe 修复复核:verdict PASS(带两 nit)
+
+**机制微测试独立实证(p3 亲手,小米 40535 通道)**:
+```
+1) initial hello OK → sock.close() 伪造尸化
+2) first-call OSError 原样上抛(失败语义不掩,设计承诺兑现)
+3) second-call PING OK ——级联斩断逐字实证
+```
+
+**签名亲手复跑(华为 u2 全套件 425s)**:17f/8p/7s,**BrokenPipe 字面计数 33→0 逐字收敛**。失败簇解剖:xpath 9 例+simple 4 例+watcher 2 例全为 LookupError/AssertionError 选择器-断言族(环境/fixture 类),非连接级联。
+
+**nit1——签名变异非消失**:`ConnectionError: agent closed the socket` 1 例测试失败(test_simple.py::test_xpath)——**initiator 事件套件内仍发生**,修复仅斩放大器未斩启动子。此恰为设计意图(瞬态抖动不可消除,级联可斩),但「签名纯化」口径应精确化为:级联清零实证,启动子残留以单点失败形式可见——比 BrokenPipe 字面归零更诚实的表述。t2 原文已承认瞬态抖动层,此项非翻案是口径钉。
+
+**nit2——「逐字同型」略 overstated**:本轮 17f vs t2 报告的 Assert15,组成有出入(AttributeError/LookupError 混杂)——跨跑方差(anchor 族既有 flake 谱系)可解释,但「逐字」二字不实,「同族纯化」为准确表述。
+
+**设计评审通过面**:锁内重建无线程竞争/不重放守幂等正确/超时族全覆盖(socket.timeout+OSError);遗留微 nit:connect() 失败会掩原始异常类型(无害,信息密度损);watch 状态不随重建恢复(套件域外,通用客户端语义 nit 登记)。
+
+### ② long-press-drag 实机抽查:verdict PASS(零复用重实现)
+
+**python 手组点序列直注(与 Rust 组合码零共享)**,华为 soundrecorder 录音列表(测试情境独立选择,非复刻 t2 路径):
+```
+证①已选择/全选+分享/删除底栏在树:True+True(dwell 长按语义触发多选)
+证②列表页仍在/未开播放详情(单手势非点击)
+证③wallcost=1.23s vs composition 1.20s(时序精确)
+```
+单元钉 `long_press_drag_timeline` 亲手复跑 1/1 绿。微 nit:插值 t=i/(steps+1) 末段 MOVE 不达终点(≤2.5% 空间跳变,UP 瞬移补位)——保真 cosmetic,真实手指减速段近似可接受,登记不修。
+
+### ③ flock 锁闸反例测试:verdict PASS(双开实证)
+
+```
+实例1后台启动(真实进入执行)→1.5s 后实例2启动
+实例2 rc=2 + FATAL: 另一设备套件在跑(suite.lock 被持)——响亮拒绝逐字实证
+```
+**覆盖 nit 登记**:锁参与者=frozen-v1/u2suite/ocr-touchstone/verify-agent/install-smoke 五套件,但 **awdrive.py/bench-e2e.sh/soak-m4.sh 触设备而未入锁**——互斥链最弱环在锁外,awdrive 恰为历史级联事故当事方。验收项 scope(touchstone 锁闸)达成,覆盖扩展留作后续 nit 工单。regression-pin 纯 host 无设备正确豁免。
+
+### 复核方法学注记
+drag 实证首试撞 permissioncontroller 审查窗前台劫持(§130 谱系野外再现身)+uiautomator dump rc=137 被杀——back 键驱逐后落 soundrecorder 恰为更优测试床,环境逆境未阻实证。
+
+## §141 t5 闭环电池+收尾(2025-12-03,p3)——语义回归猎获+发件 NO-GO 裁决
+
+### 满口径电池终态(严格串行,lock 双保险)
+
+| 行 | 结果 | 对照 §138 |
+|---|---|---|
+| regression-pin | PASS rc=0 | 持绿 |
+| verify 小米 | **48/1/0 rc=1** | ⚠ stream_stop 回归(下文) |
+| verify 华为 | **42/1/6 rc=1** | ⚠ stream_stop 同证回归 |
+| frozen-v1 小米 | 11/11 retries=1 | 持绿 |
+| frozen-v1 华为 | **4/11 retries=7(双跑同签名)** | 首绿幻灭(下文) |
+| u2-xm | 24p/8s 58.2s | 逐字持平 |
+| touchstone 双机 | rc=0+rc=0 | 持平 |
+| awdrive WithFileName | hw PASS 32.4s+xm rc=0 | 持稳 |
+
+### ★ 主猎获:stream_stop 双机确定性回归——t2 重连修复的协议语义反噬
+
+**现象**:verify xm/hw 双双 FAIL `stream_stop :: agent closed the socket`,2/2 确定性非 flake。
+
+**根因解剖(机制活体实证+gold-standard 因果闭环)**:
+1. verify A3 测试语义:开第二控制 conn 顶替第一 conn(§4.8 文档语义),轮询 `a.ping()` 验旧 conn 死
+2. **t2 自动重建反噬**:`a.ping()` 首次失败的瞬间,重建逻辑复活 conn-a 成新 session——**反顶掉 conn-b 的 session**(单连接顶替语义双向生效);后续 b 的操作全死——stream_stop 即倒在此
+3. 活体实证(华为):connect a→connect b→`a.ping()` raise ConnectionError(但已复活+反顶)→`b.ping()` raise ConnectionError——**session 顶替乒乓**实锤
+4. gold-standard 对证(小米,stash 旧客户端):旧客户端同序列 `a.ping` raise+`b.ping` OK 无乒乓——**因果链闭合:t2 重连是回归的充分必要因**
+
+**定性**:协议语义回归非测试噪音——§4.8 文档契约「被顶替 conn 保持死亡,顶替稳定」被破坏;生产场景实害:daemon 旧客户端僵尸复活抢 session(serve 重启/多工具接管场景)。**我 t4 复核漏检此交互——机制微测试只验单 conn 场景,多 conn 顶替语义面盲区,复核教训登记**。
+**修复方向建议**:重连改 opt-in(构造旗标,默认关守 §4.8 语义,harness/u2 域显式开)——设计裁量留 t2/用户,非本轮擅改。
+
+### frozen-hw 首绿幻灭(n=2/n=3 跟踪结论)
+
+- 电池正跑 4/11 retries=7+独立干净复跑 4/11 retries=7——**n=2/n=3 双跑同签名,首绿 n=1 不可复现**
+- 签名:全程 `fg=com.android.permissioncontroller` 劫持(10 行),终态审查窗仍前台驻留,ApiDemos 实装位正常(pm path 在)——**审查窗前台拦截是级联主动力,非 fixture 缺失**
+- 诚实口径落实:§138 首绿归因二择一(fix 治愈 vs 干净环境碰巧)——**数据支持后者**,fixture-doctor/inband-evict 未持久治愈 frozen 华为级联,频谱跟踪升档
+- **自我污染全披露**:正跑期间我曾在 frozen-hw 窗口内对同机 agent 做 ping 乒乓实证(双 session 顶替)——违反自审串行纪律,首跑数据不可干净归因;干净复跑同签名部分开脱但不完全——方法学教训:**复核实证必须等套件窗或择空闲机**,登记防复发
+
+### 版本裁决:NO-GO(依法明记)
+
+改动面含产品面(agent_client.py PyPI SDK symlink 实锤+Rust client/facade  additive),本触发发件条件——**但 verify 双机确定性语义回归正是待发改动本身所致,电池非零回归,依法不得发件**。回归修复+电池复绿前,v0.16.5 候选搁置;Cargo.lock 0.16.3→0.16.4 刷新未入库系 v0.16.4 列车 doc-drift 微 nit 登记。
+
+### 磁盘
+
+全程 156-159M 100% 红线徘徊,未恶化;emulator(qemu)驻留内存不占 /home。
