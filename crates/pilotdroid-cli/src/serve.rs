@@ -1106,6 +1106,19 @@ fn call_tool<T: AdbTransport>(
                     )?;
                     Ok(json!(a))
                 }
+                "long_press_drag" => {
+                    // additive MCP 暴露(§146 t1 发件面纠偏)——facade 组合码
+                    // 透传:hold_ms 长按触发窗+drag_ms 拖拽段,单连贯手势。
+                    let a = s.long_press_drag(
+                        num_arg(&args, "x1").unwrap_or(0.0) as f32,
+                        num_arg(&args, "y1").unwrap_or(0.0) as f32,
+                        num_arg(&args, "x2").unwrap_or(0.0) as f32,
+                        num_arg(&args, "y2").unwrap_or(0.0) as f32,
+                        num_arg(&args, "hold_ms").unwrap_or(600.0) as u64,
+                        num_arg(&args, "drag_ms").unwrap_or(400.0) as u64,
+                    )?;
+                    Ok(json!(a))
+                }
                 "press" => {
                     let a = s.press(
                         num_arg(&args, "keycode").unwrap_or(0.0) as u32,
@@ -2123,6 +2136,9 @@ fn tools() -> Value {
         {"name":"swipe_points","description":"polyline swipe through waypoints (u2 swipe_points parity) — points as [[x,y],...] or [{x,y},...], constant-velocity along the path over duration_ms. Host-side interpolation, same wire as swipe","inputSchema":schema(
             &[("points",prop("array","[[x,y],...] >= 2 waypoints")),("duration_ms",prop("integer","default 300"))],
             &["points"])},
+        {"name":"long_press_drag","description":"long-press at (x1,y1) for hold_ms then drag to (x2,y2) over drag_ms as ONE continuous gesture — trips the receiver long-press detector (multi-select / reorder / drag-drop). Host-side composition over the same inject wire as swipe_points","inputSchema":schema(
+            &[("x1",prop("number","")),("y1",prop("number","")),("x2",prop("number","")),("y2",prop("number","")),("hold_ms",prop("integer","long-press hold, default 600")),("drag_ms",prop("integer","drag phase, default 400"))],
+            &["x1","y1","x2","y2"])},
         {"name":"press","description":"inject KeyEvent by android keycode (back=4, home=3, recent=187)","inputSchema":schema(
             &[("keycode",prop("integer","KEYCODE_*")),("meta",prop("integer","metaState"))],&["keycode"])},
         {"name":"set_text","description":"ACTION_SET_TEXT on focused node","inputSchema":schema(
