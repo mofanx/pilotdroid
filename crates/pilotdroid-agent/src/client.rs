@@ -192,6 +192,32 @@ impl AgentClient {
         })
     }
 
+    /// long-press-drag: press and hold at (x1,y1) for `hold_ms` (tripping
+    /// the receiver's long-press detection), then drag to (x2,y2) over
+    /// `drag_ms` — ONE continuous gesture (DOWN..MOVE..UP), not a
+    /// long-click followed by a separate swipe. Pure host-side
+    /// composition: the wire already carries arbitrary point sequences
+    /// with per-point t_ms, and the agent schedules them wall-clock.
+    pub fn long_press_drag(
+        &mut self,
+        x1: f32,
+        y1: f32,
+        x2: f32,
+        y2: f32,
+        hold_ms: u64,
+        drag_ms: u64,
+    ) -> Result<InjectAck> {
+        let points = long_press_drag_motion((x1, y1), (x2, y2), hold_ms, drag_ms);
+        self.inject(InjectReq {
+            kind: InjectKind::Swipe,
+            points,
+            wait_finish: true,
+            keycode: None,
+            meta: None,
+            backend: None,
+        })
+    }
+
     /// Convenience: u2 `swipe_points` parity — polyline swipe through
     /// waypoints. MOVE events are arc-length parameterized (constant
     /// velocity along the path) ~10ms apart, same spacing heuristic as
@@ -479,6 +505,57 @@ fn map_read_error(e: std::io::Error) -> AgentError {
 }
 
 /// Arc-length-parameterized polyline interpolation — the pure heart of
+/// `long_press_drag` point composition, extracted for unit tests.
+/// DOWN at t=0, stationary dwell MOVEs across the hold window, then
+/// interpolated drag MOVEs, UP at hold+drag. One continuous gesture.
+fn long_press_drag_motion(
+    from: (f32, f32),
+    to: (f32, f32),
+    hold_ms: u64,
+    drag_ms: u64,
+) -> Vec<MotionPoint> {
+    let (x1, y1) = from;
+    let (x2, y2) = to;
+    let mut points = Vec::new();
+    points.push(MotionPoint {
+        action: ACTION_DOWN,
+        x: x1,
+        y: y1,
+        t_ms: 0,
+        pid: None,
+    });
+    // Dwell: stationary MOVEs across the hold window — closer to a real
+    // finger and harmless to long-press slop detection (coords fixed).
+    for i in 1..=2 {
+        points.push(MotionPoint {
+            action: ACTION_MOVE,
+            x: x1,
+            y: y1,
+            t_ms: hold_ms * i / 3,
+            pid: None,
+        });
+    }
+    let steps = ((drag_ms / 10) as usize).clamp(1, 60);
+    for i in 1..=steps {
+        let t = i as f32 / (steps + 1) as f32;
+        points.push(MotionPoint {
+            action: ACTION_MOVE,
+            x: x1 + (x2 - x1) * t,
+            y: y1 + (y2 - y1) * t,
+            t_ms: hold_ms + (drag_ms as f32 * t) as u64,
+            pid: None,
+        });
+    }
+    points.push(MotionPoint {
+        action: ACTION_UP,
+        x: x2,
+        y: y2,
+        t_ms: hold_ms + drag_ms,
+        pid: None,
+    });
+    points
+}
+
 /// `swipe_points`, extracted for unit tests. Constant velocity along
 /// the path: MOVE events ~10ms apart land at arc-length-proportional
 /// positions, so long segments don't starve short ones. Errors on
@@ -597,6 +674,37 @@ mod polyline_tests {
             polyline_motion(&[(5.0, 5.0), (5.0, 5.0)], 300).is_err(),
             "zero-length path"
         );
+    }
+
+    #[test]
+    fn long_press_drag_timeline() {
+        let pts = long_press_drag_motion((100.0, 200.0), (300.0, 200.0), 600, 400);
+        assert_eq!((pts[0].action, pts[0].t_ms), (ACTION_DOWN, 0));
+        let up = pts.last().unwrap();
+        assert_eq!(
+            (up.action, up.x, up.y, up.t_ms),
+            (ACTION_UP, 300.0, 200.0, 1000)
+        );
+        // dwell 窗内所有 MOVE 必须停在原点(长按 slop 不破位)
+        for p in pts
+            .iter()
+            .filter(|p| p.t_ms <= 600 && p.action == ACTION_MOVE)
+        {
+            assert_eq!((p.x, p.y), (100.0, 200.0), "dwell MOVE must stay at origin");
+        }
+        // 拖拽段单调推进且严格在 hold 之后
+        let drag_moves: Vec<_> = pts
+            .iter()
+            .filter(|p| p.t_ms > 600 && p.action == ACTION_MOVE)
+            .collect();
+        assert!(!drag_moves.is_empty());
+        for w in drag_moves.windows(2) {
+            assert!(w[1].x >= w[0].x && w[1].t_ms > w[0].t_ms, "drag monotonic");
+        }
+        // 时序整体单调非降
+        for w in pts.windows(2) {
+            assert!(w[1].t_ms >= w[0].t_ms);
+        }
     }
 
     #[test]

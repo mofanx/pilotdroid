@@ -27,11 +27,18 @@ T = dict(HELLO=0x0001, HELLO_ACK=0x0002, PING=0x0003, PONG=0x0004,
 
 
 class Agent:
-    def __init__(self, port=17932):
+    def __init__(self, port=17932, auto_reconnect=False):
         self.port = port
         self.sock = None
         self.req_id = 0
         self._lock = threading.Lock()
+        # t6 设计裁量(§141/§142):自动重建与 §4.8 顶替语义本质互斥——
+        # 客户端无法区分「瞬态抖动断连」(该重建)与「被新 conn 顶替」
+        # (禁重建,否则僵尸复活反顶新 session,乒乓双死,stream_stop 回归
+        # 实证)。服务端 accept 即顶替,协议层无判别窗口——所有权语义只能
+        # 显式:默认关守契约,harness/u2 单会话域显式 opt-in(该域无故意
+        # 顶替场景,顶替即并发事故已由 flock 纪律拦截)。
+        self.auto_reconnect = bool(auto_reconnect)
 
     def connect(self):
         self.sock = socket.create_connection(("127.0.0.1", self.port), timeout=10)
@@ -55,7 +62,22 @@ class Agent:
         # one control conn serializes all ops (a second conn would REPLACE
         # this session) — lock so a watcher thread + user thread can share.
         with self._lock:
-            return self._call_locked(mtype, payload, flags)
+            try:
+                return self._call_locked(mtype, payload, flags)
+            except (BrokenPipeError, ConnectionError, socket.timeout, OSError):
+                # 断连透明重建(t2 §137,t6 §142 opt-in 化):agent 单控制连接
+                # 语义下任何瞬态抖动(USB/adbd 层)都会让旧会话尸化——不重建
+                # 则后续所有调用级联 BrokenPipe(u2suite 华为 17f 签名迁移实证)。
+                # 只重建不重放:注入类操作非幂等,失败语义交给调用方;
+                # 但下一发起步即新连接,级联在此斩断。重建失败原样上抛。
+                # auto_reconnect=False(默认)时保持尸化——守 §4.8 顶替稳定。
+                if self.auto_reconnect:
+                    try:
+                        self.close()
+                    except Exception:
+                        pass
+                    self.connect()
+                raise
 
     def _call_locked(self, mtype, payload=None, flags=0):
         self.req_id += 1

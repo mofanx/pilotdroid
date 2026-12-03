@@ -88,7 +88,7 @@ from agent_client import Agent
 
 port = int(sys.argv[1])
 try:
-    c = Agent(port=port); c.connect()
+    c = Agent(port=port, auto_reconnect=True); c.connect()
 except Exception as e:
     print(f"agent unreachable ({e}) — cannot auto-confirm; tap "
           f"「继续安装」on the device NOW (10s countdown)", flush=True)
@@ -170,7 +170,7 @@ import re, sys, time
 from agent_client import Agent
 
 try:
-    c = Agent(port=int(sys.argv[1])); c.connect()
+    c = Agent(port=int(sys.argv[1]), auto_reconnect=True); c.connect()
 except Exception as e:
     print(f"FAIL: agent unreachable on port {sys.argv[1]} ({e}) — first-run state unverifiable", flush=True)
     sys.exit(1)

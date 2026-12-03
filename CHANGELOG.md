@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.16.5] — 2026-12-03
+
+### Added
+
+- **long_press_drag 原语**(Rust client/facade 库面):host 侧组合单连续
+  手势 DOWN→dwell→drag→UP,零 agent 改动;华为实机三证(dwell 入多选/
+  单手势非点击/时序精确)。CLI/MCP 曝光面未开,本版为库面原语。
+
+### Fixed
+
+- **断连级联放大器斩断(python SDK,opt-in)**:`Agent(auto_reconnect=True)`
+  断连透明重建——只重建不重放守幂等,级联 BrokenPipe 在此斩断(华为
+  u2suite 33→0 实证)。**默认关**守 §4.8 顶替契约(自动重建与被顶替
+  死亡本质不可判别,顶替场景重建=僵尸乒乓,verify stream_stop 回归
+  实证后的设计裁量);单会话 harness 域(u2shim/fixture-doctor)显式开。
+
+
 ## [0.16.4] — 2026-12-02
 
 ### Fixed

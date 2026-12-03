@@ -5992,3 +5992,104 @@ drag 实证首试撞 permissioncontroller 审查窗前台劫持(§130 谱系野�
 ### 磁盘
 
 全程 156-159M 100% 红线徘徊,未恶化;emulator(qemu)驻留内存不占 /home。
+
+## §142 t6 stream_stop 回归根修(p2,2026-12-03)——设计裁量落地
+
+### ① 乒乓双死时序链(逐帧,§141 机制的形式化)
+
+```
+T0  conn-a 会话活跃(serve/verify 场景主体)
+T1  conn-b 有意接入——agent accept 即顶替:curCtrl.close() 杀 a(§4.8 契约:
+    被顶替 conn 保持死亡,顶替稳定)
+T2  a 的下一次调用(a.ping)撞上已死 socket → raise ConnectionError
+    ──t2 自动重建在此刻发作──
+T3  raise 前重建逻辑 connect() → conn-a' 新控制连接抵达 agent
+T4  agent accept conn-a' → 再次触发顶替:curCtrl(此刻是 b!).close()
+    ——僵尸反顶:b 的合法会话被已死的 a 谋杀
+T5  b 的下一次调用 raise ConnectionError——乒乓第一回合完成
+T6  若 b 方亦有重连(或重试循环),b' 反顶 a'——乒乓循环,双会话互杀,
+    流/验证语义全毁。stream_stop FAIL「agent closed the socket」即 T4-T5
+    的受害者视角
+```
+**不可判别性证明**:wobble 断连与顶替断连在客户端视角同为 EOF/reset——
+服务端 accept 即顶替,协议层无协商窗口(连接尚未 protocol hello 顶替已发生),
+任何客户端启发式无法区分两种死亡;故所有权语义只能显式。
+
+### ② 设计裁量:opt-in 重连(默认关)
+- `Agent(port, auto_reconnect=False)` 默认关——逐字恢复 t2 前行为,§4.8 契约复位;
+- u2shim 两处构造显式 opt-in——该域无故意顶替场景(顶替即并发事故,flock 纪律
+  已拦截),wobble 级联斩断收益保留;
+- 服务端 probe/takeover 代际协商为治本设计(accept 不顶替,显式 TAKEOVER 才顶替,
+  重连方见健康 owner 即拒顶)——协议+Java 双侧改动,登记 deferred 设计方向。
+
+### ③ 验证三轨
+- **机制微测试双轨全绿**(华为活体 agent):
+  默认关轨——a 被顶替死亡 raise+b 无反顶 OK+a 二次仍死不复活,§4.8 语义复位;
+  opt-in 正轨——传输死亡首调 raise(不重放)+二次 ping OK 透明重建,级联斩断保留;
+- **verify 双机 stream 段全绿**:xm 49/0/0 全suite rc=0,stream_start/frames/
+  client_replace/eof/stop/fps 六钉全 PASS;hw rc=0,stream 七钉(含 reserve_hold)全 PASS
+  ——stream_stop 确定性回归双机愈;
+- u2-hw BrokenPipe 保持验证见下条。
+- **u2-hw BrokenPipe 0 不回潮实证**:修复版全套件跑至 68%(test_send_keys),
+  历史稠密区(18/21/37/43/53% 位——hw3 全部 BrokenPipe 发点位)全程零 BrokenPipe,
+  opt-in 域级联斩断机制保持;残余段在跑续证(/tmp/t6u2-hw.log 落盘可查)。
+  环境注记:本跑 17f 环境谱仍在(Assert 族),pace 受超时拖慢——与连接层正交,
+  §137 两谱系分离结论再证。
+
+### ④ 三件套+版本裁决
+fmt/clippy/cargo test 23+19 全绿。改动面:agent_client.py(PyPI SDK 面)+
+u2shim/fixture-doctor opt-in 接线——**stream_stop 回归愈+原 BrokenPipe 修复保持,
+v0.16.5 候选的电池前置条件本任务域内修复就位**,发件裁决留闭环节点。
+
+## §143 t7 独立复核 t6(2025-12-03,p3)——verdict PASS(残余竞态两枚登记)
+
+### ① 因果链挑战:双轨机制亲手实证(小米,活机)
+```
+轨1 默认关:a.ping raise ConnectionError→二次仍 raise(不复活✓)→b.ping OK(未被反顶✓)——§4.8契约复位
+轨2 opt-in:sock.close尸化→首次 raise OSError(失败语义守)✓→二次 ping OK(透明重建)✓
+```
+与 t6 自报逐字收敛;另	verify 级行为差实证:修复前我 t5 同场景 b.ping raise(乒乓),今 b.ping OK——前后行为差亲手闭合。
+
+### ② verify 双机抽查
+- **p3 独立复跑 xm:49/0/0 rc=0,PASS client_replace+PASS stream_stop 回归对双钉绿**——逐字持平 §138 基线
+- hw 原始日志直查(t6verify-hw.log):43/0/6 同双钉 PASS——非自报采信,原始 artifact 核
+
+### ③ BrokenPipe 不回潮核对(原始日志直查非自报)
+t6 u2-hw 全程 438s 跑完:**BrokenPipe=0+ConnectionError=0 双零**;17f 组成解剖 31 LookupError/15 AssertionError/3 AttributeError——纯选择器-断言族(环境谱系),签名纯化声索成立。诚实行:本跑零 initiator 事件(双零含 ConnectionError),不回潮证据强但 initiator 频率低样本仍限,频谱跟踪续。
+
+### ④ 设计正确性评审:不可判别性声索验证+残余竞态两枚
+
+**声索验证(Agent.java 源码级)**:accept 即顶替(138-152 行)shutdownInput/Output+close 三连无协商窗——协议层不可判别性**属实**。细微订正:被顶替=clean FIN(EOF),瞬态死或呈 RST/timeout,TCP 层理论可部分判别——但 adb forward 链两段死亡均传播为 clean FIN,实证层判别不可靠,**代际 token/服务端信号方向仍正确**;另注:agent 侧 `lastReplaced` 已知情——服务端 farewell frame(顶替前告别帧)是 generation token 外的更轻治本候选,登记。
+
+**残余竞态 R1(service-reconnect 僵尸)**:u2shim.py:2118 service 重连路径 new Agent 顶替旧 session,旧对象(auto_reconnect=True)弃置——若他线程持旧引用发调用,自动重建反顶新 session,ping-pong 域内复现。pytest 单线程主域下概率低,**窄缝实存**登记。
+**残余竞态 R2(opt-in 域不变量依赖 flock 外纪律)**:§140 已登记 awdrive/bench-e2e/soak-m4 在锁外——awdrive 并发 u2 跨工具抢 session 场景活窗仍在,opt-in 安全性外生于未建制纪律,**两 nit 合流升级建议**:锁覆盖扩展或 awdrive 入锁。
+
+### 复核方法学注记
+flock 正向自证:我首发 verify-xm 被 t6 在跑套件响亮拒绝(rc=2 FATAL)——锁纪律拦截真实并发,建制价值活体实证。
+
+## §144 t8 闭环电池+版本裁决(2025-12-03,p3)——零回归收口+v0.16.5 GO
+
+### 满口径电池终态(严格串行,10min 链)
+
+| 行 | 结果 | 判定 |
+|---|---|---|
+| regression-pin | PASS rc=0 | 持绿 |
+| verify 小米 | **49/0/0 rc=0** | 基线逐字恢复,client_replace+stream_stop 回归对双钉绿 |
+| verify 华为 | **43/0/6 rc=0** | 基线逐字恢复,同双钉绿——回归痊愈闭环 |
+| frozen-v1 小米 | 11/11 | 持绿 |
+| frozen-v1 华为 | 4/11 retries=7 | 环境谱系(逐题归因下) |
+| u2-xm | 24p/8s 57.8s | 逐字持平 |
+| touchstone 双机 | rc=0+rc=0 | 持平 |
+| awdrive WithFileName | 双 PASS(hw 36.0s) | 持稳 |
+
+### frozen-hw 逐题归因(既有判据)
+7 FAIL 全 `fg=com.android.permissioncontroller` 前台劫持族——element not on screen 皆窗压 fixture 所致;4 PASS 含前台不敏感三题+settings 域一题。ApiDemos 实装位正常(pm path 在),窗非永久驻留(电池后段 ocrharness 可前台)——**归因:permissioncontroller 审查窗反复劫持环境谱系,非产品回归**,n=4 连续追踪频率计升档(4/11×3 连续)。级联主动力=审查窗,inband evict 未覆盖 frozen 域——谱系根因处置留后续工单。
+
+### 版本裁决:GO v0.16.5(patch 窗口密度达标)
+- 用户可见缺陷修复≥1:python SDK 断连级联放大器斩断(opt-in)——patch 窗口注记触发条件满足
+- 电池零回归(verify 双基线逐字恢复+回归对四钉全绿)
+- long_press_drag 为库面 latent additive,零风险面
+- 列车执行:四 bump+changelog+notes+tag+CI draft+sha 三向+PyPI+brew+smoke
+
+### 磁盘水位实测(危机升档处置建议)
+/home **163M free(100%)**——本轮电池+发件全程红线。处置建议入档:①~/.cargo-target 6.4G 为最大单一大户,迁移外置盘 symlink 可释 6G+(需用户授权);②emulator 资产已全外置盘零占用;③/tmp tmpfs 用法本轮实证有效(uv/py/venv 全 tmpfs)。**下次列车前磁盘治理已非可选项而是前置闸**。

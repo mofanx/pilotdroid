@@ -354,6 +354,21 @@ impl<T: AdbTransport> Session<T> {
         })
     }
 
+    /// long-press-drag: hold at (x1,y1) for `hold_ms` then drag to
+    /// (x2,y2) over `drag_ms` — one continuous gesture. Host-side
+    /// composition, no agent change (see client.rs).
+    pub fn long_press_drag(
+        &mut self,
+        x1: f32,
+        y1: f32,
+        x2: f32,
+        y2: f32,
+        hold_ms: u64,
+        drag_ms: u64,
+    ) -> Result<InjectAck> {
+        self.with_client(|c| c.long_press_drag(x1, y1, x2, y2, hold_ms, drag_ms))
+    }
+
     pub fn set_text(&mut self, text: &str, clear: bool) -> Result<()> {
         self.with_client(|c| c.set_text(text, clear))
     }

@@ -955,7 +955,7 @@ class Device:
         serial = serial or os.environ.get("PILOTDROID_SERIAL") or None
         if port is None:
             serial, port = _detect_port(serial)  # backfills serial
-        self.a = agent or Agent(port).connect()
+        self.a = agent or Agent(port, auto_reconnect=True).connect()
         self._port = port
         self.serial = serial
         self.caps = self.a.hello()["payload"].get("caps", 0)
@@ -2115,7 +2115,7 @@ class _Service:
                 break
             time.sleep(0.25)
         try:
-            self.dev.a = Agent(self.dev._port).connect()
+            self.dev.a = Agent(self.dev._port, auto_reconnect=True).connect()
         except Exception:
             pass
         return self.running()
