@@ -6093,3 +6093,23 @@ flock 正向自证:我首发 verify-xm 被 t6 在跑套件响亮拒绝(rc=2 FATA
 
 ### 磁盘水位实测(危机升档处置建议)
 /home **163M free(100%)**——本轮电池+发件全程红线。处置建议入档:①~/.cargo-target 6.4G 为最大单一大户,迁移外置盘 symlink 可释 6G+(需用户授权);②emulator 资产已全外置盘零占用;③/tmp tmpfs 用法本轮实证有效(uv/py/venv 全 tmpfs)。**下次列车前磁盘治理已非可选项而是前置闸**。
+
+## §145 v0.16.5 列车终态(2025-12-03,p3)——四面在架
+
+### 四面实存核对
+- **tag**:v0.16.5 远端实存 `93b3313`(git ls-remote 逐字)
+- **GitHub release**:7 资产齐(linux/macos/windows+whl+sdist+agent.jar+SHA256SUMS),draft=false 已发布
+- **sha 三向逐字**:repo committed jar == asset jar == SUMS 条目 `8974a526...`;linux 二进制 asset==SUMS `a876cfeb...`
+- **PyPI**:pypi.yml success,`pip index versions` 0.16.5 在架(latest)
+- **brew tap**:Formula 0.16.5+双 sha256 bump,push `20f0f33`(mofanx/homebrew-pilotdroid)
+
+### smoke 诚实账(8/1 后定性)
+- 首跑 2/6:PyPI 索引传播竞态(venv pip 见旧索引)——runbook 已注记的秒分级传播窗,非缺陷
+- 复跑 8/1:pip 链/setup/MCP 握手/inject_probe 全绿;独苗 FAIL=bootstrap 下载 GitHub 资产 Errno 104 RST——**对照步直通下载+执行 0.16.5 已 PASS**,资产完整性实证,败因=宿主机 GitHub 链路瞬态抖动(retry 超时仍网络类),非发件缺陷
+- **MCP registry 跟进挂账**:docs/mcp/server.json bump+mcp-publisher publish 为 post-publish 步骤,本列车未执行——历来同例(快照非跟随),登记待补
+
+### CI 自愈注记
+版本面初 push 时 ci 红(doc-drift smoke-ver 闸)——install-smoke 默认版本 bump 修复(c6c6dc3),test-script 类 tag 依法不跟进。闸反向自证有效又一例。
+
+### 磁盘终态
+161M(100%)全程未恶化;迁移 ~/.cargo-target(6.4G)处置建议待用户裁决。
