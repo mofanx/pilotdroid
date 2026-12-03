@@ -5,6 +5,12 @@
 #
 # Usage: soak-m4.sh <serial> <minutes>   e.g. soak-m4.sh ba0d072d 480
 set -uo pipefail
+# suite.lock 自持闸(§146 t1 锁覆盖收口)——设备套件严格串行
+exec 9>/tmp/pilotdroid-suite.lock
+if ! flock -n 9 2>/dev/null; then
+    echo "FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律" >&2
+    exit 2
+fi
 DEV="${1:-ba0d072d}"
 MINUTES="${2:-60}"
 KILL_EVERY_S=300            # kill agent every ~5min

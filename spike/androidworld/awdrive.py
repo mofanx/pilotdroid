@@ -9,7 +9,15 @@
      不算动作面绕行;
   R3 失败诚实呈现——不retry 到通过为止,不重试伪装 flake。
 """
-import subprocess, json, time, sys, os
+import subprocess, json, time, sys, os, fcntl
+
+# suite.lock 自持闸(§146 t1 锁覆盖收口)——设备套件严格串行
+_lockfd = os.open('/tmp/pilotdroid-suite.lock', os.O_CREAT | os.O_RDWR)
+try:
+    fcntl.flock(_lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except OSError:
+    print('FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律', file=sys.stderr)
+    sys.exit(2)
 
 CLI = os.environ.get("PILOTDROID_CLI", "/home/yan/.cargo-target/pilotdroid/debug/pilotdroid-cli")
 

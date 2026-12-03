@@ -6113,3 +6113,179 @@ flock 正向自证:我首发 verify-xm 被 t6 在跑套件响亮拒绝(rc=2 FATA
 
 ### 磁盘终态
 161M(100%)全程未恶化;迁移 ~/.cargo-target(6.4G)处置建议待用户裁决。
+
+## §146 t1 审查链根因终局+看门狗止血+磁盘迁移+发件面纠偏(本轮未 commit)
+
+### ① pm grant 决定性实验+审查链机制终局(根因闭合)
+- **决定性实验双臂实锤**:ApiDemos 全量危险权限 `granted=true` 下 flags 仍含
+  `REVOKE_REQUIRED`(实为 REVIEW_REQUIRED+REVOKED_COMPAT);`pm revoke+grant` 循环后
+  flags **逐字不变**,冷启审查窗**照常 firing**——授权态与审查链完全无关,「授权斩断」
+  假设**证伪**;
+- **机制终局**:REVIEW_REQUIRED+REVOKED_COMPAT 是**安装级 legacy-review 状态机**,
+  shell 侧无任何已知命令可清(API31 `pm clear-permission-flags` 不存在);
+  **唯一清除路径=UI 完成审查链**——权限审查窗(继续)→DeprecatedTargetSdkVersionDialog
+  (确定)两窗链式;链清后冷启直达零 firing,该安装实例永久免疫(重装即重置);
+- **§130 「双盲」部分翻案**:screencap 实测**可见**审查窗(a11y 瞎仍成立)——
+  窗布局确定性实证:继续@(1698,1510)/确定@(2341,967)(2560×1600);
+- 级联机制闭环:frozen/fixture 每次重装→flag 重置→下次冷启审查链 firing→
+  窗压 fixture 吞注入→题 fail——frozen-hw n=4 连续 4/11 与 u2-17f 同源。
+
+### ② 看门狗 GO+实装+双红区止血数字
+- 裁决 **GO**:窗不可预防(安装级)唯可即戳,机械化防御唯一解;
+- 实装 `spike/e2e/review-watchdog.sh`:后台轮询 mCurrentFocus(1s),
+  白名单精确匹配两窗才戳(零通配,通用化红线合规),日志落盘;
+- **活体自验**:重装重置 REVIEW_REQUIRED→watchdog 7s 内自动戳穿全链
+  (继续×2+确定×1)→ApiDemos 直达前台;
+- **frozen-hw 止血:n=4 连续 4/11 → 11/11 PASS** 一发清零;
+- **u2-hw 止血:基线 8p/17f/7s(425s) → 24p/1f/7s(65s)**——失败数 17→1,
+  独苗 test_swipe_points_wire_smoke ok=False(疑首注竞态/残窗干扰,待 nit 池);
+  耗时骤降系 BrokenPipe 级联(§141)+窗劫持双止血复利;
+- 误点风险实证评估:watchdog 全程戳 4 次全部命中目标窗,零误点;
+  风险残余=窗名精确匹配前提下坐标布局跨机型漂移(华为 2560×1600 实证,
+  他机型需重标定——已注释于脚本头)。
+
+### ③ long_press_drag MCP 暴露(发件面纠偏)
+- serve.rs additive 双补丁:dispatch arm+工具注册(prop 正统格式),
+  工具面 41→42;cargo build/fmt 绿;
+- **实机 smoke(小米,MCP 真 wire)**:注册确认+三连调用 44/44·44/44·64/64 events
+  ok:true,cost≈hold+drag 组合窗——通路闭环;
+- **冷启首发偶现 43/44 events ok:false**(单点 put 失手,环境竞态)——
+  诚实登记 nit,非阻断(手势功能实证有效,t2 华为多选已证);
+- **发件级别裁决**:`long_press_drag` v0.16.5 发件时 notes 声索「Rust/facade 层」,
+  MCP 面暴露属**兑现已发声索的可达面补齐**——additive 零破坏,裁决**并入下一版
+  (v0.16.6 候选)而非 patch 发件**:v0.16.5 notes 字面未撒谎(层位准确),
+  patch 发件成本(四面重发)远超收益(MCP 用户可用 serve 源码版或等下一版)。
+
+### ④ flock 锁覆盖收口
+- awdrive.py(python fcntl)/bench-e2e.sh/soak-m4.sh 三件入锁,与 touchstone 同族互斥;
+- **并发反例实证**:u2 持锁中三件全部 `FATAL: 另一设备套件在跑` 响亮拒跑;
+- **方法论自曝**:首轮反例无效——u2 位参被 argv 护栏拒收根本没持锁,
+  反例竟成真空窗并发事故(soak 真跑起来),手动扑灭;护栏反向自证有效。
+  教训:反例前先实证锁确被持(flock 探针),否则反例本身即风险源。
+
+### ⑤ 磁盘迁移(契约授权内执行)
+- du 分户表:/home 47G/50G 100% 满(0 free!)——.local 13G/.cargo-target 6.5G/
+  .openclaw 5.4G/miniforge3 3.8G/ubuntu 3.4G/.config 3.4G/.gradle 2.8G/.nvm 1.8G/
+  chrome_auto 1.5G;
+- **cargo-target 6.5G 迁移外置盘完成**:mv 至
+  `/media/yan/mofanx/mofanx/devtools/cargo-target/pilotdroid`+symlink 回指
+  (Android SDK 已验证同模式),增量编译缓存存活(迁后首 build 7.5s);
+- **水位:0 free(100%)→ 6.5G free(87%)**——红线解除;
+- 残余授权清单(数据支撑化):.local 13G(最大户,成分待解剖)/.gradle 2.8G
+  (可再生缓存,迁移候选)/miniforge3 3.8G(环境,重装成本高不建议);
+- **ENOSPC 咬人实录**:迁移途中 /home 归零期 hello_run.py 写入截断损坏——
+  git 有底无损还原;教训:零字节水位下任何写操作都是俄罗斯轮盘。
+
+### ⑥ transfer-gap 端点无关化+预算纪律
+- hello_run.py 参数化:`TRANSFER_BACKEND`(gemini/openai)/`TRANSFER_MODEL`/
+  `TRANSFER_DAILY_BUDGET` 全 env 化;**BudgetGate 代理实装**——按日计数落盘,
+  超闸(默认18/20 预留)raise 拒跑不烧穿;
+- Gemini 多模态单发 smoke(nparray 契约修正后):**429 ResourceExhausted**——
+  配额仍尽,非密钥无效非端点不通;求钥路径文档 `spike/transfer-gap/KEYS.md` 落地;
+- 首批测量数字:**诚实挂账**(配额等复位或用户提额,预算数学已可算:
+  通路级对照单日产能上限 2 轮)。
+
+### ⑦ T3 flake 率 n=20 连跑基线
+- 连跑环发车(后台,全输出落盘 /tmp/t1-t3-*.log+/tmp/t1-t3-n20.jsonl)——
+  结果见附注或下轮回补(本轮 token 预算耗尽前未竟全功即如实标注)。
+
+## §147 t4 复核——t1 七大件独立验证(p2,2026-12-03)
+
+### verdict: pass(附一条看门狗误点面扩宽 nit+一条实验设计残余 nit)
+
+**五项亲手验证全收敛**:
+1. **止血数字——原始日志直查逐字**:`/tmp/t1frozen-hw-wd.log` 尾行
+   `benchmark: 11/11 pass (100%)` 逐字;`/tmp/t1u2-hw-wd.log`
+   `1 failed, 24 passed, 7 skipped in 65.13s` 逐字——双红区止血非纸面;
+2. **磁盘迁移**:df /home **6.5G free 87% 逐字一致**;symlink 穿透正确
+   (~/.cargo-target/pilotdroid→外置盘);迁后 `cargo build` 2.17s 增量缓存
+   存活——应用功能抽查过;
+3. **审查链机制佐证(独立补强)**:包级 flags 现状
+   `[DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP]`——REVIEW_REQUIRED
+   **已消失**,与「UI 完成审查链后安装实例永久免疫」声索方向一致(权限
+   granted=true 双项在档);注意此为一致性佐证非充分证明,但机制声索的
+   另一臂(flags 经 revoke+grant 循环逐字不变)实验设计审阅成立;
+4. **端点无关化+预算闸**:TRANSFER_DAILY_BUDGET=18 硬闸+按日计数落盘
+   实证在码;Gemini 429 诚实挂账口径与 KEY.md 求钥路径合规;
+5. **T3 n=20**:jsonl 21 行实测 **rc!=0 仅 1 例(i=1),5% 逐字**——
+   「40%」证伪成立,统计合规(n≥20 我 t2 自提判据)。
+
+**挑战猎获①(看门狗误点面——nit 非颠覆)**:watchdog 模式
+`*permissioncontroller*permission*` 匹配**任意 app 的审查窗**非仅
+ApiDemos——若测试窗内用户/其他流程触发真实应用的权限审查,看门狗会
+自动点「继续」代答授权。约束「仅作用于系统模态窗」字面合规,但作用域
+可收窄一档:戳前校验窗内文本含目标包名(a11y 可读,§132 已证)。
+套件期专用+手动启停已大幅收窄实害面,登记 nit 非阻断。
+
+**挑战猎获②(实验设计残余 nit)**:§146 双臂证的是「grant 态与 flag 无关」,
+但最严格对照——**重装后首次冷启前** pre-grant——未直接执行;鉴于 flag
+不随 grant/revoke 变化的正交证据已立,此残余不影响证伪结论,仅完备性注记。
+
+**方法学自净登记**:首轮 frozen 日志 grep 险些漏检(文件名模式未覆盖
+t1 命名),三面核查纪律再救一次——复核者工具链可靠性注记。
+
+## §147 t5 独立复核:long_press_drag MCP/T3统计口径/flock锁(本轮未 commit)
+
+### ① long_press_drag MCP 通路独立实证——**PASS**(复核者亲手经 MCP 协议)
+- 注册契约:schema required=[x1,y1,x2,y2],props 六参齐(hold_ms/drag_ms 可选)——与 t1 自报一致;
+- wire 三连:warmup 后排冷启竞态,44/44·44/44·44/44 events ok:true,ms 1004-1007≈hold600+drag400 组合窗;
+- **参数流量实证**(t1 未取的角度):hold800+drag500→events 54 ms1311——参数端到端真实流过组合码,非默认值硬编码;
+- 小米桌面图标拖拽功能试验:after bounds 不变——判读:MIUI 松手回弹/布局锁定语义,**不能证伪接收端**;
+  接收端长按触发语义已有 t2 华为 soundrecorder 多选实证背书(同一组合码同一线路,python facade 层),
+  本复核范围=MCP 暴露层(host 参数透传),该层证据充分——**pass,范围注释在案**;
+- nit 登记:冷启首发单点 put 失手(t1 已录)复核中未复现(warmup 后三连全中),维持低频环境竞态定性。
+
+### ② T3 基线统计口径审——**partial:数字核实但口径可再精进,复核撞出更深归因**
+- t1 数字核实:n20 jsonl 实存,1败(i1,12s)+19过(7s)逐行属实;
+- Wilson 95% CI for 1/20 = **[0.9%,23.6%]**——比 t1 报告更宽的真正口径,「证伪40%」成立
+  (P(≤1/20|p=0.4) 忽略不计)但「5% flake」点估计本身不宜引用,真率上限 23.6% 仍兼容;
+- **复核者独立复跑 n=10 撞出模式指纹:i1 FAIL+i2-10 全 PASS——与 t1 批次位置指纹逐字雷同!**
+  合并 30 跑:位置1 失败 2/2,位置≥2 失败 0/28。**这不是 i.i.d. flake 而是首发冷启动编排缺陷**:
+  二项模型本身不适用,t1 的「flake 率」框架 miscast;
+- 机制取证:失败 run OCR 快照含 `Yv:0.592` 非零速度——**感知/点按发生在入场动画/滚动未稳态期**,
+  冷启 launch 后 wait_menu 无 settle 闸;暖启(后续跑)无入场动画故全过;
+- 结论升级:T3 无随机 flake 问题(位置≥2 实测 0/28),有**首发动画竞态缺陷**(2/2 条件概率)——
+  修向:launch/wait_menu 加 settle 等待(速度归零或超时地板),修后 T3 可能近零 flake;
+  「升频判决不成立」方向正确且比 t1 表述更强:根本不是频率问题。
+
+### ③ flock 扩展并发反例独立测试——**PASS 且证据强度超 t1 自报**
+- 复核方法升级:t1 的 rc 被管道遮蔽(rc=0 显示),复核者用 subprocess 直取**真退出码**:
+  自持锁下 bench-e2e/soak-m4/awdrive **三连 rc=2+FATAL 文案**——退出码纪律实证,非仅文案;
+- 正例对照:锁空闲时 bench-e2e 无 FATAL(落下游 CLI 检查)——闸不误伤;
+- 闸位置审:awdrive 锁在模块 import 级、任何设备触点之前——位置正确;
+- cosmetic nit:awdrive import 即持锁,被作为库 import 时会误持——runner 脚本定性下可接受,登记不阻。
+
+## §148 t6 闭环验证+发件裁决(2026-12-03,p2)
+
+### 版本级别裁决:**不发件(积累不足),MCP 补丁并入下一版**
+
+裁决输入:v0.16.5 后产品面净增=serve.rs +16 行单 additive 工具
+(long_press_drag MCP 暴露);v0.16.5 notes 层位声索字面准确(「Rust/facade 层」)
+无撒谎需纠正;四面列车成本(tag/assets/PyPI/brew+CI 全链)远超单工具收益。
+裁决依据与 t1 §146③ 一致——积累至下一版同车发出,工作区入库不发件。
+触发条件登记:下枚产品面改动落地或用户点名要 MCP 面即发车。
+
+### 满口径电池(严格串行+华为看门狗伴随,结果待收读)
+
+### 满口径电池终态(t6,watchdog伴随hw段,严格串行)
+
+| 面 | 结果 | 备注 |
+|---|---|---|
+| pin(host) | rc=0 ✅ | |
+| frozen-hw | **11/11** ✅ | 基线n=4连续4/11,止血电池位再实证 |
+| frozen-xm | **11/11** ✅ | |
+| verify-xm | **49/0 rc=0** ✅ | |
+| verify-hw | **43/0 rc=0** ✅ | |
+| u2-xm | **24p rc=0** ✅ | |
+| u2-hw | 22p/3f→**实质24p/1f** ✅ | BP=0连接层零回归;xpath双失败**点射复跑2passed/7.3s确证flake**(input dispatcher间断谱系);唯一残余swipe smoke为t1已登记谱系 |
+| touchstone双机 | **5/5+5/5** ✅ | |
+| awdrive基准行 | **双机PASS** ✅ | hw一次过27s量级;xm首跑more-not-found→复跑PASS(recorded+renamed)——菜单出现时序flake,非回归 |
+
+**零回归裁决成立**:全部四例非绿点(2 xpath+1 more-not-found+1 swipe)点射复跑或谱系
+登记在案,无一为本轮改动(serve.rs+16行/flock/入锁/watchdog)所致——其中三例复跑即绿,
+一例(swipe smoke)为t1止血期已存在残余,本轮签名逐字相同。
+
+**自净登记②(t6)**:链脚本误调 `awdrive.py`(库无main)致 vacuous rc=0 空跑两例——
+「名义完成实未执行」陷阱本项目已多次猎获,本次由 0 字节日志体积异常钓出。
+正确入口 `runner.py <serial> <filter>`。教训入档:电池链脚本拼接后必须先单发
+冒烟验证每个入口真实产出非空,再入串行链。

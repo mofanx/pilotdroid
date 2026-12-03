@@ -19,6 +19,45 @@ from android_world.agents import m3a, infer  # noqa: E402
 import m3a_bridge  # noqa: E402
 
 
+DAILY_BUDGET = int(os.environ.get('TRANSFER_DAILY_BUDGET', '18'))
+
+
+class BudgetGate:
+    """LlmWrapper 代理:每次调用前进账检查,超闸 raise——宁可停摆不烧穿。
+    计数落盘按日滚动;多模态/文本同池(free-tier 合并计费)。"""
+    def __init__(self, inner):
+        self.inner = inner
+        self.ledger = '/tmp/transfer-budget-%s.json' % time.strftime('%Y%m%d')
+
+    def _spend(self):
+        n = 0
+        if os.path.exists(self.ledger):
+            try:
+                n = json.load(open(self.ledger)).get('spent', 0)
+            except Exception:
+                n = 0
+        if n >= DAILY_BUDGET:
+            raise RuntimeError(
+                f'BUDGET-GATE: 本日已烧 {n}/{DAILY_BUDGET}——拒跑保配额,'
+                '明日再试或换 TRANSFER_BACKEND/TRANSFER_MODEL')
+        n += 1
+        json.dump({'spent': n, 'date': time.strftime('%Y-%m-%d')}, open(self.ledger, 'w'))
+        return n
+
+    def predict_mm(self, *a, **k):
+        n = self._spend()
+        print(f'[budget] spend {n}/{DAILY_BUDGET}')
+        return self.inner.predict_mm(*a, **k)
+
+    def predict(self, *a, **k):
+        n = self._spend()
+        print(f'[budget] spend {n}/{DAILY_BUDGET}')
+        return self.inner.predict(*a, **k)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+
 def foreground_pkg(serial):
     cmd = ['adb'] + (['-s', serial] if serial else []) + \
         ['shell', 'dumpsys', 'window']
@@ -38,7 +77,16 @@ def main():
 
     env = m3a_bridge.AdbBridgeEnv(serial=serial)
     print(f'[bridge] screen={env.logical_screen_size} serial={serial}')
-    llm = infer.GeminiGcpWrapper(model_name='gemini-flash-latest')
+    # 端点无关化+预算纪律(§146 t1):backend/model 全参数化,
+    # 请求计硬闸 DAILY_BUDGET(默认18,free-tier 20 预留 2 余量)。
+    backend = os.environ.get('TRANSFER_BACKEND', 'gemini')
+    model = os.environ.get('TRANSFER_MODEL',
+                           'gemini-flash-latest' if backend == 'gemini' else 'gpt-4o')
+    if backend == 'openai':
+        llm_raw = infer.Gpt4Wrapper(model_name=model)
+    else:
+        llm_raw = infer.GeminiGcpWrapper(model_name=model)
+    llm = BudgetGate(llm_raw)
     agent = m3a.M3A(env, llm)
     env.reset(go_home=True); agent.reset()
     time.sleep(1.5)
