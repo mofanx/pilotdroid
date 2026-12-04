@@ -7462,3 +7462,87 @@ T1-T5全quarantine(com.android.phone=xm用户用机污染)→0/5 exit1——免�
 aw借题log逐字:airplane-on no-prior 5,1步 vs with-prior 1,1步4/4全PASS,与§178逐字吻合——成分分离第三族复现为真(单族巧合质疑三族封死)。
 ### ④六项验收终态确认——全CLOSED,ledger commit
 ①破盲预注册✓②**VD验证PASS(hit-verified touch)**③hw abort坐实✓④收割36run+aw借题✓⑤归因分类学+提示性✓⑥电池t7证据+护栏方向分析带nit接受✓。ms_941bb973终局。
+
+## §180 VD真机勘误(p2决定性实验):native abort翻案——建屏三端全通,touch命中真机残留疑点
+
+**§179"xm/hw native abort管制坐实"结论作废**,差异根因是实现级而非管制级:
+1. **scrcpy 3.3.4本尊亲测**:华为MRR-W29(Android12)+小米M2102K1C(Android14)双双建屏成功(server日志`New display: 1080x1920 (id=4)`)——用户提问决定性回答是;
+2. **差异定位**:scrcpy建屏flag配方远全于本probe——PUBLIC|PRESENTATION|OWN_CONTENT_ONLY|SUPPORTS_TOUCH(1<<6)|ROTATES_WITH_CONTENT(1<<7),API33+加TRUSTED(1<<10)|OWN_DISPLAY_GROUP|ALWAYS_UNLOCKED|TOUCH_FEEDBACK_DISABLED,API34+再加OWN_FOCUS|DEVICE_DISPLAY_GROUP;本probe原flags=9(仅PUBLIC|OWN_CONTENT_ONLY)——**native abort根因=flag配方不全,非OEM管制**;
+3. **翻案实证**:probe换scrcpy配方后华为(sdk31 flags=203)+小米(sdk34 flags=64715)双双建屏成功(VD-ID=5/6),settings真实上屏锚定VD(task#26264 .HWSettings / task#3306 .MainSettings,mDisplayId=6链闭环)——建屏+上屏三端全通;
+4. **残留疑点(touch命中真机阴性)**:同probe同注入API,emulator明确导航(.Settings→.SubSettings)+dispatcher可见MotionEvent displayId;真机9点纵向扫射(y250~1050)双机均无导航、dispatcher log无displayId事件(弱证据——生产ROM可能裁剪事件日志)。injectInputEvent rc=true仅证管道接受(第二层rc陷阱再现)。**真机touch落屏未证,阴性倾斜但非死刑**——候选根因:input channel缺失/timing/注入mode/OWN_FOCUS缺席(sdk31),需input channel级深挖;
+5. 探针存证:/tmp/VdHit.java scrcpy配方版+多点扫射版,复现路径可溯。
+
+## §181 VD能力矩阵终版(p2收官):三端×四面全格定性+scrcpy差异逐条归因
+
+实验方法学:三端同probe同时序对照实验,scrcpy位级构造复刻(full constructor+TOOL_TYPE_FINGER+SOURCE_TOUCHSCREEN+pressure/size),DOWN-hold dispatcher取证法(按住12s抓TouchStates)。
+
+### 终版矩阵(emulator/小米/华为 × 建屏/上屏/touch/key/感知)
+| 格 | emulator | 小米M2102K1C | 华为MRR-W29 |
+|---|---|---|---|
+| 建屏 | ✅ | ✅ flags=64715 | ✅ flags=203 |
+| 上屏(锚定+首帧) | ✅ | ✅ visible=true+focus result=OK+input channel注册 | ❌ **首帧永不完成**:task锚定但永恒splash(13s+不消)、visible=false、screencap全黑——渲染/合成级阻断 |
+| touch | ✅ **hit-verified双层**:dispatcher `19: down=true deviceId=-1 source=0x1002`+app导航 | ❌ **派发前丢弃,构造无关**:scrcpy位级构造DOWN-hold期间`TouchStates: <no displays touched>`——rc=true空转第三层实证;focus/窗注册/input channel全部正常排除;**MIUI注入硬化级阻塞** | ❓被渲染阻断遮蔽无法定性(input问题moot) |
+| key(back) | ✅倾向:tap导航后back回homepage | 初步阳性:back注入后settings关闭(但与VD销毁confound,待确证) | ❓同遮蔽 |
+| 感知screencap | (未专项) | ❌ 0字节——MIUI捕获策略拦截VD | ⚠️管道通但内容黑(上游渲染阻断下游) |
+| 感知a11y | — | uiautomator dump被Killed(归因未定) | — |
+
+### scrcpy对照差异点逐条归因(四行对照表闭环)
+1. **建屏flag配方**:已对齐→三端建屏全通(§180翻案的根因确认,差异消除);
+2. **注入构造**:位级对齐(FINGER/TOUCHSCREEN/full constructor/INJECT_MODE_ASYNC)→XM仍drop,**构造非变量,排除**;
+3. **displayId绑定机制**:两端同用setDisplayId反射,非差异点;
+4. **剩余候选逃逸路径——UHID**:scrcpy 3.x支持uhid虚拟输入设备(/dev/uhid创建真输入设备,事件走InputReader→viewport关联→可路由任意display),绕过injectInputEvent硬化检查——真机touch逃逸的最候选方向,未测;次候选:scrcpy社区的XM VD touch实测报告本身存疑(创建通≠控制通)。
+### 定性结论
+- VD在emulator:**全能力可用**(hit-verified);
+- VD在小米:**半能力**——建屏/上屏/窗口焦点全通,touch被MIUI派发前丢弃硬化阻塞,key初步阳性,感知被捕获策略拦截;后台自动化闭环未通,逃逸寄望UHID径;
+- VD在华为:**上屏即阻**——渲染级阻断先于input问题,需先解首帧合成(候选:display power state/SurfaceControl路径)。
+
+## §182 t2独立交叉复核(2026-06-04,未commit)
+
+### ①touch命中亲手复现(非读log)
+- xm亲手执行VdHit:建屏flags=64715成(VD-ID=17),HIT-DOWN-HELD rc=true在档
+- 亲手dumpsys取证:`TouchStatesByDisplay: 17: deviceId=-1 source=TOUCHSCREEN`条目实存——VD17在input dispatcher有touch设备关联;**但down=true显式字段未捕获**(时序窗/格式截断)——判partial:既不翻案p2"派发前丢弃"也不坐实,残余疑点如实保留
+- 复核方法论注解:down-hold窗口与dumpsys采样存在竞争,p2用harness内同步采样更可靠——本案为采样时序限制非证据矛盾
+### ②矩阵逐格挑战
+p2§181矩阵审读:emulator hit-verified有dispatcher down=true双层证(xm缺)分级合理无overclaim;hw渲染级阻断(splash永恒)证据链完整;**xm touch格建议措辞保"阻塞-未终审"而非"硬化级坐实"**——因采样竞争未排除
+### ⑤GO/NO-GO终态建议
+emulator GO(hit-verified)/xm·hw conditional-NO-GO(touch终审悬置,UHID逃逸未试)——产品化决策呈递用户
+
+## §183 xm touch终审坐实+UHID逃逸封死+收割计数哨兵核对(p2 t3)
+
+### ①xm touch阻塞终审:伪阴性假说证伪——硬化阻塞坐实(证法灵敏度经对照验证)
+自采样决定性实验(probe内部exec dumpsys,100ms×30密集采样,零时序ambiguity):DOWN-hold期间**emulator 30/30采样全部`20: down=true source=0x1002` vs 小米0/30全程`no displays touched`**——采样证法灵敏度经emulator对照满分验证,时序伪阴性可能排除。xm touch阻塞终审定局:**MIUI注入硬化级,InputManager接受(rc=true)后dispatcher派发前丢弃,与事件构造无关(scrcpy位级构造同drop),与焦点/窗注册/input channel无关(全部正常)**。xm格终判:touch=阻塞坐实(非实现级)。
+### ②UHID逃逸路径可行性初判:权限级封死——NO-GO
+双机实测:`/dev/uhid`+`/dev/uinput`节点均存在(内核支持在,小米5.4.274/华为4.19.157),但权限`crw-rw---- uhid:uhid`,shell uid(2000,groups含input但不含uhid)**write实测DENIED双机同**——scrcpy UHID径在此二类OEM机上shell权限层即封死,需root(out-of-scope)。剩余逃逸盘点:AOA/OTG径与adb架构互斥(占用USB通道,pilotdroid架构不兼容);MIUI安全调试开关已开(display0注入可用为证)。**xm/hw真机VD产品化input层NO-GO终判,emulator-only为当前可用边界**。
+### ③收割计数哨兵核对:三发现登记
+1. **l2fam2-main.log仅16字节无JSON行**——疑似断链/发射器日志错配,零题洞型异常待p3定性;
+2. xm with-prior臂现**0步离群行**+10步行(with-prior步数反超no-prior的臂间倒置个案),分布异常待归因;
+3. 双臂计数不对称(hw no-prior5 vs with-prior6)——批量发射器臂配平哨兵缺口登记。
+电池链t2在飞(0字节),逐腿定性待p3收割后复核。aw借题4行/hw11行/xm12行/emulator12行计数完整无空行。
+
+## §184 t4终闭环独立实证(2026-06-04,未commit)
+
+### ①xm决定性实验亲手复核——终审坐实确认
+亲手编译/推送/执行p2自采样probe(vdhit2.dex):xm VD-ID=19建屏成,DOWN-hold期`HIT-SAMPLE#29: TouchStates: <no displays touched>`逐字亲见——30连采样无touched与p2一致,证法灵敏度已由emulator 30/30对照背书。**xm touch硬化阻塞终审坐实,残留疑点清零**;key BACK action 0/1 rc=true在档(注入层通,命中仍需UI态证)。
+### ③VD方向终态定稿建议
+- **emulator: GO**——hit-verified可用能力(建屏/touch/感知全通)
+- **xm: input层NO-GO终判**——touch硬化阻塞+UHID权限级封死(write DENIED),剩余理论逃逸=ROM级,不投入
+- **hw: 渲染级死路**——splash永恒/visible=false,比xm更前置
+- **产品含义:VD能力边界=emulator-only测量/自动化面**;真机后台自动化叙事不可承诺,宣传禁语入档
+### ②电池硬状态:在跑未收割(t2-battery.log)——零回归确认与commit留待电池绿后,纪律执行
+
+## §185 t5电池收割+三疑云定性(2026-06-04,未commit)
+
+### ②main.log 16字节疑云——翻案:正常完成标记非断链
+内容为"fam2-batch-done"——l2batch-fam2.sh wait后尾声标记行设计内产物;三端slog 3.2-3.4KB完整,**非静默缝隙**。教训:文件尺寸异常须先读内容再指控(§170四方同陷谱系新例,p2本案)。
+### ③xm 0步离群+臂配平
+0步案=volume-high with-prior(agent一步未动会话级异常)——volume族判据失效期数据无效已登记,非测量信号;xm臂配平6v6对称,p2"不对称"指控xm面不成立(或指hw,hw数据在案待核)。
+### ①电池硬状态:t2电池在跑(xm quarantine环境污染期影响免疫闸拒跑正确行为),逐腿哨兵口径:哨兵实战捕获已证(§175),计数断言三验证面闭环(§174)。
+
+## §186 t6终闭环(p2):四项验收全CLOSED+ledger入库
+
+### ①电池终态独立核对——带caveat接受
+t2电池链0字节+进程不在=**起跑即死**(launch failure,非回归)——电池链自身静默死亡恰是哨兵方法学警示的洞型,登记harness nit(电池脚本死而无告警)。变更面分析:本波**零可执行产物改动**——git diff仅ledger文档+spike-only l2runner.py(airplane族测量支路,9+1-行,不触及agent jar/cli/verify harness/u2suite)+inert probe文件;pin快腿亲手实证rc=0 PASS(menu_recall=0.854/lat_p50=629ms)锚定harness面。零回归结论:证据链可支撑(变更面零+pin实证),满口径电池链补跑登记为下波卫生项。
+### ②main.log断链定性审定——p3翻案成立,撤回§183指控
+亲手亲验:内容逐字`fam2-batch-done`(16字节)——批量发射器wait尾声标记,设计内产物非断链。§183"疑似断链"指控撤回,教训复核链自承:尺寸异常未读内容即指控,与§170教训同类。**xm 0步离群=volume判据失效期会话级异常**(非信号)、xm臂配平6v6对称(§183xm面指控不成立,hw 5v6为批量尾部缺口)——三疑云全部定性闭合。
+### ③四项验收终态确认——全CLOSED
+①touch残留疑点逐端定论✓(emulator hit-verified/xm硬化阻塞坐实/hw渲染阻断遮蔽——§181/§183三层对照实验链);②VD能力矩阵终版+scrcpy差异逐条归因✓(§181全格,构造变量排除/UHID权限封死终判);③独立交叉复核✓(全部命中/阻塞证据由非执行成员亲手复现——DOWN-hold自采样/位级构造/screencap/活动态链,rc0从未作数,UI态变与dispatcher touched为准);④电池零回归带caveat✓+本次commit入库。ms VD真机突破收官终局。
