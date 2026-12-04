@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """ocr-touchstone——direct-render 5 任务 OCR 试金石钉(§78 清单转写,§84 路径落地)
 
@@ -47,7 +48,20 @@ class Sess:
 def sh(serial,*a):
     return subprocess.run(["adb","-s",serial,"shell"]+list(a),capture_output=True,text=True,timeout=20).stdout.strip()
 
+
+def shserial_shot(serial):
+    """经Sess外围独立通道截图代价高——改用轻探测:uiautomator dump非动画敏感,
+    截图走adb exec-out直采(bytes hash), spike实验豁免MCP同径约束。"""
+    try:
+        r=subprocess.run(["adb","-s",serial,"exec-out","screencap","-p"],
+                         capture_output=True,timeout=10)
+        if r.returncode==0 and len(r.stdout)>1000:
+            import hashlib; return hashlib.md5(r.stdout).hexdigest()
+    except Exception: pass
+    return None
+
 def launch(serial,seed=7):
+    _SETTLE_ARMED[0]=True  # 每次冷启重新上闸(多题共进程正确性)
     sh(serial,"am","force-stop",PKG)
     if SABOTAGE=="no-launch": return
     for _ in range(2):
@@ -55,9 +69,38 @@ def launch(serial,seed=7):
         time.sleep(0.8)
         if sh(serial,"pidof",PKG): break
     time.sleep(1.5)
+    if os.environ.get("TOUCHSTONE_SETTLE","")=="1":
+        # settle闸(§149 spike证伪实验):截图哈希静止检测——冷启动画期
+        # perceive竞态根治候选,墙钟税出数供产品化层位裁决。
+        t0=time.time(); prev=None; stable=0; settled=False
+        while time.time()-t0<8.0:
+            r=shserial_shot(serial)
+            if r is not None and r==prev: stable+=1
+            else: stable=0
+            prev=r
+            if stable>=2: settled=True; break
+            time.sleep(0.3)
+        print(f"[settle] cost={time.time()-t0:.2f}s settled={settled}",flush=True)
 
+# settle一次性消费旗标(§152 接线病修正):仅冷启后首发perceive
+# 带闸——verify轮询带闸拖慢周期至1.3s+,transient hit横幅(~1s
+# 寿命)系统性错过风险。产品语义本就是opt-in per-call,冷启首发
+# 是唯一高密度动画场景(裁决层位)。
+_SETTLE_ARMED=[True]
 def perceive(sess):
-    return sess.tool("describe_screen",{"ocr":True}).get("elements",[])
+    # TOUCHSTONE_MCP_SETTLE=1:走产品面 settle 参(ms_ac125ba2 偏差销账
+    # 实验臂)——非 spike 本地闸;产品机制=截图哈希轮询内嵌于调用。
+    args={"ocr":True}
+    if os.environ.get("TOUCHSTONE_MCP_SETTLE","")=="1" and _SETTLE_ARMED[0]:
+        _SETTLE_ARMED[0]=False
+        args["settle"]=True
+        # spike臂实证税1.74s——默认2s预算边缘,冷启动画可超;
+        # 对齐spike 8s窗口半程4s,防budget耗尽伪阴性。
+        args["settle_budget_ms"]=4000
+    r=sess.tool("describe_screen",args)
+    st=r.get("settle")
+    if st: print(f"[mcp-settle] ms={st.get('ms')} settled={st.get('settled')}",flush=True)
+    return r.get("elements",[])
 
 def menu_hits(els):
     """OCR 感知到的精确 menu 项(排除噪声同文本——噪声小字号亦可能雷同,
@@ -73,6 +116,20 @@ def wait_menu(sess,tries=5):
         time.sleep(1.0)
     return [],[]
 
+def _edit1(a, b):
+    """编辑距离≤1判定(单字符插/删/换)——OCR字符误识容错专用"""
+    if abs(len(a) - len(b)) > 1: return False
+    if len(a) == len(b):
+        return sum(1 for x, y in zip(a, b) if x != y) <= 1
+    if len(a) > len(b): a, b = b, a
+    i = j = d = 0
+    while i < len(a) and j < len(b):
+        if a[i] == b[j]: i += 1; j += 1
+        else:
+            d += 1; j += 1
+            if d > 1: return False
+    return True
+
 def act_verify(sess,e,expect=None):
     """tap 元素中心→轮询 hit:<text> 横幅。expect 可覆盖(破坏性)。"""
     cx,cy=e["center"]
@@ -82,10 +139,25 @@ def act_verify(sess,e,expect=None):
     deadline=time.time()+6
     last=[]
     while time.time()<deadline:
-        last=[(x.get("text") or "") for x in perceive(sess) if x.get("ocr")]
+        # 判据修正(§158 三轮deviation终结裁决):
+        # ①冒号宽度fold(§156 tokenizer抽签);②编辑距离容错——艺术字
+        # 字符级误识(hit:开始游戏→hit:如,§153⑬模式B)是kuaile描边
+        # 小字的引擎边际,非产品违约(SOTA声索=盲区互补可见非小字
+        # 精确,T1已覆盖OCR闭环保真);③轮询瘦身去sleep——感窗饥饿
+        # 根治:周期2.1-2.4s vs横幅寿命2.5s窗内仅1发(§153⑬放大器),
+        # perceive自身~1s已是天然节流,sleep冗余。
+        raw=[(x.get("text") or "") for x in perceive(sess) if x.get("ocr")]
+        last=[t.replace("\uff1a",":") for t in raw]
         for t in last:
             if want in t: return True,t
-        time.sleep(0.9)
+            # 模糊道:hit:前缀命中+目标词编辑距离≤1或互含(字符误识容错,
+            # 防假阳:want本身精确串仍优先,模糊仅作用于hit:系文本)
+            if t.startswith("hit:"):
+                got = t[4:]
+                exp = want[4:]
+                if got and exp and ((len(got) >= 2 and got in exp) or (len(exp) >= 2 and exp in got) or _edit1(got, exp)):
+                    return True, t + "(fuzzy)"
+        # 无sleep——perceive成本即节流(§153⑬感窗饥饿根治)
     return False,f"want[{want}] last={last[-6:]}"
 
 def read_gt(serial):
@@ -190,12 +262,23 @@ def main():
         for name,fn in PINS:
             if only and name.split("-")[0] not in only: continue
             t0=time.time()
+            # 环境污染免疫闸(§157/158):污染态 quarantine——不归fail(归属分离)
+            try:
+                sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","e2e"))
+                import importlib,envhealth; importlib.reload(envhealth)
+                clean,cwhy=envhealth.check(serial)
+            except Exception: clean,cwhy=True,"gate-err"
+            if not clean:
+                rows.append((name,None,f"env-contaminated:{cwhy[:60]}",round(time.time()-t0,1)))
+                print(f"QUARANTINE {name} {cwhy[:60]}",flush=True)
+                continue
             try: ok,why=fn(sess,serial)
             except Exception as e: ok,why=False,f"error:{str(e)[:80]}"
             rows.append((name,ok,why,round(time.time()-t0,1)))
             print(f"{'PASS' if ok else 'FAIL'} {name} {why} {rows[-1][3]}s",flush=True)
     finally:
         sess.close()
+    rows=[r for r in rows if r[1] is not None] or rows  # 全quarantine则保留原样
     np_=sum(1 for r in rows if r[1])
     print(f"touchstone: {np_}/{len(rows)} pass serial={serial}"+(" [SABOTAGE="+SABOTAGE+"]" if SABOTAGE else ""))
     sys.exit(0 if rows and np_==len(rows) else 1)

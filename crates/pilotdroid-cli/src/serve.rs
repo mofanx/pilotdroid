@@ -650,6 +650,48 @@ fn num_arg(args: &Value, k: &str) -> Option<f64> {
     args.get(k).and_then(Value::as_f64)
 }
 
+/// settle opt-in 静止闸(ledger §151 层位裁决):感知动作前截图哈希
+/// 轮询,连续两帧一致=屏幕静止。spike 实证(T3 n=20 双臂):无闸冷启
+/// 首发失败族清零,税 ~1.7s/跑只在动画期支付——静止态一次即出。
+/// 只做 opt-in 感知侧:注入路径不征税;verify_after 的 settle_ms 是
+/// 固定 sleep 语义不同族。返回 (耗时ms, 是否静止收口)。
+fn settle_wait<T: AdbTransport>(s: &mut Session<T>, budget_ms: u64) -> Result<(u64, bool)> {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+    let t0 = std::time::Instant::now();
+    let mut last: Option<u64> = None;
+    loop {
+        // 低价探测帧:半尺寸低质 jpeg —— 哈希只对一致性敏感,画质无关。
+        let (_f, bytes) = s.screenshot(None, 50, Some(0.5))?;
+        let mut h = DefaultHasher::new();
+        bytes.hash(&mut h);
+        let cur = h.finish();
+        if Some(cur) == last {
+            return Ok((t0.elapsed().as_millis() as u64, true));
+        }
+        last = Some(cur);
+        if t0.elapsed().as_millis() as u64 >= budget_ms {
+            return Ok((t0.elapsed().as_millis() as u64, false));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
+}
+
+/// settle 参数读取 + 执行,调用点一行接线。返回 None = 未开启。
+fn settle_if_asked<T: AdbTransport>(
+    args: &Value,
+    s: &mut Session<T>,
+) -> Result<Option<(u64, bool)>> {
+    if args.get("settle").and_then(Value::as_bool).unwrap_or(false) {
+        let budget = num_arg(args, "settle_budget_ms")
+            .map(|v| v as u64)
+            .unwrap_or(2000);
+        Ok(Some(settle_wait(s, budget)?))
+    } else {
+        Ok(None)
+    }
+}
+
 /// OCR sidecar — rapidocr python 常驻子进程,stdio JSON-lines 协议。
 /// 架构决策(ledger §73):python sidecar+`pilotdroid[ocr]` 可选 extra,
 /// 零隐式重依赖;brew/纯二进制用户装 python+extra 即可,缺失时诚实
@@ -1188,6 +1230,7 @@ fn call_tool<T: AdbTransport>(
                     let text = str_arg(&args, "text").context("tap_text needs text")?;
                     let exact = args.get("exact").and_then(Value::as_bool).unwrap_or(true);
                     let ocr_on = args.get("ocr").and_then(Value::as_bool).unwrap_or(false);
+                    let stl = settle_if_asked(&args, s)?;
                     let xml = s.dump()?;
                     fill_snap(s, &xml, st.snap, "tap_text");
                     let els = if ocr_on {
@@ -1290,6 +1333,11 @@ fn call_tool<T: AdbTransport>(
                                 )),
                             );
                         }
+                    }
+                    if let Some((ms, ok)) = stl {
+                        out.as_object_mut()
+                            .unwrap()
+                            .insert("settle".into(), json!({"ms": ms, "settled": ok}));
                     }
                     Ok(out)
                 }
@@ -1547,6 +1595,13 @@ fn call_tool<T: AdbTransport>(
                     }
                 }
                 "describe_screen" => {
+                    let stl = settle_if_asked(&args, s)?;
+                    let inject = |mut v: Value| -> Value {
+                        if let Some((ms, ok)) = stl {
+                            v["settle"] = json!({"ms": ms, "settled": ok});
+                        }
+                        v
+                    };
                     let xml = s.dump()?;
                     // Same-dump st.snap fill: `i` in this output is directly
                     // consumable by tap_index — the guard then covers
@@ -1569,7 +1624,7 @@ fn call_tool<T: AdbTransport>(
                                 "available": false,
                                 "hint": "rapidocr sidecar unavailable — install python3 + pip install pilotdroid[ocr] to enable ocr:true",
                             });
-                            return Ok(v);
+                            return Ok(inject(v));
                         };
                         let tmp = std::env::temp_dir()
                             .join(format!("pilotdroid-ocr-{}.jpg", std::process::id()));
@@ -1596,9 +1651,9 @@ fn call_tool<T: AdbTransport>(
                         }
                         v["ocr"] = json!({"available": true, "engine": "rapidocr",
                                           "mode": mode, "latency_ms": lat});
-                        Ok(v)
+                        Ok(inject(v))
                     } else {
-                        Ok(som::describe(&xml, ml))
+                        Ok(inject(som::describe(&xml, ml)))
                     }
                 }
                 "screenshot_annotated" => {
@@ -2160,7 +2215,7 @@ fn tools() -> Value {
         {"name":"tap_index","description":"tap element i from the latest element snapshot — refreshed by list_elements/describe_screen/screenshot_annotated (bounds center); fails with 'snapshot stale' if layout/pkg drifted — the error names the diff type (pkg/layout/element), the target element's last-known state, and the re-observe recipe","inputSchema":schema(
             &[("i",prop("integer","element index"))],&["i"])},
         {"name":"tap_text","description":"tap element by visible text in ONE atomic perceive→match→tap cycle — no snapshot needed, no cross-call TOCTOU. exact(default true)=full-string match else substring; ocr:true scans via rapidocr sidecar so ocr_only elements (game/canvas text, i:None in tap_index space) become tappable. Ambiguous or zero matches fail with the candidate/visible text list (ocr:true dresses candidates with conf and appends an exact:false/quality-mode hint); an ocr hit below conf 0.85 carries confidence_note","inputSchema":schema(
-            &[("text",prop("string","visible text to tap")),("exact",prop("boolean","default true")),("ocr",prop("boolean","scan with rapidocr sidecar, default false")),("ocr_mode",prop("string","fast|quality, default fast"))],
+            &[("text",prop("string","visible text to tap")),("exact",prop("boolean","default true")),("ocr",prop("boolean","scan with rapidocr sidecar, default false")),("ocr_mode",prop("string","fast|quality, default fast")),("settle",prop("boolean","pre-perception quiescence gate, default false — poll screenshot hash until the screen is static (two identical frames) before capturing; use after cold-start/transitions, ~150ms when already static, up to settle_budget_ms while animating")),("settle_budget_ms",prop("integer","settle poll budget, default 2000"))],
             &["text"])},
         {"name":"set_text_index","description":"focus element i (tap) then ACTION_SET_TEXT; same snapshot-stale guard as tap_index","inputSchema":schema(
             &[("i",prop("integer","element index")),("text",prop("string","")),("clear",prop("boolean","default true"))],
@@ -2189,7 +2244,7 @@ fn tools() -> Value {
             &[("n",prop("integer","default 1")),("to_dir",prop("string","write frame_{seq}.jpg here"))],&[])},
         {"name":"stream_stop","description":"stop stream; returns {frames_sent,dropped}","inputSchema":schema(&[],&[])},
         {"name":"describe_screen","description":"SoM-lite perception: a11y tree → token-budget map — dense element ids (document order) ↔ bounds center ↔ label/rid/simple-class/flags C=clickable K=checked S=selected F=focused D=disabled. Each element also carries `i` = the list_elements/tap_index/set_text_index/verify_after.match.i interactive index — feed it straight to tap_index: this call refreshes the index snapshot from the SAME dump, so describe→tap_index is atomic (stale-guarded). Element `id`/`#n` is SoM space (tap by center only), `i` is tap space. ocr:true adds rapidocr fusion (python sidecar, `pip install pilotdroid[ocr]` — degrades to normal output + honest hint when absent, no tesseract fallback): canvas/image text becomes ocr_only elements tappable by center (no stale-guard, re-perceive after action). ocr_mode fast(default ~270ms)/quality(+9pp menu recall ~1s); when over 30% of OCR elements fall below conf 0.85 a top-level ocr_quality_note advises quality mode. Same numbering space as screenshot_annotated and compat/som.py","inputSchema":schema(
-            &[("max_label",prop("integer","label char cap, default 28")),("ocr",prop("boolean","OCR text fusion tier, needs python3 + pip install pilotdroid[ocr], default false")),("ocr_mode",prop("string","fast (default, ~270ms) | quality (+9pp menu recall, ~1s)"))],&[])},
+            &[("max_label",prop("integer","label char cap, default 28")),("ocr",prop("boolean","OCR text fusion tier, needs python3 + pip install pilotdroid[ocr], default false")),("ocr_mode",prop("string","fast (default, ~270ms) | quality (+9pp menu recall, ~1s)")),("settle",prop("boolean","pre-perception quiescence gate, default false — poll screenshot hash until the screen is static (two identical frames) before capturing; use after cold-start/transitions, ~150ms when already static, up to settle_budget_ms while animating")),("settle_budget_ms",prop("integer","settle poll budget, default 2000"))],&[])},
         {"name":"screenshot_annotated","description":"SoM-lite perception: screenshot JPEG with the describe_screen element ids drawn as numbered boxes at their bounds (scale fixed 1.0; path = file bypass preferred, else base64). Response also carries the same-dump `elements` array — each element has `id` (the image label, SoM space) and `i` (the tap_index/set_text_index space): to act on a labelled box read its `i` from `elements`, never feed `id` straight to tap_index (they diverge whenever a non-interactive node precedes an interactive one). ocr:true fuses rapidocr canvas/image text into BOTH the image (white inverted labels for ocr_only elements) and the elements array — same numbering space as describe_screen ocr","inputSchema":schema(
             &[("path",prop("string","output file")),("quality",prop("integer","1-100, default 80")),("ocr",prop("boolean","OCR fusion tier — white inverted labels for ocr_only elements, default false")),("ocr_mode",prop("string","fast (default) | quality"))],&[])},
         {"name":"verify_after","description":"closed-loop verify (no u2 equivalent): run one action op → settle_ms → assert on fresh dump. action={tool,args} (side-effect/read ops only); expect={exists:<sel>} and/or {absent:<sel>} and/or {text:<s>} and/or {layout_changed:<bool>} and/or {state:{match:{text|desc|class|i},checked|selected|enabled|focused:bool}} — the state kind asserts widget flags after the action (tap ok≠effect); match.i uses the same interactive index space as list_elements (ANDs with other match keys, never short-circuits); returns {action,checks,pass} — a FAILING text/exists/absent check also carries expected/actual_texts/near_miss (substring-sibling flag), a state check with found=false carries near_candidates (partial-match element summaries); passing checks carry none of these","inputSchema":schema(

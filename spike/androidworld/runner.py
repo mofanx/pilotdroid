@@ -177,6 +177,17 @@ def main():
     np_ = sum(1 for r in rows if r["result"] == "PASS")
     nf = sum(1 for r in rows if r["result"] == "FAIL")
     print(f"== {np_} pass / {nf} fail / {len(rows)-np_-nf} other of {len(rows)} == log:{logpath}")
+    # 口径修偏(ms_ac125ba2 t3):verify 变体系零动作纪律题(初态=终态),
+    # 对迁移测量零区分度——拆分双轨报告:区分度题通过率(迁移能力)
+    # vs verify 零动作率(纪律维度),剔除空题通胀。
+    disc = [r for r in rows if not r["task"].endswith("Verify")]
+    ver = [r for r in rows if r["task"].endswith("Verify")]
+    if disc:
+        dp = sum(1 for r in disc if r["result"] == "PASS")
+        print(f"== discriminating: {dp}/{len(disc)} pass ({dp*100//len(disc)}%) — migration-rate 口径 ==", flush=True)
+    if ver:
+        vp = sum(1 for r in ver if r["result"] == "PASS")
+        print(f"== zero-action-verify: {vp}/{len(ver)} pass — 纪律维度独立计 ==", flush=True)
 
 if __name__ == "__main__":
     main()

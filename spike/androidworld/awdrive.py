@@ -11,12 +11,16 @@
 """
 import subprocess, json, time, sys, os, fcntl
 
-# suite.lock 自持闸(§146 t1 锁覆盖收口)——设备套件严格串行
-_lockfd = os.open('/tmp/pilotdroid-suite.lock', os.O_CREAT | os.O_RDWR)
+# per-serial分锁自持闸(§158吞吐解锁)——同机响亮拒绝,跨机并行合法;
+# 径消毒与 spike/e2e/suitelock.sh 同构
+import re as _re
+_ls0 = (sys.argv[1] if len(sys.argv) > 1 else os.environ.get("PILOTDROID_SERIAL", "unknown"))
+_lpath = "/tmp/pilotdroid-suite-" + _re.sub(r"[:./]", "_", _ls0) + ".lock"
+_lockfd = os.open(_lpath, os.O_CREAT | os.O_RDWR)
 try:
     fcntl.flock(_lockfd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except OSError:
-    print('FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律', file=sys.stderr)
+    print(f'FATAL: 本机({_ls0})套件在跑({_lpath} 被持)——串行纪律', file=sys.stderr)
     sys.exit(2)
 
 CLI = os.environ.get("PILOTDROID_CLI", "/home/yan/.cargo-target/pilotdroid/debug/pilotdroid-cli")

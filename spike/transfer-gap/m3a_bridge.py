@@ -10,6 +10,7 @@ EmulatorConfig 写死层,同一份桥代码可驱动 emulator 与真机(测量�
   get_state(wait_to_stabilize) -> State(pixels, ui_elements)
   execute_action(JSONAction) / reset(go_home)
 """
+import os
 import re
 import subprocess
 import time
@@ -89,10 +90,37 @@ class AdbBridgeEnv:
         self._last_elements = elements
         return _BridgeState(pixels=pixels, forest=None, ui_elements=elements)
 
-    def _dump_ui_elements(self):
+
+    def _pilotdroid_dump(self):
+        cli = os.environ.get(
+            'PILOTDROID_CLI',
+            '/home/yan/.cargo-target/pilotdroid/debug/pilotdroid-cli')
+        try:
+            r = subprocess.run([cli, '-s', self.serial, 'agent', 'dump'],
+                               capture_output=True, text=True, timeout=15)
+            if r.returncode == 0 and '<hierarchy' in r.stdout:
+                return r.stdout
+        except Exception:
+            pass
+        return None
+
+    def _uiautomator_dump(self):
         _adb(self.serial, 'shell', 'uiautomator', 'dump', '/data/local/tmp/br.xml')
         out, rc = _adb(self.serial, 'shell', 'cat', '/data/local/tmp/br.xml')
-        if rc != 0 or '<hierarchy' not in out:
+        return out if rc == 0 else None
+
+    def _dump_ui_elements(self):
+        # 快通道(§149):pilotdroid agent dump 同 schema(uiautomator 兼容XML)
+        # 实测 69-94ms vs uiautomator ~60s(emulator)——三个数量级,
+        # transfer-gap 墙钟/预算双层数学解锁。TRANSFER_DUMP=uiautomator
+        # 回退旧径(对照/排障);agent 未部署设备自动回退。
+        if os.environ.get('TRANSFER_DUMP', 'pilotdroid') != 'uiautomator':
+            out = self._pilotdroid_dump()
+            if out is None:  # agent 不在档——回退旧径不硬死
+                out = self._uiautomator_dump()
+        else:
+            out = self._uiautomator_dump()
+        if out is None or '<hierarchy' not in out:
             return []
         try:
             root = ET.fromstring(out[out.index('<hierarchy'):])

@@ -42,11 +42,20 @@ def _poll_probe(probe, serial, want, timeout=10.0):
     return False
 
 def setup_wifi(serial, state):
-    sh(serial, "svc", "wifi", "enable" if state == "on" else "disable")
+    # fallback链(ms_ac125ba2-t9):emulator image svc wifi服务结构性缺位
+    # (Can't find service实证),cmd wifi为AOSP通用接口真机同在——
+    # 先svc后cmd,非emulator特判是通道冗余。
+    r = sh(serial, "svc", "wifi", "enable" if state == "on" else "disable")
+    if "Can't find service" in str(r):
+        sh(serial, "cmd", "wifi", "set-wifi-enabled",
+           "enabled" if state == "on" else "disabled")
     _poll_probe(probe_wifi, serial, state)
 
 def setup_bt(serial, state):
-    sh(serial, "svc", "bluetooth", "enable" if state == "on" else "disable")
+    r = sh(serial, "svc", "bluetooth", "enable" if state == "on" else "disable")
+    if "Can't find service" in str(r):
+        sh(serial, "cmd", "bluetooth_manager",
+           "enable" if state == "on" else "disable")
     _poll_probe(probe_bt, serial, state)
 
 def setup_bright(serial, v):
