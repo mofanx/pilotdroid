@@ -434,7 +434,7 @@ def main():
     print(f"\nbenchmark: {npass}/{len(rows)} pass "
           f"({npass * 100 // len(rows)}%) serial={SERIAL} tasks=frozen-v1"
           + (f" flake-retries={nflak}" if nflak else ""))
-    return 0 if npass == len(rows) else 1
+    return 0 if rows and npass == len(rows) else 1  # §174零题洞:rows空集恒真静默假绿封堵
 
 
 if __name__ == "__main__":

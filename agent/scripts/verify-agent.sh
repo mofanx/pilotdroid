@@ -875,4 +875,4 @@ import json,sys
 json.dump({"assertions":"see stdout","bench":json.load(open(sys.argv[1]))},
           open(sys.argv[1],"w"),indent=2)
 EOF
-[ "$FAIL" -eq 0 ]
+[ "$FAIL" -eq 0 ] && [ "$PASS" -ge 30 ]  # §174零断言洞:PASS=0静默假绿封堵(量级实证43-49)

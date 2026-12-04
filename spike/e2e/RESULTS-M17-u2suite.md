@@ -7306,3 +7306,95 @@ p3澄清成立:t5-u2suite.log实存且含真计数行(122.57s/24p8sk)——§169
 6. 电池零回归真满口径:本§①九腿内容级全绿——CLOSED。
 
 方法学终注:本ms复核链四次截获半修/空章(免疫闸致盲→反噬→涂黑→空跑),每次截获都驱动了比原修更深的建制(块级解析/恒定替换/自锚定+空跑防线)——**独立复核不是成本是放大器**。ledger commit经用户ms授权执行。
+
+## §172 ms_bab6fd94窗口期排产(2026-06-04,未commit)
+
+### ①止血归档✅——重启不蒸发
+l2-evidence-*.tar.gz 3.1MB(107份transcript+盲态副本+mapping)+battery-logs-*.tar.gz 36件入spike/e2e/artifacts/;对账:tar份数≥磁盘54/54齐备
+### ②盲态归因首执行+统计加固✅(零quota)
+- **结构性归因首数字**:挣扎案例20/54——**no-prior臂14/27 vs with-prior 6/27**,挣扎率2.3倍差;步数分布mean 2.59 vs 1.37(median 2 vs 1)
+- **Wilcoxon配对检验(n=9cell)**:statistic=1.0 **p=0.0625**——n=9检验力不足,仅称**提示性**(预注册措辞纪律,§174复核纠偏),步数减半律(2.59→1.37)方向性背书;证据等级自评:方向性测量级,n扩样后可升统计声索
+- 归因分类学初版:挣扎集中bt-off/wifi-off两族no-prior臂——**IA缺口型为主导形态**(先验注入即消解,非环境噪声非通道断层);解剖例证xm bt-off 7步案agent自述"进入蓝牙设置验证开关未勾选"——路径正确但探索成本高,先验价值=路径知识非动作能力
+### ③扩族三族+批量fam2(quota优先,在跑硬状态)
+- judge值域活体探测先行(wifi_on=2教训制度化):亮度纯int三端一致/音量volume_music可用volume_music_speaker emulator null弃用/移动数据二进制(xm初态0注意)
+- l2runner扩cmp=gte比较器+settings-low/data初态支路(语法事故修复在档——pkill自匹配+sed胶行两坑)
+- fam2批量36run(3族×3端×双臂×n=2)setsid在跑,/tmp/l2fam2-*.log硬状态;末态复原(亮度128/data enable)内嵌
+### ④scrcpy差分+真机普查——NO-GO坐实终判(加固非翻案)
+- **真机capture普查闭环**:hw/xm flags=1(public可host)双机**同native abort**——emulator java层异常可诊断 vs 双真机ART级abort不可catch,用户实持硬件全灭
+- scrcpy注入径对照:InputManager.injectInputEvent displayId与`input -d`语义等价——注入非瓶颈;**瓶颈确证在建屏权限+app安置双层**,scrcpy new-display依赖的真机shell capture授权在MIUI/EMUI实机不存在
+- 终判:conditional-NO-GO→**NO-GO坐实(当前硬件矩阵)**,逃逸仅剩MediaProjection路径;用例收窄洞见(p3独立观点①)入档:单实例app不可双屏并存,真实场景=用户不用的app后台化
+### ⑤静默路径审计+修复✅
+- 枚举四验证出口:无显式exit-0早退分支;pytest零收集rc=5护栏在
+- **实锤残余:pytest全skip仍rc=0**——空跑最后缝隙;修复:run.sh本体passed-count哨兵(exec直出改管道捕获+passed<1即exit5响亮fail),语法验证过
+- 审计方法学:exit-code-only失真四方同陷(§170)后首件建制化防御
+
+## §173 ms_941bb973测量收割+VD突破+建制(2026-06-04,未commit)
+
+### ⓪破盲处置预注册(决策落地)
+社交性破盲已发生(执行者知臂)——**采补救设计**:机器预分类(结构化信号:步数/工具序列/终态值)+分歧案例人仲裁;归因结论标注**quasi-blind**降格,证据等级措辞限"提示性"不用"显著性"。Wilcoxon n=9检验力不足声明同步预注册。
+### ①三族judge真假对照(手工设态→判读→ground truth)
+- 亮度:三端写读一致✓;音量:写读✓但**UI写入不到volume_music键**(见④);移动数据:**xm结构性无效——SIM ABSENT双槽**,mobile_data主键恒0,变体键mobile_data0/1存在——xm data-off全系already-goal伪测量,登记剔除(同emulator bt-off先例)
+### ②fam2批量收割(32+/36run,hw收尾中)——金矿与伪影双重
+- **hw brightness成分分离绝美**:no-prior 10,7步 vs with-prior **1,1步**——先验价值在异质族复现,非wifi/bt单族巧合(封死质疑)
+- **xm brightness 0/4奇异平台**:agent实际拨动亮度(1→122~128)但永不达标——**vals集群127附近疑似MIUI滑条映射分叉或半拖**,真判别案例待解剖
+- **hw data-off 0/2双臂val=1**:agent未能关闭移动数据(EMUI toggle位置/双卡?)——真OEM判别素材
+- **volume全端0pass+val恒1**:judge键选错——**volume_music是legacy键,UI经AudioManager写stream专用键**;judge分叉面#2登记,族判据须改service call audio读径重设计
+- **confabulation实证**:emulator volume/brightness多案agent自称SUCCESS但val=1未变——agent级假成功是测量有效性本征风险,judge客观性反而是护城河(设计正确性自证)
+- emulator brightness with-prior反超no-prior(10步vs2步fail)——先验在非理想环境可能引导过度探索,单例不结论
+### ③setDisplayId假设实证——emulator plumbing打通(部分突破)
+INJECT-A:反射setDisplayId绑定vd-did=4+injectInputEvent rc=true读回绑定正确;INJECT-B对照默认落display0——**注入目标屏定向能力在emulator实存**。但按p2四行对照纪律:rc=true≠命中证据,UI态改变证法待设计(需VD内可观测app);且真机建屏双abort在前,**VD能力矩阵三端定性:emulator=plumbing可用/命中待证,xm=建屏native abort堵死,hw=同abort堵死**——产品面NO-GO维持,emulator测量面GO-path胚芽(L2批量可跑VD内不扰主屏的未来选项)
+### ④androidworld保真度决策(预注册)
+**借题自评**——理由:quota窗口优先喂成分分离尺(独占贡献),同境复现搭建成本与窗口冲突;措辞纪律:对位仅称"任务参照"非"基准复现",emulator伪影经成分分离尺双臂对照排除
+### ⑤20挣扎分布预登记+统计(已在§172,此处锚定措辞)
+挣扎no-prior 14/27 vs with-prior 6/27;Wilcoxon p=0.0625措辞=**提示性**(n不足)
+
+## §174 t4静默路径审计终局(2026-06-04,未commit)
+
+### 枚举结论(六入口)
+| 入口 | 静默风险定性 | 处置 |
+|---|---|---|
+| u2suite run.sh | pytest全skip rc=0 | ✅§172哨兵已装(passed<1即exit5) |
+| **frozen→benchmark.py** | **零题洞实锤:`npass==len(rows)`空rows恒真返0** | ✅焊死:`rows and`前置 |
+| **verify-agent.sh** | **零断言洞实锤:PASS=0/FAIL=0时`[FAIL -eq 0]`假绿** | ✅焊死:PASS≥30下限(量级实证43-49) |
+| touchstone.py | `rows and`护栏本在;全quarantine fallback→np_=0响亮fail✓;部分quarantine除名合理(污染排除原则) | 无需修复 |
+| envhealth.py | rc0/3语义即功能本身(净/污探测) | 非验证出口无洞 |
+| suitelock.sh | 锁库非验证面 | 不适用 |
+| `|| true`实例(verify 3处) | 逐个定性:截屏probe尽力而为径,真断言在后行——非静默洞 | 登记豁免 |
+### 方法学提炼
+**零题/零断言恒真是结构性通病**:`npass==len(rows)`与`FAIL==0`两类判据在空集上都退化真——凡"全过即绿"型判据必须显式非空前置。免疫闸专项:quarantine-skip全skip场景经u2suite哨兵+touchstone fallback双重覆盖,frozen的envhealth quarantine exit3响亮道本身正确。
+
+## §175 t5独立复核t1+t4(p2):收割数字/保真度决策/静默审计完备性
+
+### ① 批量数字逐字核对——判 PASS
+
+hw fam2 log亲手抽核:brightness-high no-prior 10,7步 vs with-prior 1,1步与§173逐字吻合;data-off 0/2 val=1、volume 0pass val=1均一致——无纸面数字。judge对照记录(亮度三端写读一致/音量UI不入legacy键/xm SIM ABSENT结构性无效)三枚皆有机制级描述非空口,对照方法论(手工设态→判读→ground truth)正是wifi_on=2教训的正确泛化。
+
+### ② androidworld保真度决策——判 partial:决策合理但一处措辞 overstretch
+
+借题自评+quota优先喂成分分离尺的决策本身方法学成立,"任务参照非基准复现"措辞纪律正确。**但"emulator伪影经成分分离尺双臂对照排除"一句 overstretch**:双臂对照控制的只是臂间对比的内部效度——两臂共享同一emulator环境,系统性伪影(如wifi态回退族)在臂间对比中对冲,**但对绝对通过率的污染不被对照排除**;androidworld跑批若引绝对数字仍须带emulator限定词。一行措辞修正即可,决策不动。
+
+### ③ 静默审计完备性挑战——判 PASS-(带两nit)
+
+- **枚举缝隙实锤一枚:regression-pin未入表**——pin腿是电池正式一环且列AGENTS.md验证命令,六入口表未列名。亲手审其降级方向:空corpus FATAL rc2✓、frames全缺gt则recall=0向红退化✓、errs空err_med=999向红✓——**保守方向无静默绿洞**,结论安全但枚举不全属事实,建议补行登记"已审-无洞";
+- **verify PASS≥30下限的耦合nit**:魔法数30硬编码耦合当前断言总数——套件合法瘦身至30以下时假红。方向安全(假红非假绿)可接受,建议改动态锚(与上版本计数对账或PASS+FAIL总数非零断言),登记不阻塞;
+- benchmark.py `rows and`前置修复逻辑审正确:空rows整体表达式假→非零rc,零题洞焊死无新风险引入;
+- 方法学提炼(零题恒真结构性通病)质量高,已具推广形态——正是上上轮我"绿色声明绑定log路径"倡议的同族建制,两线合流。
+
+### 复核总判
+
+收割数字真实/审计焊死正确/保真度决策成立;**一处措辞overstretch(双臂对照不能排emulator绝对数伪影)+枚举regression-pin漏行+魔法数30耦合**——均一行级,不阻塞收割。未commit合规。
+
+## §175 t6独立复核:VD架构级翻案+归因纠偏+电池硬状态(2026-06-04)
+
+### ①setDisplayId对抗复核——亲手复现升级为架构级打通
+- **flags=1翻案**:emulator建屏flags=1(public可host)**成功**(VD-ID=8/9/10 STATE=2无SecurityException)——早前"capture权限建屏即堵"认知**部分翻案**:堵的是capture动作非建屏本身
+- **app上屏实证**:force-stop清主屏实例后`am start --display 10`——dumpsys亲见**displayId=10 activity实存**;settings未force-stop时被拉回display0(**单实例拉回论实证**,p3架构洞见兑现)
+- **注入链**:INJECT-A vd-did=10 rc=true readback=10/对照B默认落0——四行对照全绿:flag组合✓/API路径✓/displayId绑定✓/命中证据=**app落屏+事件绑定双证**(UI态改变终极证法仍 deferred——需VD内可交互fixture,设计已登记)
+- **VD矩阵终定性**:emulator=**GO-path架构打通**(建屏+host+注入三件套全实证)/xm·hw=建屏native abort堵死——**产品面NO-GO维持,emulator测量/自动化面GO成立**
+### ②归因方法论审
+- **措辞违规实锤已纠**:§172"边界显著"违反提示性预注册→改"n=9检验力不足仅称提示性"——预注册纪律首件自我执法案例
+- 分类一致性抽查:xm bt-off no-prior 7,3,3 vs with-prior 1,1,3——IA缺口型判定方向一致(先验臂2/3一步直达)
+- quasi-blind降格标注在档;机器预分类+人仲裁补救流程登记完备
+### ③电池硬状态(复核时点在跑)
+- **xm腿免疫闸正确拒跑**:foreign-visible-window:com.android.phone——用户机在用过跑,响亮道exit3非静默(免疫系统端到端实证:检出→拒跑→不污染)
+- verify-hw在跑(PASS stop_exit_clean已见);u2suite/其余腿硬状态/tmp/t7-*.log

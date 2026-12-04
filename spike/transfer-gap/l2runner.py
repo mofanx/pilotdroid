@@ -42,6 +42,13 @@ TASKS = {
                 "judge": ["settings", "get", "global", "wifi_on"], "want": "1"},
     "bt-off": {"goal": "把蓝牙关闭",
                "judge": ["settings", "get", "global", "bluetooth_on"], "want": "0"},
+    # 扩族(§172):judge值域活体探测先行——亮度纯int/音量volume_music/移动数据二进制
+    "brightness-high": {"goal": "把屏幕亮度调到最高(在设置里操作)",
+               "judge": ["settings", "get", "system", "screen_brightness"], "want": "200", "cmp": "gte"},
+    "volume-high": {"goal": "把媒体音量调到最大(在设置里操作)",
+               "judge": ["settings", "get", "system", "volume_music"], "want": "10", "cmp": "gte"},
+    "data-off": {"goal": "把移动数据关闭(从当前开启状态切到关)",
+               "judge": ["settings", "get", "global", "mobile_data"], "want": "0"},
 }
 
 def setup_initial(serial, task_id):
@@ -50,9 +57,20 @@ def setup_initial(serial, task_id):
     通道=cmd svc fallback链(tasks.py §153通用化同径)。"""
     import subprocess
     init = {"wifi-off": ("wifi", "enable"), "wifi-on": ("wifi", "disable"),
-            "bt-off": ("bluetooth", "enable")}.get(task_id)
+            "bt-off": ("bluetooth", "enable"),
+            "brightness-high": ("settings-low", None), "volume-high": ("settings-low", None),
+            "data-off": ("data", "enable")}.get(task_id)
     if not init: return
     svc, state = init
+    if svc == "settings-low":
+        # 亮度/音量初态压底(测量有效性同径):任务=调高,初态必须低
+        subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "screen_brightness_mode", "0"], capture_output=True, timeout=10)
+        subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "screen_brightness", "1"], capture_output=True, timeout=10)
+        subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "volume_music", "1"], capture_output=True, timeout=10)
+        return
+    if svc == "data":
+        subprocess.run(["adb", "-s", serial, "shell", "svc", "data", state], capture_output=True, timeout=15)
+        return
     for cmd in (["svc", svc, state], ["cmd", svc, state] if svc == "wifi" else ["cmd", "bluetooth_manager", state]):
         r = subprocess.run(["adb", "-s", serial, "shell"] + cmd,
                            capture_output=True, timeout=15)
@@ -69,6 +87,9 @@ def judge(serial, spec):
     # want="1"语义实为"非0=开",值域判定非字串相等(小米wifi-on双臂0/4假阴根因)
     if spec["want"] == "1" and spec["judge"][-1] in ("wifi_on", "bluetooth_on"):
         return val not in ("0", "", "null"), val
+    if spec.get("cmp") == "gte":
+        try: return int(val) >= int(spec["want"]), val
+        except ValueError: return False, val
     return val == spec["want"], val
 
 def run_one(serial, task_id, arm, runtag, max_steps=10):

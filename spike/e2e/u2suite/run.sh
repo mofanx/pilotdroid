@@ -60,4 +60,14 @@ fi
 adb -s "$SERIAL" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 adb -s "$SERIAL" shell cmd statusbar collapse >/dev/null 2>&1 || true
 adb -s "$SERIAL" shell svc power stayon true >/dev/null 2>&1 || true
-PYTHONPATH=. exec python3 -m pytest suite -v --timeout "${U2TEST_TIMEOUT:-120}" "$@"
+# passed-count哨兵(§172静默路径审计修复):pytest全skip仍rc=0——
+# exec直出改管道捕获,passed=0即响亮fail(空跑最后缝隙焊死)
+PYLOG="/tmp/u2suite-pytest-$$.log"
+PYTHONPATH=. python3 -m pytest suite -v --timeout "${U2TEST_TIMEOUT:-120}" "$@" | tee "$PYLOG"
+rc=${PIPESTATUS[0]}
+_passed=$(grep -oE "[0-9]+ passed" "$PYLOG" 2>/dev/null | grep -oE "^[0-9]+" | head -1)
+if [ "${_passed:-0}" -lt 1 ]; then
+    echo "FATAL: passed=0——空跑/全skip静默路径触发(§172哨兵)" >&2
+    exit 5
+fi
+exit $rc
