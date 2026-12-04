@@ -4,7 +4,9 @@
 # Usage: ./bench-e2e.sh [serial] [n]
 set -uo pipefail
 # suite.lock 自持闸(§146 t1 锁覆盖收口)——设备套件严格串行
-exec 9>/tmp/pilotdroid-suite.lock
+source "$(dirname "$0")/../e2e/suitelock.sh" 2>/dev/null || source "$(dirname "$0")/suitelock.sh"
+suite_lock_take "${1:-ba0d072d}"
+#legacy-lockline: exec 9>/tmp/pilotdroid-suite.lock
 if ! flock -n 9 2>/dev/null; then
     echo "FATAL: 另一设备套件在跑(suite.lock 被持)——严格串行纪律" >&2
     exit 2

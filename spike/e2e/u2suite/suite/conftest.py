@@ -1,5 +1,7 @@
 # coding: utf-8
 
+import os
+
 import adbutils
 import pytest
 
@@ -13,6 +15,29 @@ import uiautomator2 as u2
 # got uninstalled AND the device kept dozing into the MIUI pictorial
 # lockscreen with an expanded NotificationShade (empty a11y tree).
 _FIXTURE_PKG = "io.appium.android.apis"
+
+# --- 环境污染免疫闸(§157/158):外来toast/可见窗在场时 quarantine-skip——
+# 污染态测量结果不可信,fail会误指代码,skip+归因分离才是诚实口径。
+def _envhealth_gate(serial):
+    import subprocess as _sp
+    try:
+        r = _sp.run(["python3", os.path.join(os.path.dirname(__file__), "../../envhealth.py"), serial],
+                    capture_output=True, text=True, timeout=30)
+        return r.returncode == 0, r.stdout.strip()
+    except Exception as e:
+        return True, f"gate-error:{e}"  # 闸自身故障不阻塞测量,登记即可
+
+
+import pytest as _pt
+
+@_pt.fixture(autouse=True)
+def _envhealth_quarantine(request):
+    serial = os.environ.get("PILOTDROID_SERIAL", "ba0d072d")
+    clean, why = _envhealth_gate(serial)
+    if not clean:
+        _pt.skip(f"env-contaminated(quarantine): {why}")
+    yield
+
 
 
 def _fixture_precheck(serial):

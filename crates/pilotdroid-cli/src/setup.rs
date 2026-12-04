@@ -305,7 +305,7 @@ pub fn run<T: AdbTransport>(
     // sibling's rule is also "orphan-looking" if its conn isn't active.
     // (M12: media attaches pin `control_port+1`, so repeated media
     // orphans collapse onto one predictable rule rather than a set.)
-    checks.push(forward_hygiene());
+    checks.push(forward_hygiene(&serial));
 
     report(&checks);
     if checks.iter().all(|c| c.ok) {
@@ -390,7 +390,7 @@ fn established_ports(ss_out: &str) -> std::collections::HashSet<u16> {
         .collect()
 }
 
-fn forward_hygiene() -> Check {
+fn forward_hygiene(serial: &str) -> Check {
     let list = std::process::Command::new("adb")
         .args(["forward", "--list"])
         .output();
@@ -401,9 +401,49 @@ fn forward_hygiene() -> Check {
             "adb server down?",
         );
     };
-    let rules = parse_forward_rules(&String::from_utf8_lossy(&out.stdout));
-    if rules.is_empty() {
+    let rules_all = parse_forward_rules(&String::from_utf8_lossy(&out.stdout));
+    if rules_all.is_empty() {
         return Check::pass("forward_hygiene", "no pilotdroid forward rules");
+    }
+    // 跨设备杀伤链闭环(ms_ac125ba2-t7,t4 复核坐实 nit+):
+    // ①serial 限定——setup -s 华为不得标记/收割小米 forward
+    // (活套件题间缝隙被跨机标记前半截实证);他机规则仅计数
+    // 报告不动手。②探锁降级——套件锁在持期间整个 reap 降级
+    // WARN-only:缝隙期任何收割/标记都暂停,与 watchdog 探活同族。
+    let rules: Vec<_> = rules_all
+        .iter()
+        .filter(|(s, _, _)| s == serial)
+        .cloned()
+        .collect();
+    let foreign = rules_all.len() - rules.len();
+    // per-serial 分锁探针(§158 随套件迁移同步——若仍探全局径,
+    // 套件迁走后探针永false,reap保护静默死亡!安全不变量):
+    // 径消毒与 spike/e2e/suitelock.sh 严格同构([:./]→_)。
+    let lock_path = format!(
+        "/tmp/pilotdroid-suite-{}.lock",
+        serial.replace([':', '.', '/'], "_")
+    );
+    let lock_held = std::process::Command::new("flock")
+        .args(["-n", &lock_path, "-c", "true"])
+        .output()
+        .map(|o| !o.status.success())
+        .unwrap_or(false);
+    if lock_held {
+        return Check::warn(
+            "forward_hygiene",
+            format!(
+                "suite lock held — reap SUSPENDED (cross-device hazard guard); {} rule(s) this serial, {} foreign",
+                rules.len(),
+                foreign
+            ),
+            "retry `pilotdroid setup` after the running suite exits — marking/reaping paused by design",
+        );
+    }
+    if rules.is_empty() {
+        return Check::pass(
+            "forward_hygiene",
+            format!("no rules for {serial} ({foreign} foreign, untouched)"),
+        );
     }
     let ss = std::process::Command::new("ss")
         .args(["-tn", "state", "established"])
@@ -411,10 +451,10 @@ fn forward_hygiene() -> Check {
         .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
         .unwrap_or_default();
     let active = established_ports(&ss);
-    let orphans: Vec<String> = rules
+    let orphans: Vec<(String, u16)> = rules
         .iter()
         .filter(|(_, p, _)| !active.contains(p))
-        .map(|(s, p, _)| format!("{s} tcp:{p}"))
+        .map(|(s, p, _)| (s.clone(), *p))
         .collect();
     if orphans.is_empty() {
         Check::pass(
@@ -422,15 +462,90 @@ fn forward_hygiene() -> Check {
             format!("{} rule(s), all with live conns", rules.len()),
         )
     } else {
-        Check::warn(
-            "forward_hygiene",
-            format!(
-                "{} orphan rule(s) of {}: {}",
-                orphans.len(),
-                rules.len(),
-                orphans.join(" ")
-            ),
-            "killed sessions leak rules — `adb forward --remove tcp:<port>` (listed ones only; live conns are safe)",
-        )
+        // 两趟收割(ms_ac125ba2 根治短会话盲区):首趟标记候选写盘,
+        // 二趟只收「仍候选且年龄≥60s」者。established-conn 单点判据
+        // 有两个结构性盲区:①并发会话 forward 创建↔首 dial 毫秒窗;
+        // ②u2shim pytest 式每题建连/断连的题间缝隙(swipe 活口被
+        // 误扫实证,§152)——时间分离一刀切:真尸永不复活,缝隙
+        // 会话下趟即恢复活conn自动出候选名单。宁留尸勿杀活。
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        const MIN_ORPHAN_AGE_SECS: u64 = 60;
+        let cand_path = std::path::PathBuf::from("/tmp/pilotdroid-reap-candidates");
+        // 候选档案格式:每行 "serial port first_seen_unix"
+        let mut seen: std::collections::HashMap<(String, u16), u64> =
+            std::collections::HashMap::new();
+        if let Ok(txt) = std::fs::read_to_string(&cand_path) {
+            for line in txt.lines() {
+                let mut it = line.split_whitespace();
+                if let (Some(s), Some(p), Some(t)) = (it.next(), it.next(), it.next()) {
+                    if let (Ok(p), Ok(t)) = (p.parse::<u16>(), t.parse::<u64>()) {
+                        seen.insert((s.to_string(), p), t);
+                    }
+                }
+            }
+        }
+        let mut reaped = 0usize;
+        let mut failed = 0usize;
+        let mut pending = 0usize;
+        let mut new_cands: Vec<(String, u16, u64)> = Vec::new();
+        for (serial, port) in &orphans {
+            let key = (serial.clone(), *port);
+            match seen.get(&key) {
+                Some(&first_seen) if now.saturating_sub(first_seen) >= MIN_ORPHAN_AGE_SECS => {
+                    let ok = std::process::Command::new("adb")
+                        .args(["-s", serial, "forward", "--remove", &format!("tcp:{port}")])
+                        .output()
+                        .map(|o| o.status.success())
+                        .unwrap_or(false);
+                    if ok {
+                        reaped += 1;
+                    } else {
+                        failed += 1;
+                        new_cands.push((serial.clone(), *port, first_seen));
+                    }
+                }
+                Some(&first_seen) => {
+                    pending += 1;
+                    new_cands.push((serial.clone(), *port, first_seen));
+                }
+                None => {
+                    pending += 1;
+                    new_cands.push((serial.clone(), *port, now));
+                }
+            }
+        }
+        // 档案重写:只留本轮仍孤儿者——复活(恢复活conn)或被外部
+        // 清理者自动出榜,档案不腐烂。
+        let body: String = new_cands
+            .iter()
+            .map(|(s, p, t)| format!("{s} {p} {t}\n"))
+            .collect();
+        let _ = std::fs::write(&cand_path, body);
+        if failed == 0 {
+            Check::pass(
+                "forward_hygiene",
+                format!(
+                    "two-pass reap: {} reaped, {} pending (marked, awaiting next-pass confirmation) of {} orphan rule(s)",
+                    reaped,
+                    pending,
+                    orphans.len()
+                ),
+            )
+        } else {
+            Check::warn(
+                "forward_hygiene",
+                format!(
+                    "reaped {}, {} remove FAILED, {} pending of {} orphan rule(s)",
+                    reaped,
+                    failed,
+                    pending,
+                    orphans.len()
+                ),
+                "adb forward --remove tcp:<port> manually; adb server state suspect",
+            )
+        }
     }
 }

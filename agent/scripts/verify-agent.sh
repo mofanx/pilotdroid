@@ -21,6 +21,17 @@ fi
 set -uo pipefail
 DEV="${1:-ba0d072d}"
 PORT="${2:-17932}"
+
+# 环境污染免疫闸(§157/158):外来toast/可见窗在场则QUARANTINE拒跑——
+# 归属分离:污染态塌方不再误指产品回归(§157 xm stream族8败前车)
+SERIAL4EH="${1:-ba0d072d}"
+if [ -n "$SERIAL4EH" ]; then
+    _EH=$(python3 "$(dirname "$0")/../../spike/e2e/envhealth.py" "$SERIAL4EH" 2>&1)
+    if [ $? -eq 3 ]; then
+        echo "QUARANTINE: env-contaminated — $_EH" >&2
+        exit 3
+    fi
+fi
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CLI="python3 $HERE/agent_client.py --port $PORT"
 OUT="$HERE/../data"; mkdir -p "$OUT"
