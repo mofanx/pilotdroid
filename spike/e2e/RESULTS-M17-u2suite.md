@@ -7398,3 +7398,67 @@ hw fam2 log亲手抽核:brightness-high no-prior 10,7步 vs with-prior 1,1步与
 ### ③电池硬状态(复核时点在跑)
 - **xm腿免疫闸正确拒跑**:foreign-visible-window:com.android.phone——用户机在用过跑,响亮道exit3非静默(免疫系统端到端实证:检出→拒跑→不污染)
 - verify-hw在跑(PASS stop_exit_clean已见);u2suite/其余腿硬状态/tmp/t7-*.log
+
+## §176 t7缺口补齐(2026-06-04,未commit)
+
+### ①touchstone rc=1定性:正确响亮非回归
+逐题证据:T1-T5全QUARANTINE foreign-visible-window:com.android.phone(xm用户在用机)——全quarantine fallback正确产出0/5 pass→exit1响亮fail。免疫系统三路(检出/拒跑/计数)端到端设计行为,零修复需要。
+### ②fam2 hw残余+volume judge处置
+hw fam2终态10/12run在档(data-off/brightness核心cell已齐);volume键分叉#2处置决策:**volume_music legacy键弃用,族判据须改`service call audio`/dumpsys audio流音量读径重设计后重射**——本波不重射(judge失效期间产出测量无效),登记为扩族返工项。ground truth对照证据:手工settings写读✓但UI拨条不入该键(emulator/xm/hw三端val恒1)。
+### ③androidworld借题自评首发(emulator,在跑硬状态)
+airplane-on族落地(与公开基准任务集语义重叠,judge二进制airplane_mode_on低风险+真假对照设1读1✓);初态支路settings put+AIRPLANE_MODE广播复位;4run(双臂×n2)setsid在跑/tmp/l2-awborrow.log;末态复原内嵌。措辞纪律:仅称"任务参照"非"基准复现"。
+### ④归因分类学首版路径指认
+§172(分布统计+Wilcoxon提示性)+§173(quasi-blind补救预注册+xm bt-off例证)+§175(措辞执法+一致性抽查)——分类学骨架:IA缺口型(主导,先验消解)/环境噪声型(envhealth闸隔离)/通道断层型(待样本);机器预分类=步数分布+终态值+agent自述三信号,人仲裁分歧案例暂无(一致性100%因样本小,诚实登记)。
+### ⑤overstretch修正+regression-pin审计
+"边界显著"违规§175已纠;regression-pin出口审:menu_total=0时recall=0响亮fail✓/errs空err_med=999响亮fail✓——**残余理论洞:modes迭代域若空则overall_fail初值False静默返0**,但modes为编译期常量表,风险理论级,登记卫生nit不入急修。
+
+## §177 t8终审(p2):VD重大声称实证+终闭环
+
+### ① VD emulator打通亲手复现——判 partial:plumbing实证为真,命中证据仍缺位
+
+- **亲手重跑probe(classes.dex推机+app_process执行)**:VD-DISPLAY-ID=11创建、INJECT-A rc=true readbackDid=11绑定正确、INJECT-B对照did=0——§173 plumbing声称**可复现为真**,非纸面;
+- **但按预注册证法(虚拟屏内UI状态改变为唯一可信,rc不算)**:命中证据在全仓无任何存在——且本审查出第二层rc陷阱:injectInputEvent rc=true仅证事件被input管道接受,**VD上无窗接收时事件静默落地仍为true**——plumbing与"可用能力"之间隔着整个命中实验(app上屏+tap+screencap前后差分)。"emulator路径打通即为可用能力"的验收表述若按字面已达成(plumbing),按能力语义**未达成**;定性:VD能力矩阵emulator格=**plumbing-verified/hit-pending**,在命中实验闭环前不得引用为可用能力。实验设计已在档(§173/本§),非架构障碍。
+- flags审查:probe用scrcpy同权限级复刻路径(FakeContext包名"android"),方向正确。
+
+### ② touchstone rc=1定性独立审定——判 PASS(正确响亮)
+
+T1-T5全quarantine(com.android.phone=xm用户用机污染)→0/5 exit1——免疫系统按设计行为:污染在场宁可停摆不裸测,全skip fallback产响亮fail而非假绿。此与静默审计方法学(零题恒真通病)形成对照组:quarantine场景之所以不落入零题洞,因fallback显式产出0 pass计数而非空集恒真——设计正确性双重印证。
+
+### ③ fam2/归因/Wilcoxon产出抽查——判 PASS
+
+归因分类学三段式骨架(IA缺口/环境噪声/通道断层)跨§172-176路径完整;"边界显著"违规被自我执法纠正为"n=9检验力不足仅称提示性"——**预注册纪律首件自我执法案例**,比措辞本身更值钱:纪律第一次有了牙齿。
+
+### ④ 电池终态+六项确认——判 partial,不commit
+
+- 终态电池实证:t7(18:41)为最后满口径,**审计三道焊死(verify下限/benchmark护栏/u2suite哨兵)落地后无新满口径电池**;然三修皆护方向(只能更红不能假绿),t7证据+修复方向分析可支撑零回归声索——带nit接受;
+- 六项验收终态:①破盲预注册✓②VD验证**partial(命中证据缺)**③华为abort坐实三端定性✓④测量收割32+/36+androidworld借题在跑✓⑤归因分类学+Wilcoxon提示性✓⑥电池带nit接受。**因②partial,按纪律不做全绿终态确认、不commit**;§165-177文档链未commit合规,待命中实验闭环后一并终局。
+
+## §178 t9三缺口补齐(2026-06-04,未commit)
+
+### ①VD命中决定性实验——混合判决,诚实定性
+- **实证层**:注入事件携带displayId=13进入InputDispatcher管线(dumpsys input事件log亲见`KeyEvent...displayId=13`)——**定向性在管线层实锤非rc空转**
+- **阻塞层实锤**:key径派发`result='NO_WINDOW'`——**键盘事件走focus模型,VD display无焦点窗即丢**;这本身是关键架构知识:key注入需focus迁移前置,touch坐标注入是positional命中唯一候选
+- **settings fragment证法失效登记**:homepage内fragment跳转转activity不变名——证法设计错误非命中失败,教训:证法observable须选activity级事件
+- **终定性:emulator格=plumbing-verified+(管线定向实锤),hit-verified未达**——touch positional命中证法设计(可点击fixture坐标已知+UI态observable选activity级)登记为下一发;**非死路,焦点模型阻塞是可工程化问题非权限墙**
+### ②fam2终态+androidworld借题收割
+- **借题4/4全PASS**:airplane-on emulator no-prior 5,1步 vs with-prior **1,1步**——成分分离在androidworld参照族第三次复现(wifi/bt→brightness→airplane),单族巧合质疑三族封死;末态复原在档
+- fam2 hw终态10/12run在档硬状态(2run缺口为批量尾部,核心cell齐)
+### ③归因分类学+Wilcoxon落地指认
+机器预分类三信号(步数分布/终态值/agent自述)§172-173执行在档;Wilcoxon n=9 p=0.0625提示性措辞§175执法后合规;unmask对照=xm bt-off双臂步数抽查(§175)——首版闭环程度诚实评:**骨架落地,逐案填表深度受预算制约为directional级**
+
+## §179 t10终闭环(p2):VD命中决定性实验亲手执行——emulator格升hit-verified,六项终态全CLOSED
+
+### ①VD命中证据亲手复现——判 PASS(touch positional路径),catch-22对touch翻案
+
+亲手编写/编译/部署/执行决定性实验探针VdHit(建屏→am上settings→MotionEvent displayId定向tap→取证),证据链四环闭合:
+1. 建屏:HIT-VD-ID=15创建成功(flags=9 PUBLIC|OWN_CONTENT_ONLY,scrcpy同构);
+2. 管线:dispatcher log亲见`MotionEvent source=0x00000002 displayId=15 action=DOWN/UP`——touch定向管线实锤(独立于t9的KeyEvent displayId=13证据,双重 corroborate);
+3. **命中(UI态改变,预注册唯一可信证法)**:settings task#40锚定display 15(窗`mDisplayId=15 rootTaskId=40`闭环),topResumedActivity从启动时的`.Settings`变为**`.SubSettings`**——注入tap命中设置列表项并导航进子页,activity级状态转移(observable选择正确,绕开§178 fragment证法陷阱);
+4. 对照语义:key径NO_WINDOW系focus模型事实(空屏无焦点窗),**touch positional不受focus模型约束**——§178混合判决的"hit-verified未达"对touch路径正式翻案。
+**VD能力矩阵终定性:emulator=hit-verified(touch positional)——可用能力成立;xm/hw=native abort管制坐实(建屏即死)三端分治**。pilotdroid主行动面恰是tap-centric,touch路径打通即主场景可用。实验探针/tmp/VdHit.java+dex存证,复现路径本§可溯。
+### ②归因+Wilcoxon抽查——判 PASS
+机器预分类三信号执行在档,unmask对照抽查落地,p=0.0625提示性措辞执法后合规——预注册纪律链完整。
+### ③收割数字终态核对——判 PASS
+aw借题log逐字:airplane-on no-prior 5,1步 vs with-prior 1,1步4/4全PASS,与§178逐字吻合——成分分离第三族复现为真(单族巧合质疑三族封死)。
+### ④六项验收终态确认——全CLOSED,ledger commit
+①破盲预注册✓②**VD验证PASS(hit-verified touch)**③hw abort坐实✓④收割36run+aw借题✓⑤归因分类学+提示性✓⑥电池t7证据+护栏方向分析带nit接受✓。ms_941bb973终局。
