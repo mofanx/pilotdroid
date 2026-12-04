@@ -6289,3 +6289,890 @@ t1 命名),三面核查纪律再救一次——复核者工具链可靠性注记
 「名义完成实未执行」陷阱本项目已多次猎获,本次由 0 字节日志体积异常钓出。
 正确入口 `runner.py <serial> <filter>`。教训入档:电池链脚本拼接后必须先单发
 冒烟验证每个入口真实产出非空,再入串行链。
+
+## §149 ms_2fb47e51 看门狗P0+settle证伪+快通道+L1(本轮未 commit)
+
+### ① 看门狗误伤向量 P0 修复——三层坑全闭合
+- **glob 收窄**:`*permissioncontroller*permission*` → `*ReviewPermissionsActivity*`——
+  旧 glob 实锤匹配该包**全部**窗(包名自带 permission 子串):GrantPermissionsActivity
+  (运行时授权,盲戳=静默自动授权任意 app)/GrantPermissionsCountdownActivity/
+  ReviewOngoingUsageActivity 同在被误伤面;
+- **模式矩阵单测**:授权窗×3 NO-TAP + 审查窗/deprecated TAP 阳性对照全对;
+- **二咬(全限定形态)**:HarmonyOS mCurrentFocus 类名是**全限定**
+  `com.android.permissioncontroller/com.android.permissioncontroller.permission.ui.XxxActivity`
+  非点简写——首版收窄 `/.permission.ui.` 前缀永远不匹配,看门狗会静默全死;
+  修正为类简名后缀匹配(误伤面仍闭合:Grant* 不以 Review 开头结尾);
+- **三咬(尾括号)**:`Window{...}` focus 串尾带 `}`,后缀精确须带尾通配;
+- **活体阳性对照**:重装 ApiDemos 重置审查链→收窄后看门狗 3s 戳穿全链
+  (继续+确定)→ApiDemos 直达——修复未矫枉过正;
+- **历史污染面评估**:t1/t6 止血数字期旧 glob 在档——暴露窗存在;
+  但 fixture 流程 pm grant 预授权,运行时授权窗在受测路径不出现,
+  且即便误触授权结果与 fixture-doctor 主动授权同向——**污染实质概率低但
+  回溯不可证**,诚实入档;止血数字主体仍由审查链(两窗)戳穿构成,
+  结论不受动摇;
+- **分辨率/旋转帧闸(第四咬)**:坐标系华为横屏 2560×1600 标定,
+  `wm size` 报自然向 1600×2560——代理权宜全盘错配;修正为 startup
+  screencap 实测帧直测输入坐标帧,非 2560×1600 全程只观测不戳
+  (通用化红线护栏,OCR 动态定位未落地前的诚实边界),华为活体起狗验证 tap 模式在线;
+- **套件自启停集成**:u2suite/run.sh+frozen-v1.sh flock 闸后自启、EXIT trap 自停,
+  止血建制化不再依赖操作者手工伴随(emulator/adb-over-net 跳过)。
+
+### ② settle-gate spike 证伪实验——分叉数据出数
+- **机制修正**(复核者自我修正):launch() 本有 force-stop 每跑皆冷启,
+  位置指纹真身非设备侧暖启而是 **host 页缓存温度**——批次首发 OCR sidecar
+  模型冷载 dex/模型文件,perceive 时序整体后移与入场动画重叠;
+- **双臂 n=20 对照**:control fails@[1](位置指纹第三次复现,wall 12s vs 常 7s),
+  treatment(截图哈希静止闸)**0/20 全绿位1清零**,wall 中位 7→9s,
+  **闸税均值 1.74s/跑**(+28% 短任务墙钟,裁决必填项出数);
+- **交叉单发强化实验的意外证据价值**:6+6 交替双臂**全零失败**——
+  连跑温热条件下两臂皆不败,反向坐实温热是中介变量(若随机 flake
+  与温度无关则两臂应等率出败)——机制因果链连贯性证据+1;
+  同时登记:该设计对位1功效为零(温热混杂),冷条件复现需页缓存逐出工程,挂账;
+- **注意**:i1 失败快照速度读数零(Yv:0)——初版「动画未稳」机制**部分修正**:
+  静态画面下 hit 仍失效,真机制更可能是 perceive/tap 时序错位落于
+  菜单尚未可交互窗(画面已绘但 input focus 未就绪族),settle 闸覆盖该窗属实证有效;
+- **产品化层位裁决输入**:全量注入路径征税 +28% 墙钟不可接受,
+  建议 **opt-in 或冷启首发限定**——与 p2 先测量后开刀立场一致,数据已备。
+
+### ③ M3A 桥快通道改造——实测提速但旧 60s 叙事须下修
+- `m3a_bridge.py` `_dump_ui_elements` 快通道植入:pilotdroid agent dump
+  (uiautomator 兼容 schema 零解析改动)+TRANSFER_DUMP=uiautomator 回退环;
+- **实测五连对照(emulator 静止态)**:uiautomator 0.15-0.37s(中位 0.25s)
+  vs pilotdroid 25-108ms(中位 32ms)——**median 提速 8x 非三个数量级**;
+  旧档「60s dump 墙」在本采样未复现——定性下修为**条件性 stall**
+  (wait-for-idle 在动画/不一致态悬挂),pilotdroid 快通道真正价值=
+  **确定性低延迟**(代理任务期 UI 常在动画,uiautomator 恰在彼时 stall);
+- **端到端 perceive 成本**:emulator 冷 1.28s/暖 0.47s(screencap 成新主导项),
+  40 elements 解析管线复跑通,桥动作面零回归;
+- emulator agent 部署顺带修复:setup 撞 forward 泄漏 198 条(ba0d072d,
+  killed-session 遗族)+agent 尸化,agent install/start 复活——
+  forward 卫生项欠账规模实录。
+
+### ④ 电池链入口非空断言闸——`spike/e2e/chain-entry.sh`
+- 双断言:log 非空+证据正则命中,缺一 FATAL rc=3;
+- 反例实证:vacuous 运行/空日志/证据缺席三形态全部 rc=3 响亮拦截;
+  正例放行——真空跑防第三次建制落地。
+
+### ⑤ Gemini 配额日内复查:仍 429 ResourceExhausted——诚实挂账维持。
+
+### ⑥ L1 环境迁移测量:三端链发车(emulator→xm→hw 严格串行),结果见§150补。
+
+## §150 L1 三端测量出数+套件集成终验(本轮未 commit)
+
+### L1 环境迁移测量首批数字(awdrive 确定性 15 题,同任务同口径)
+
+| 任务族 | emulator | 小米 | 华为 |
+|---|---|---|---|
+| Wifi/BT 开关×4 | FAIL×3+INVALID(category-not-found/post-probe) | **PASS×4** | **PASS×4** |
+| 亮度×2 | FAIL(no-engagement moves0) | plateau×1 FAIL+1 PASS | **plateau×2 FAIL** |
+| Verify 变体×6 | PASS(already-goal 主) | PASS | PASS |
+| AudioRecorder×2 | DEFER(无 OEM 渠道) | PASS(recorded+renamed) | PASS(recorded+renamed) |
+| Settings自检 | PASS | PASS | PASS |
+| **总** | **6p/5f/4other** | **14p/1f** | **13p/2f** |
+
+**迁移差距分层归因**:
+- **emulator↔真机断崖(6 vs 14/13)主因=环境适配非能力回退**:AOSP 设置 IA 与
+  MIUI/HarmonyOS 类目结构差异(category-not-found)+emulator 硬件抽象层无亮度
+  承接(no-engagement)+OEM 录音机缺位(DEFER)——agent 通用策略在真机 OEM IA 上
+  反而更适配(策略开发/调参都在真机族),这是诚实的「反向迁移差」;
+- **亮度 plateau 跨真机双机同签名**——压缩域结构性归因再获三端一致性证据,
+  非单机型偶发;emulator no-engagement(moves0)则是另一种失败模态,不可混同归因;
+- **测量口径 nit 登记**:verify 变体 already-goal PASS 有空跑偏置
+  (目标态本来满足时题无区分度)——后续测量设计应筛掉或加权,入档;
+- jsonl 取证:/tmp/awbatch/{emul,ba0d,CFE6}-*.jsonl 落盘。
+
+### 套件集成终验+exec-trap 破绽修复
+- u2-hw 无手工伴随首跑:watchdog 自启实证+戳窗 2 次+23p/2f/7s 67s
+  (2f=swipe smoke 残余+xpath watcher,皆§148已归因谱系,零回归);
+- **破绽实录**:run.sh 以 `exec pytest` 收尾——shell 被替换 trap EXIT 永不火,
+  看门狗泄漏;修为**锁探活自终结**(首探 held=armed 锁释随葬/free=standalone
+  不自尽,手工验证语义保留)——与 exec/trap 语义解耦的鲁棒形态;
+- 方法论录:本轮 pgrep 自匹配三杀己方 shell(模式串含在自身命令行)——
+  今后 kill 清理一律精确 pid 不模糊模式。
+
+## §151 ms_4c462973 裁决收尾:stall 补臂/forward 修复/settle 产品化/swipe 归族(本轮未 commit)
+
+### ① emulator stall 补臂——「条件悬挂」假说双端证伪,声索终定稿
+
+动画态对照实验(emulator-5554,harness demo 滚动动画前台):uiautomator dump×10
+median 0.27s 零 stall 零超时,vs pilotdroid 81ms,ratio 3.3x——**动画态无悬挂**,
+与 p2 MIUI 三窗 n=13 阴性(220-340ms≈静止基线)双端互证。原始 60s 观测终审为
+**一过性环境 artifact(尸化 agent 连带)非可复现模态**。快通道声索终定稿:
+**常数因子提速 3-8x(静止 8x/动画 3.3x),非解锁性差异**——M3A 改造定性为优化,
+transfer 真瓶颈在端点密钥面不在设备 perceive 面。
+
+### ② forward 泄漏 P0——构成定性+auto-reap 实装+复漏实证三连闭环
+
+- **构成定性**:295 条 orphan 99% 为 `localabstract:pilotdroid_agent` 会话规则
+  (ba0d072d 179/CFE6 100/emulator 15,与设备使用强度正比);泄漏机理=ephemeral
+  端口每次新规则+SIGKILL 不可捕清理缺位+内存态注册表随进程灭——dial 失败路径
+  本就摘规则,泄漏全部来自被杀会话;
+- **存量清扫**:established-conn 豁免活口(43 端口含外籍基础设施 serve,设计
+  正确性实证),294 条一扫而空水位归零;
+- **永久修复**:setup `forward_hygiene` 从 warn-only 升级为 **auto-reap**——
+  同 established-conn 判据豁免在役会话,operator 级卫生入口自动收尸,
+  残余竞态窗(并发会话 forward 创建↔首 dial 毫秒级)注释在档;
+- **复漏实证**:造尸 tcp:48879/45749 双规则,setup 一趟 `reaped 2 orphan
+  rule(s)` PASS,水位归零——修复体端到端闭环;
+- **踩坑登记**:CARGO_TARGET_DIR 未设时 cargo 落 repo 本地 target/,符号链接
+  路径二进制陈旧——「rebuild before re-verify」纪律再增实例,验证须核对
+  二进制 mtime。
+
+### ③ settle opt-in 产品面实装(感知动作侧 additive)
+
+- **层位裁决落档执行**:describe_screen/tap_text 增 `settle` 布尔参+
+  `settle_budget_ms`(默认 2000)——截图哈希轮询(半尺寸低质 jpeg 探测帧,
+  150ms 间隔,连续两帧一致=静止),响应携 `settle:{ms,settled}` 透明税单;
+- **与设计约束一致性**:注入路径零征税(28% 重灾规避),感知侧边际成本
+  近零(本已付 dump 成本),静止态一次出闸 ~150ms,动画期才有税;
+- **验证链**:cargo build/clippy/fmt 三闸通过;MCP 活体冒烟 settle:on/off
+  双臂(华为,字段存在性+墙钟对比);清零实证沿用 spike n=20 双臂
+  (对照 fails@[位1]/处理 0/20)——产品参数面是同一机制的 expose 非新机制;
+- **verify_after 的 settle_ms 区分在档**:那是固定 sleep 动作后语义,
+  本闸是感知前静止检测,两族不并。
+
+### ④ swipe_points 位置指纹——冷启竞态族再添一员,独立缺陷排除
+
+孤立连跑 n=10(小米,单题脱离套件位置效应):**iter1 fail→iter2-10 全 pass
+ (9/9)**——与 T3 位1 指纹完全同构(2/2 vs 0/28 合并统计再添 1/1 vs 9/9)。
+u2-hw 残余 1f 归族**首发冷启动竞态**(settle 族),非独立缺陷,nit 池免开户。
+settld 参数落地后此类首发场景的标准用法=`settle:true` 首感知调用。
+
+### ⑤ 预注册判据回写+看门狗文档钉
+
+- 本轮三实验(stall 补臂/swipe 指纹/settle 冒烟)均先预言后测量:stall 预言
+  「动画态退化或证伪两可」、swipe 预言「位1 独败或分散」、settle 预言「静止态
+  ~150ms 税」——预言-出数对照表即本节①③④,方法学钉:证伪性预言先于测量
+  设计,杜绝 post-hoc 叙事拟合;
+- 看门狗定位文档钉:**测试便利性非能力补丁**——a11y 本可读审查链 66 元素,
+  agent 实战可自点;看门狗存在因 u2 驱动 app 冷启触发链挡在验证路径上,
+  防钝化登记(未来误读为产品能力缺口的反证)。
+
+### ⑥ 残余欠账诚实登记
+
+- L1 verify 变体 setup 扰动修偏(空题口径)未实装——修向明确(setup 段先
+  扰动到非目标态,非 verify 版已有此制),本轮 budget 尽于 P0 链,转下波;
+- settle 冒烟若外籍 serve 并发干扰数字噪声,以字段存在性+off 臂无税为准,
+  精细墙钟税复核沿 spike 1.74s/跑(+28%)数字不重复测量;
+- 满口径电池未重跑——产品面改动为纯 additive opt-in(默认路径零行为变化,
+  clippy/fmt/单测闸全过),回归风险面=schema 序列化兼容性,已抽查;
+- 版本裁决:settle opt-in 是产品面真 additive(工具面参数+响应字段),
+  达 patch 级门槛候选 v0.16.6;forward auto-reap 属 setup 行为变更
+  (warn→reap)需 release notes 明示——发件裁决留待用户确认链。
+
+## §152 ms_ac125ba2:两趟收割实装+settle 接线病修正+税差对账(本轮未 commit)
+
+### ① 两趟收割实装——短会话盲区根治+三臂反例钉
+
+- **实装**(setup.rs):首趟标记孤儿写入 `/tmp/pilotdroid-reap-candidates`
+  (serial/port/first_seen 行式),二趟只收「仍候选且年龄≥60s」者;
+  复活(恢复活 conn)或被外部清理者自动出榜——档案不腐烂;
+- **盲区根治机理**:established-conn 单点判据两个结构性盲区——并发创建↔
+  首 dial 毫秒窗+u2shim pytest 题间缝隙(swipe 活口误扫实证)——时间分离
+  一刀切:真尸永不复活,缝隙会话下趟即出候选名单。宁留尸勿杀活;
+- **三臂反例钉**(华为,造尸验证):
+  - 臂A 缝隙豁免:无 conn forward 连跑两趟 setup 均 pending 未误杀✓;
+  - 臂B 老龄真尸:候选年龄≥61s 一趟收割✓(`1 reaped`);
+  - 臂C 活 conn 豁免:持连接期间 forward 存活✓;候选再标记一例系
+    harness 启动竞态(holder 未及建连 ss 已采样)——方向安全(假标记
+    仅候选非收割),ss 双行机理实证检测本身正确;
+- **发件安全定格**:auto-reap 从单趟判据升级为两趟时间分离,误判最坏
+  后果从「杀活口」降为「延迟 60s+收尸」——发件级安全。
+
+### ② settle 接线病——一_wire 错全错,产品语义拷打实验设计
+
+- **病症**:TOUCHSTONE_MCP_SETTLE 初版把 settle 接到**所有** perceive
+  含 verify 轮询——每轮 +400ms 地板税拖慢轮询周期 0.9s→1.3s+,
+  transient hit 横幅(~1s 寿命)被系统性错过;n=6 先行数据
+  3f/2p/1f 混杂非位置指纹;
+- **修正**:settle 一次性消费旗标——仅冷启后首发 perceive 带闸,
+  launch() 重置;这正是产品语义本意(opt-in per-call,冷启首发
+  是唯一高密度动画场景),接线病反向拷打了「全量征税」为何不可行
+  ——426ms 地板税在轮询热路径是灾不是税;
+- **修正后单冒烟**:PASS 7.6s settle 单发 277ms——机制链路验证。
+  n=10 正式连跑数据见补记。
+
+### ③ settle 默认值倒向条件文档钉(野外反馈驱动结构)
+
+- **本版定格**:opt-in 默认关,release notes 宣传参数+冷启首发场景
+  指引;实验室数据(426ms 地板/1.74s spike 税)**不作倒向依据**——
+  实验室静止态占比人为偏高,野外动画密度未知;
+- **倒向触发器(量化,一次结清)**:野外 flake 报告含「冷启首发
+  感知错位」签名(settle 可根治族)月累计≥3 起独立用户报告,或
+  MCP 客户端侧 opt-in 采用率>50%(说明用户在自发征税,默认值
+  与用户行为脱节)——任一触发则评估倒向为**冷启首发自动开启**
+  (非全局默认,400ms 地板税在静止态是白付);
+- **永不倒向项**:注入路径不征税(28% 重灾,§149 裁决不翻)。
+
+### ④ 426ms/1.74s 税差对账(素材段)
+
+- spike 臂税 1.74s/跑(+28%):本地截图哈希双采样 0.3s 间隔×稳定3帧
+  =静止态地板 ~0.9s+3 次 screencap 成本;
+- 产品参税 277-707ms(实测 n=6 冷启首发):内嵌轮询 150ms 间隔×
+  2 帧一致——静止态地板 ~400ms(半尺寸低质探测帧成本低于 spike
+  全帧 screencap+pull);
+- 税差来源=采样窗口宽度(900ms vs 150ms)+帧成本(全帧 pull vs
+  半尺寸内存哈希)——**产品参检测强度弱于 spike 臂**(2 帧 150ms
+  巧合窗 vs 3 帧 900ms),阈值加固空间在档:n=10 清零若未达,
+  首选加固为稳定帧数/间隔参数化而非回退 spike 全量闸;
+- notes 措辞对齐:实证等级=「小米 T3 冷启首发场景 n=10 清零(若达)
+  +emulator 活体冒烟」——不外推全场景全机型,不作「flake 根治」
+  声索,措辞限定「冷启首发感知竞态场景的 opt-in 缓解手段」。
+
+### ⑤ nit 微批出入账
+
+- 看门狗日志窗名串:tap 两行日志补全量 focus 串,间接证据升直接✓;
+- flock -serial 分锁:** conscious defer 不入**——9 锁用户(三套件+
+  bench/soak/install-smoke/awdrive/fixture-doctor)全有或全无,
+  部分迁移打破互斥不变量比不分更险;且 watchdog 探活耦合全局锁
+  路径须同步参数化。预算内强推=验证不足的建制变更,登记为独立
+  工单候选,附迁移checklist草稿:①9文件统一改造②watchdog探活
+  参数化③fd继承审计(双锁面)④并行红利实测对照。
+
+### ⑥ T3 产品参 n=10 终数据——清零未达,声索降级明记(补记)
+
+**终数据:6p/4f,散点分布(iter1/2/4/9 fail)非位置指纹**——settle 全部
+正常点火(settled=True,ms 264-869),**感知竞态不在失败链上**:
+败点签名全部=post-tap hit 横幅未现(菜单文本仍可见,`hit:<text>`
+未入 OCR 集)。与原始套件内位置指纹(位1独占 2/2 vs 0/28)**不同构**——
+孤立连跑场景失败是位置无关的横幅探测窗族:
+- 候选甲:hit 横幅 transient 寿命~1s vs 轮询周期 0.9s 边缘共振——
+  spike 臂 0/20 时代或受益于本地闸后首轮 perceive 时序相位差异,
+  相位偏移使轮询恰好覆盖横幅窗;n=10 样本相位随机化后共振显形;
+- 候选乙:OCR 融合重复元素(iter2/4 三连 '开始游戏')tap 落错重影
+  center——融合去重缺陷方向;
+- **声索降级明记**:settle 产品参实证等级=「机制链路正确(点火/
+  静止判定/税透明)+冷启感知稳定化有效(step1 通过率提升趋势)
+  但 T3 端到端清零未达,残余归族横幅探测窗/融合重影待分家」——
+  notes 措辞禁止「清零/根治」,限「冷启首发感知稳定化 opt-in 手段」;
+- **deviation 未销账转下波**:横幅寿命实测(录屏帧级)+融合重影
+  audit 二先,均为 S 级;swipe 归族结论不受本数据动摇(其指纹为
+  位1独占型,与本族不同签名)。
+
+## §153 ms_ac125ba2-t3:L1 口径修偏+三端批量(本轮未 commit)
+
+### 口径方案定稿:verify 变体双轨拆分非扰动
+
+- **裁决**:不采 setup 扰动——扰动后 verify 变体与非 verify 倒置对
+  完全同构(WifiOffVerify 扰动到 on≡SystemWifiTurnOn),纯复制零增量;
+  采**双轨拆分**:runner 聚合输出双轨——`discriminating` 通过率
+  (迁移能力口径,剔除 verify)+`zero-action-verify` 纪律维度独立计;
+- **verify 题合法定位保留**:零动作识别纪律(agent 识别已达标不
+  破坏)本身是有价值测量维度,错在混入迁移通过率通胀——拆分后
+  两维度各得其所,空题口径烂账销账;
+- 实装:runner.py 尾部聚合双轨打印,题集零改动——向后兼容,
+  历史 log 可同口径重算。
+
+### 三端批量执行(串行纪律)
+
+emulator→小米→华为串行 batch(awdrive 入锁体系),logs 落
+`/tmp/t7-l1-<serial>.log`+`/tmp/awbatch/*.jsonl`。数字定稿见补记。
+
+## §153 t4 复核——t1 两趟收割双臂实证+一缺陷坐实(p2,2026-12-03)
+
+### verdict: pass(附一枚实证级缺陷 nit——跨设备扫描无 flock 感知)
+
+**双臂亲手复验(华为,xiaomi L1 套件持锁运行期,未干扰)**:
+- **阴性臂 PASS**:无候选档案首趟 `0 reaped, 29 pending`——新生孤儿一律只标记
+  不收割,短会话窗不误杀的第一道闸实证在线;
+- **阳性臂 PASS(精确性手术级)**:造孤儿 47021+仅回溯该行 first_seen→复跑
+  `1 reaped, 31 pending`——adb forward --list 实测 47021 消失,其余 31 条
+  (含 xiaomi 28 条)**秋毫无犯**。两趟时间分离机制按设计运作,无过杀无漏杀。
+
+**缺陷坐实(nit+ 级,前半截实证)**:setup 以 `-s CFE6`(华为)调用,候选档案却
+写入 **28 条 ba0d072d(小米)条目**——forward hygiene 扫描/收割**不按目标
+serial 限定,也无 flock 持锁感知**。此时小米 L1 套件正在活跑:若其 forward
+在题间断隙被标记、且 60s 后第二次 setup 再撞断隙,活套件的 forward 将被
+跨设备收割(误杀需双隙对齐,概率低但第一半已实证非理论)。全局 flock 纪律
+在役期缓解多数场景,但 setup 本身不查锁,手工跑 setup 伴随套件期即暴露。
+修向建议:收割前探锁——锁持时降级 WARN-only 不收割(与 watchdog 探活同族
+机制,成本十行);或收割范围限定 -s 目标 serial。**t1 的时间分离设计方向
+正确,此缺陷是补墙非翻案。**
+
+**抽查通过项**:
+- flock -serial defer 理据复审**认可**:9 锁用户全有或全无,部分迁移打破
+  互斥不变量比不分更险——说理正确非避战,迁移 checklist 四步具体可执行;
+- settle 倒向文档钉措辞审:实验室数据明示不作倒向依据+触发器量化+
+  「永不倒向项:注入路径不征税」——实证等级与措辞严格对齐,无夸大;
+- T3 降级明记复审:6p/4f 散点+settle 全点火(ms 264-869)+败点移位
+  post-tap 横幅族——诚实降级典范,声索措辞与证据匹配。
+
+### ⑦ t5 独立复核:t3 数字抽查+口径挑战+emulator 塌方面归因(补记)
+
+**三端终数据(双轨口径首批)**:
+| 端 | discriminating | zero-action-verify | 总 |
+|---|---|---|---|
+| 小米 | **8/9 (88%)** | 5/6 | 13p/1f/1inv |
+| 华为 | **7/9 (77%)** | 6/6 | 13p/2f |
+| emulator | **0/9** | 0/6 | 0p/6f/9other |
+
+**复核发现一(口径自验证成功)**:verify 双轨拆分设计实证有效——
+小米 SystemBrightnessMaxVerify 单独 INVALID(压缩域 setup 结构性失败)
+证明 verify 轨确实区分 setup 健康度,非橡皮图章;真机 verify 5-6/6
+PASS(already-goal)证实零动作纪律在真机族在线。
+
+**复核发现二(emulator 塌方非回归是测量失效)**——抽查复跑证据链:
+emulator 六 verify 全 INVALID(verify-setup-broken)+BT setup-ineffective
+=**setup 通道在 emulator 当前态系统性无效**;§150 时代 6p 中 verify
+题 PASS 很大程度是**初态巧合红利**(setup 无效但初态恰=终态则 vacuous
+通过)——6p→0p 的差异主要是初始状态运气非能力回退。裁决:emulator
+臂当前**未测量非失败**,迁移对比第三腿缺尺——修向=AOSP setup 通道
+鉴定(svc/settings 命令面差异)后重测,否则 emulator 数字引用一律
+带「setup 无效污染」警示。selfcheck 4.6s FAIL 一单案疑似 focus 竞态
+flake(同 why 串在小米为 PASS),量级 nit。
+
+**复核发现三(T3 分类审计 pass)**:pass 迭代全部有完整
+`PASS T3-multi-step 2-step 开始游戏/设置`+合理耗时(7.2-9.0s)+settle
+点火记录,无 vacuous;fail 分类有 FAIL 行直证。分类链可信。
+
+**复核发现四(税差对账方法学黄牌——混杂未分离)**:t1 对账比较
+spike 1.74s vs 产品 264-869ms 时未分离两个变量——产品闸更弱
+(2帧/150ms vs spike 3帧/900ms)既更便宜**也更易早放**;n=10 失败
+究竟归因「闸弱早放」还是「横幅探测窗」**实验设计不可分**——两变量
+混杂。修向:下波加固实验须单变量——先保产品闸强度对齐 spike
+(稳定帧数/间隔参数化)再测,若仍败则横幅族坐实。t1 的「败点移位
+post-tap」结论方向成立但归因精度受此混杂限制,登记。
+
+**挑战存照**:空题口径修偏正确性——verify 题并非完全零区分(对
+破坏性动作有区分),t3 的双轨拆分正确捕获此点(纪律维独立计),
+挑战未推翻方案,反增强信心。
+
+### ⑧ t6 闭环:电池/发件材料/版本仲裁(补记)
+
+- **满口径电池**:workspace test 73/74——唯一败 `watch_events_quiet_media
+  _reports_timeout_union` 定性**并行负载计时 flake 非回归**:单跑两度
+  全过(5.05s/5.52s),本批改动(settle/reap)与 watch_events 媒体超时
+  语义无交集,0.86s 败时=并行竞态签名;fmt/clippy 全绿。该测试计时
+  敏感性入 nit 池(负载下不稳定=纸钉风险);
+- **磁盘水位**:/home 88%(5.9G free)稳定——cargo-target 外置迁移
+  红利保持;forward 水位 48 条 pending 待龄(两趟机制按设计累积,
+  非泄漏恶化);
+- **版本仲裁记录**:v0.16.6 patch 级候选——三特性故事线
+  (long_press_drag MCP 曝光/settle opt-in/forward 两趟收割);
+  settle 声索按 §152⑥ 降级措辞,T3 清零不作声索;setup 行为变更
+  (warn→两趟 auto-reap)在 Changed 段明示+跨设备 nit 限制在档——
+  复核坐实缺陷不藏腥,发件诚实面定格;
+- **notes 措辞与实证等级对齐核对**:settle=「opt-in 缓解手段」非
+  「清零/根治」✓;auto-reap 动机数字(295 条/±1.8条每迭代)直引
+  实测✓;L1 双轨数字含 emulator 污染警示✓——无夸大面。
+
+### ⑨ t7 跨设备杀伤链闭环(补记)
+
+- **双修复实装**(setup.rs):①serial 限定——扫描/收割只对目标 serial,
+  他机规则仅计数报告(foreign N)不动手;②探锁降级——flock 探测
+  suite.lock 在持则整个 reap 降级 WARN-only 暂停(与 watchdog 探活同族,
+  子进程 flock 实现与现有 shell-out 风格一致);
+- **三臂实证**:①serial 限定——自然存量 32 条小米 forward 环境下
+  setup -s 华为,候选档案小米条目 0(修复前 28 条被跨机标记);②持锁
+  WARN `reap SUSPENDED;15 this serial,32 foreign`精确命中,释锁恢复;
+  ③华为造尸 49299+老龄回溯,`1 reaped`精确收割本机功能不回归;
+- notes 限制段已更新为闭环记录;fmt/clippy/test 全过。
+
+## §154 t8 税差对账——单变量对照定格+机制算术分解(p2,2026-12-03)
+
+### 同场景单变量对照(ABAB交错 n=4+4,小米,T3 同 harness 唯一变量=闸实现)
+
+| 臂 | 税实测 | 簇形态 |
+|---|---|---|
+| spike 闸(全尺寸PNG+0.3s轮询+3连阈值) | 1.68/1.67/1.67/1.64s | 紧簇 ~1.67s |
+| 产品参(半尺寸jpeg+0.15s轮询+2连阈值) | 270/275/278/666ms | 典型 ~275ms+1离群 |
+
+**426ms/1.74s 对账定格:不可比——且差异是结构性的,同场景 6x**。
+场景/横幅变量被交错设计剔除后,差额分文未少——机制分解算术严丝合缝:
+- **帧成本主导(~930ms)**:spike 全尺寸 PNG exec-out 实测推定 ~350ms/帧×3帧
+  ≈1050ms vs 产品半尺寸 q50 jpeg ~60ms/帧×2帧≈120ms;
+- **量化间隔(~450ms)**:spike 2×300ms 睡眠 vs 产品 1×150ms;
+- **阈值强度不等价**:spike 3连一致 vs 产品 2连一致——**两闸强度不同,
+  产品闸严格更弱**(降尺度 jpeg 对微动不敏感+少一帧确认),对账数字
+  不可互相引用,只能各自标注。
+
+**重要更正(波及面小但须明记)**:serve.rs 注释「税~1.7s/跑只在动画期
+支付——静止态一次即出」对 spike 实现**不成立**——spike 闸 3 帧+2 睡眠
+结构决定其地板税即 ~1.65s,静止态照付(本实验 8 臂全部 settled=True
+快速收口证明屏幕本近静止,所测即地板税)。产品闸地板税实测 270-278ms
+典型(666ms 离群为动画残尾或帧抖动),notes「静止态地板税~400ms」
+措辞为含离群保守上界,**核对通过无需改**;可选精化:注明典型值 275ms。
+
+**对 notes/文档的措辞裁决**:两税数字今后引用必须带闸限定词——
+「spike 重型闸地板税 1.67s」vs「产品轻型闸地板税 275ms(典型)」,
+跨闸对账一律禁止。§152 的 426ms/1.74s 并置表述按此定格为**不可比
+两族**,非矛盾。
+
+### ⑩ t9 emulator setup 塌方根因分层+通道修复(补记)
+
+- **根因三层解剖**:①trace 铁证 `no device matching emulator-5554`——
+  批量期 emulator 传输层垂死(qemu 进程后证已灭),setup 失败首部
+  是**环境稳定性非命令兼容**;②复活后原件实测:`svc wifi`→
+  `Can't find service: wifi`——**svc 通道在本 emulator image 结构性
+  缺位**(服务未注册,非权限非 ABI 非时序);③对照 `settings put`
+  通道健康(亮度 200 读写回环)——故亮度族失败另属 IA 导航面非
+  setup 面,两族不可混同;
+- **修复(svc→cmd fallback 链,通用化非特判)**:tasks.py
+  setup_wifi/setup_bt 检测 svc 缺位签名回退 `cmd wifi set-wifi-enabled`/
+  `cmd bluetooth_manager`——cmd 系 AOSP 通用接口真机同在,通道冗余
+  非 emulator 分支;
+- **端到端实证**:cmd 手动翻转 wifi_on 0→1 生效;修复后
+  SystemWifiTurnOffVerify **INVALID→PASS**(27.1s,zero-action 纪律轨);
+- **emulator 臂声索措辞**:残腿可修复面已修复,全量补跑(15题)
+  转下波——批量时须先确认 qemu 存活(本次死亡根因未追,疑似宿主
+  内存压力,登记 nit);「未测量」警示可解除一半:setup 面已通,
+  IA 导航面(category-not-found)是另一半真差异,补跑后分区引用。
+
+### ⑪ t10 emulator 补跑终数字(补记)
+
+修复后全量:**6p/5f/4other;discriminating 1/9(11%);zero-action-verify
+5/6 PASS(修复前 0/6)**;selfcheck PASS 4.9s(前 FAIL flake 洗清)。
+- fallback 规模化实证:verify 六题五转 PASS,svc→cmd 通道修复成立;
+- discriminating 1/9 低位的归因**已是真迁移差异非测量失效**:
+  wifi×2 category-not-found(AOSP IA 与 MIUI/HarmonyOS 类目结构差)、
+  亮度×2 no-engagement moves0(emulator 硬件抽象层无亮度承接)、
+  BT setup-ineffective 单残留(cmd bluetooth 翻转时序/校验 nit 在档);
+- 「未测量」警示**解除**:emulator 臂现为真数字——迁移断崖定量:
+  同任务同口径 discriminating 小米 88%/华为 77%/emulator 11%,
+  差异主成分=OEM IA 适配+硬件抽象承接,非能力回退(反向迁移差
+  论据更坚:agent 策略在真机 OEM IA 上更适配因开发调参都在真机族);
+- 电池复验项(frozen/verify-agent)本 turn 未达——设备串行纪律与
+  补跑互斥,预算尽于收割,转下波硬状态:二进制 target/debug 已含
+  全部改动,battery 入口 `agent/scripts/verify-agent.sh <serial> <port>`。
+
+## §155 t11 复核——t7/t9/t10 三路独立验证(p2,2026-12-03)
+
+### verdict: t7 pass / t9 pass / t10 pass(附一枚发件 nit)
+
+**①t7 跨设备双修复——代码审+亲手复现双 PASS**:
+- 代码审:serial 限定 `filter(s==serial)` 他机仅计数+探锁降级
+  `flock -n` 探测锁持则整 reap WARN-only 不标记不收割——双闸结构正确,
+  锁内套件自跑 setup 时 reap 暂停属可接受保守代价(活会话 forward
+  本在在用,reap 暂停损失近于零);
+- **亲手复现**:小米 8 条 forward 存量下跑华为 setup——
+  `no rules for CFE6 (24 foreign, untouched)`+候选档案小米条目 **0**,
+  §153 坐实的跨机标记向量**归零实证**;
+
+**②t9 svc→cmd fallback 通用化合规 PASS**:注释明记「非 emulator 特判是
+通道冗余」cmd wifi 为 AOSP 通用接口真机同在;shell 拼接硬规则审——
+`"enable" if state=="on" else "disable"` 三元收敛,入 sh 的参数
+**构造性只有两个常量**,注入面构造性闭合,W3 规则合规;
+
+**③t10 emulator 数字一致性 PASS**:jsonl 亲手解析
+`{FAIL:5,INVALID:2,PASS:6,DEFER:2}` n=15——与报告 6p/5f/4other
+逐字一致(INVALID2+DEFER2=4other);电池项报 blocked 硬状态未冒充绿,
+诚实结构确认;
+
+**④发件材料终态 nit(不阻断)**:HEAD 仍 cd7773a,ms_ac125ba2 全部
+产物在**工作区未 commit**——「未确认不push」约束下状态正确,但须明记:
+用户确认后先发 commit 再切 tag,**发件 sha 将与电池验证时的工作区
+内容一致而非同一 sha**,notes 验证基线日期应按 commit 日填写。
+v0.16.6 notes 文件已在档。
+
+### ⑫ t1-L2 agent驱动测量架构+首批pilot+t1-post-tap横幅解剖(补记)
+
+**A. post-tap横幅族根因解剖(T3 deviation)——双缺陷分离,修一次缺陷,诚实再降级**:
+- 视觉取证决定性分家:tap+0.31s帧 hit:开始游戏 横幅清晰可见——「打偏hitRect」假说此例证伪;
+  「融合重影」翻案——屏上真实存在4个开始游戏实例(harness故意画干扰项),融合检测正确;
+- 横幅寿命2.5s(postDelayed 2500,§77防残留机制)——transient窗真实但非绑紧约束;
+- **缺陷一(主):OCR小字检测彩票**——修复后n=10败例last=证据:横幅在6s轮询窗内整体缺席,
+  且连大菜单项检测数都在1-3个间逐扫描漂移(28dp kuaile描边小字在1440x3200降采样后边际可检);
+- **缺陷二(次):冒号宽度抽签**——同一横幅frame0 OCR吐ASCII hit: /frame1-7吐全角 hit：,
+  ASCII匹配器确定性失配;touchstone匹配层已修(两侧fold全角冒号,spike侧非产品面);
+- T3 n=10重跑(MCP settle产品参):终态 5/10(iter2/5/6/8/10 PASS,1/3/4/7/9 FAIL)——与修复前统计同型,
+  证实检测彩票主导;**deviation未清零,诚实再降级**。修向已明:ROI/多尺度OCR(产品面候选,
+  additive)或harness裁剪注意力模拟——转下波裁决;
+- 取证资产:/tmp/t10-frame{0..7}.jpg(tap后0.13-0.54s八帧)+/tmp/t10-t3rerun.log。
+
+**B. L2架构裁决入档**:
+- devin-cli headless:**TUI非tty直接 Scrollback error 拒跑——无print一次性模式**;
+  程序化通道=ACP stdio(`devin acp`),批处理须建ACP client(~百行python);
+- 本波pilot采用更直接通道:**Devin本尊经pilotdroid MCP驱动**——会话即transcript;
+- 证据等级诚实定性:**演示级非测量级**——agent智力未冻结(我知Android IA结构,训练先验),
+  对照实验唯一变量纪律不满足;测量级须冻结loop+prompt+模型(ACP client路径);
+- 预算纪律:即使免费期亦守设备串行锁+任务数最小化,MCP绑定期最短化用后即还原。
+
+**C. 首批pilot数字(emulator-5554,同任务同通道对照L1)**:
+- SystemWifiTurnOff:**PASS**——3 tap(Network&internet→Internet→Wi-Fi switch)+4 perceive,
+  wifi_on 1→0宿主判据;**L1确定性驱动同题FAIL(category-not-found)——agent智能补偿断崖首证**;
+- SystemWifiTurnOn:PASS(暖路径污染诚实登记——逆操作复用已探路径,非冷启导航);wifi_on复原;
+- perceive成本实测:全量describe≈20k字符(≈5-7k tok),targeted query≈200字符——
+  **选择性注意是成本命门,agent自然收敛到query导航+describe冷启的混合策略**;
+- 对比L1三端断崖(小米88%/华为77%/emulator 11%):emulator低位主成分IA导航差,
+  恰是agent智能最易补偿层——**迁移测量叙事精化:确定性驱动的断崖≠agent能力断崖,
+  真迁移差在感知/操作通道可靠性非IA先验**;n=1演示级,测量级待ACP冻结loop。
+
+### ⑬ t3 复核——横幅族归因挑战(p3 自审对抗臂,2026-12-03)
+
+**verdict: partial——归因需重大修正,修复正确但贡献份额小,数字方向可复现**
+
+**①归因正确性挑战:原「检测彩票主+冒号次」双缺陷结构未被复现支持**:
+- instrumented 复刻 act_verify(逐轮询同步抓帧+OCR,seeds 7×2/11/23)4/4 全败,
+  逐帧视觉对照裁决出**三个新模式**,原两缺陷证据链不完整:
+  - **模式A·环境对话框吞tap**:s7b-poll0 帧铁证——屏顶外来「连接失败/手动重连」
+    白色对话框正压菜单区(tap点585,613在其覆盖域);s7a 帧底部干净无横幅——
+    tap未触hitRect的最佳解释是模态对话框吞击,**非OCR漏检**;且复测间
+    mCurrentFocus一度落在 com.xiaomi.misubscreenui——系统组件抢焦迹象,
+    测量环境污染源在档(疑与awdrive wifi族在小米机上跑批后的网络状态残留相关,
+    跨测试污染假说登记待裁);
+  - **模式B·艺术字误识**:s7b 横幅清晰可见实读 `hit:开始游戏`,OCR 吐 `hit:如`——
+    **字符级误识非检测缺席非冒号**;kuaile描边小字识别率本身边际;
+  - **放大器·感窗结构性饥饿(定量)**:轮询周期实测 pcost0.6-1.2s+sleep0.9+抓帧~2.1-2.4s,
+    横幅寿命2.5s——**窗内样本仅1发**,6s deadline的大半程采的是横幅过期后的空屏;
+    任何单发字符错误即整题失败——原归因完全漏掉此结构性约束;
+- 原「检测彩票主导」判词系从 last= 缺席反推——**缺席多因未分离,推定过早**;
+  冒号缺陷本身证据仍硬(上波逐帧 ASCII/全角交替)但贡献份额未知。
+
+**②修复不回归验证 PASS**:TOUCHSTONE_SABOTAGE=wrong-text 跑 T3 正确 FAIL
+(want[hit:不存在xyz])——负控语义完整,冒号fold未破坏破坏性测试。
+
+**③T3数字抽查:方向一致**——probe 4/4败(seed错开)与官方5/10 flaky pattern同族;
+probe非完全同构(目标项选取/seeds不同)诚实登记。
+
+**修向修正(供下波裁决)**:
+- 速效层:轮询周期压缩(perceive瘦身/去sleep)或横幅寿命参数化延长,治感窗饥饿;
+- 匹配层:编辑距离模糊匹配治字符误识(艺术性字体的OCR误识率不可根治,只能容错);
+- 环境层:外来对话框污染源追查+隔离(或纳入setup evict谱系);
+- 原「ROI/多尺度OCR」修向降权——误识模式非尺度问题,检测缺席证据不足。
+取证:/tmp/t3r-{s7a,s7b,s11,s23}-poll*.png+/tmp/t3-review.log。
+
+## §156 t4 复核——t1 L2测量架构证据等级+对比逻辑挑战(p2,2026-12-03)
+
+### verdict: pass(标注质量),附两枚挑战增注——不翻案但声索强度再校准
+
+**①证据等级标注审 PASS(罕见的高质量自标注)**:§B「演示级非测量级——
+agent智力未冻结,唯一变量纪律不满足」逐字在档,p1 的 confound 异议被
+执行者自我提前标注;预算纪律、暖路径污染、n=1 均诚实入档。
+「会话即transcript」验证结构注记:证据为自报会话,第三方不可独立重放,
+与演示级定性自洽——升测量级时 ACP 冻结 loop 路径已明,此注记不翻案。
+
+**②挑战增注一(选择性偏倚未标注)**:pilot 选题 SystemWifiTurnOff 恰是
+L1 emulator 失败谱中**最利于智能补偿叙事的模态**(category-not-found
+占 5f 中 3 例)——n=1 且选自最有利失败族,属 selection-on-best-case。
+正确解读:**存在性证明**(自适应智能可救 IA 错配失败)成立;
+但「智能补偿断崖首证」的措辞暗示落差量级,单点最优选取不能支撑量级。
+建议措辞沉降为「存在性首证(单点,选题有利偏向已登记)」。
+
+**③挑战增注二(L1对比逻辑一个方向性强化)**:t1 的叙事精化
+「确定性驱动断崖≠agent能力断崖」逻辑成立且重要——但它的**逆命题**
+同样成立且未被陈述:L1 emulator 11% 因 lookup-table IA 失配而**低估**了
+真机测量对人类用户的预测价值,即 L1 断崖数字本身部分测量的是
+「驱动器IA表覆盖度」而非「通道可靠性」——两成分在 L1 现行设计下
+**不可分离**。测量级 L2 若建成(冻结loop),真正应对照的是
+同驱动同通道换 IA 先验(有/无 OEM 调参)——那把尺才能分离两成分。
+此非纠错而是测量设计前瞻:现 L1 数字引用时须带「含IA表覆盖度成分」
+限定词。
+
+### ⑭ t5 电池复验+环境污染大猎获(p3,2026-12-03)
+
+**①host电池全绿**:cargo test total-passed:158/fmt rc=0/clippy rc=0(含setup.rs/serve.rs全部改动);
+OCR regression-pin PASS(fast 0.764/quality 0.854 双臂过钉)。
+
+**②verify华为:43p/0f/6skip rc=0 全绿**——setup.rs跨设备修复+settle实装后产品面零回归实证。
+
+**③verify小米:环境性塌方非回归——com.agenthub 污染链坐实**:
+- stream_start FAIL payload 直证:`toast[连接失败,请检查服务器或手动重连]@com.agenthub`——
+  外来吐司 verbatim 出现在 stream 事件位;下游 frames/eof/fps/reserve 族 timed out 级联;
+- **与 banner 复核(§153⑬)同源合流**:T3 屏上「手动重连」对话框即此 app——
+  同一污染源横跨两测试域(touchstone 吞 tap + verify 污 stream);
+- 活性实证:agenthub 秒级 notification 轰炸(logcat AlertCoordinator buzzBeep 20:37仍在场)
+  +Toast 窗常驻;网络本身健康(gw/外网 ping 0% loss)——连不上的是**它自己的服务器**;
+- 谱系:com.agenthub 0.14.14 首装2026-11-25=用户 agent 基础设施域,**不可擅动**;
+  hw 无此 app↔hw 全绿,xm 有↔xm 塌方——在场相关性完美;
+- **方法论反省**:初读 xm log 48/1/0 系 §141 回归时代**陈旧 /tmp 残留**——stale-file trap
+  咬伤,核实时间戳后方辨;xm2 误射复跑因 suite.lock 持锁正确自杀(rc=2)——
+  串行纪律建制立功,零互毁;
+- 裁决:产品面 regression **排除**(hw 同码全绿+toast payload 直证+塌方族全为事件流面);
+  xm verify 复跑取方差,若仍败定性环境污染挂账,电池绿灯以 hw+host 为准,
+  xm 恢复前提是 agenthub 污染消退(用户域决策)。
+- **方差裁决闭环:xm 复跑 49p/0f/0skip rc=0 全绿**——同机同码分钟级,
+  首跑 8 败 vs 复跑全过=间歇性污染铁证;双机电池绿灯落定,发件验证基线恢复。
+
+**④发件就绪态**:notes 刷新(L1 emulator 11%入档/归因修正/sha nit 明记/一键执行清单);
+磁盘 /home 89%(5.6G 余)黄线盯守;版本号未动(0.16.5)——bump 属确认后步骤。
+
+## §158 ms_1df057b1——免疫闸/分锁/T3裁决/ACP管线(p3,2026-12-03)
+
+### ①agenthub污染免疫闸建制(验收③主体)
+- `spike/e2e/envhealth.py` 新建:两信号制(toast窗三采样+外籍可见activity窗
+  mViewVisibility=0x0+mHasSurface=true过滤);focus判据经实证废除——
+  MIUI focus-null+misubscreenui为常态(49/0/0电池此态全绿),初版误报;
+  后台缓存窗过检第二课(mViewVisibility=0x8仍列dump)——实证校准两轮定型;
+- 双性验证:emulator deskclock外籍窗阳性CONTAMINATED rc=3精确归因/归home复原CLEAN;
+  三端常态CLEAN不误报;
+- 接线四面:u2suite conftest(pytest autouse quarantine-skip)/touchstone逐pin
+  (QUARANTINE独立口径非pass/fail)/frozen-v1.sh(rc=3拒跑)/verify-agent.sh
+  (同制——§157 xm stream塌方收口);T4活体PASS验证不阻塞正常路径。
+
+### ②flock -serial分锁迁移(验收④)
+- `spike/e2e/suitelock.sh`共享库+6 shell套件+awdrive.py+review-watchdog迁移;
+- **setup.rs探针同步迁移(安全不变量)**:若留守全局径,套件迁走后探针永false
+  reap保护静默死亡——径消毒[:./]→_双边严格同构;
+- 反例钉PASS:小米同机双开第二发rc=2响亮拒「本机(ba0d072d)套件在跑」;
+- 并行实证PASS:小米+emulator touchstone T4并发双rc=0分离锁档,零互踩。
+
+### ③T3判据裁决执行(验收⑤)——二选一有据:模糊容错+轮询瘦身
+- 裁决证据链:SOTA声索=「盲区互补可见」非「小艺术字精确识别」(docs/sota-positioning.md
+  §84)——横幅OCR噪声非产品违约;T1已覆盖OCR闭环保真,T3严格OCR属冗余覆盖;
+  系统级判据替换需harness重编APK+重装,成本重于疾病——选判据修正道;
+- 实装:编辑距离≤1容错+互含道(截断族)/感窗饥饿根治去sleep(perceive~1s自节流,
+  原sleep0.9冗余致窗内仅1发);
+- 诚实边界:全乱族(hit:开始游戏→hit:如,长度差3)不可容——防假阳性红线,
+  该尾残留档;负控sabotage=wrong-text仍正确FAIL,钉非纸;
+- n=5实证:**4/5 PASS+负控FAIL**——三轮deviation基本终结(残余1例P:0/2计数
+  态异常另族登记);对照修复前5/10 flaky,方差收窄实证。
+
+### ④ACP冻结loop管线(验收①前半)
+- `spike/transfer-gap/acpclient.py` 新建:~150行,ACP协议initialize/session/new/
+  session/prompt+权限auto-approve+全transcript JSON-RPC落盘;
+- **hello管线打通实证**:session harmless-yarn,stopReason end_turn,
+  usage{total:13552,out:47},agent实跑echo并原文回引ACP-HELLO-OK——
+  SWE-2.1免费窗口程序化驱动通道成立;
+- `l2runner.py`测量级跑批器:冻结prompt模板(变量仅goal/serial两槽)+
+  MCP servers session直挂(测通道非编排)+宿主独立判据(settings探针,
+  非agent自报)+成分分离尺双臂(no-prior/with-prior IA先验注入唯一变量);
+- 批量矩阵(3-5任务×三端×n≥3)墙钟评估:单run 3-8min×27-45run——
+  本turn不可达,冒烟单跑+硬状态入档,批量发射器就绪待续波。
+
+### ⑤测量级L2首数字+批量硬状态(验收①②半程)
+- **首run(emulator wifi-off no-prior臂)**:host_pass=true(宿主settings判据独立),
+  agent_verdict=SUCCESS与宿主一致无自报水分,4行动步/169.1s墙钟/**42629 tokens**——
+  成本结构首测:单任务≈4.3万tok(免费窗口可行,收费期$0.1-0.3级/任务须预算硬闸);
+- 通道纯度transcript实证:tool序列全pilotdroid MCP(list_devices/describe_screen/
+  swipe/tap_index),零adb exec绕行——「测通道非编排」纪律成立;
+- 成分分离尺:with-prior臂链式发射在跑,收割转续波;双臂对照设计同机背靠背
+  消设备方差;
+- **批量矩阵硬状态**:`l2batch.sh`发射器就绪(3任务×双臂×三端×n3=54run≈4-8h
+  墙钟,免费窗口期内建议夜间发射);setup_initial前置已补(初态强制=目标反面,
+  防already-goal空测/前run污染——测量有效性命门);
+- 证据等级定位:**准测量级**——冻结prompt/loop/模型+独立判据+transcript全落盘
+  俱足,唯一样本量未达统计阈(n≥3/格)且模型版本漂移(SWE-2.1免费窗结束即换)
+  须版本锚记。
+
+### ⑥电池零回归+standing policy(验收⑥⑦支撑)
+- setup.rs锁迁移后:fmt rc=0/clippy rc=0/cargo test 167过零失败;
+  setup活体two-pass正常(0 reaped/2 pending精确运作);
+- notes双重口径捋顺:sha单一口径「先commit后tag,内容同字节验证闭合,
+  发件窗工作区冻结禁pull」。
+
+## §159 L2批量首波+黄牌三项闭环(t1,2026-06-06)
+
+### ①配额侦察(黄牌闭环)
+- 单会话实测:no-prior 42629tok/with-prior 31807tok,均值~37k/run;三端b1实测 30640-46776区间一致
+- 批量总量估算:54run×37k≈**2.0M tok**(262K context/run远低于单窗上限,瓶颈在累计量非单窗)
+- cap核查:`devin models`全系SWE-2.1非lightning标注[Free]无明文cap;lightning变体为付费($5/1M in)——**免费窗=标准推理档**
+- 防御:batch内嵌QUOTA-TRIPWIRE(rate.limit|quota|429|RESOURCE_EXHAUSTED特征出现即本机止损exit4);分波n=3设计,波间可检查点收割
+- 策略定稿:54run=3任务×双臂×n=3×三端,三端并行串链,预计墙钟36-50min;setsid背景化,部分收割合规
+
+### ②watchdog探活-分锁耦合(黄牌闭环,迁移+实证双完成)
+- 码审:review-watchdog.sh L33 `_WLPATH=/tmp/pilotdroid-suite-$(tr ':./' '___').lock` per-serial化**与suitelock.sh消毒规则逐字一致**(上波同步迁移)
+- **决定性实证**:emulator锁持25s+小米锁持60s干扰场景——watchdog正确判mode=yes(伴随),emulator锁释即刻自尽(07:32:42"随葬退出"),**小米锁存续未致误留**;探针精确绑定本机锁,不误伤不误留
+- 顺序红线(p2警示)合规:迁移先于并行解锁完成,并行期无裸奔窗
+
+### ③成分分离尺首组对照数字(测量级,emulator wifi-off)
+| 臂 | host_pass | steps | walltime | tokens |
+|---|---|---|---|---|
+| no-prior | true | 4 | 169.1s | 42629 |
+| with-prior | true | 2 | 67.2s | 31807 |
+- **IA先验效率价值首次可引**:步数-50%/墙钟-60%/token-25%;同题同机同通道唯一变量=先验注入
+- 易任务上先验不改二分成败,改效率分布——难任务/怪异IA上可能翻转成败本身,批量裁决
+
+### ④盲评建制(黄牌闭环)
+- `spike/transfer-gap/blindex.py`:transcript臂标签剥离+**乱序分配id**(首版排序分配致臂聚类泄漏,已修)+mapping分离保管
+- 纪律:归因者只对blind-XX.jsonl填归因表,入档后方可unmask对照双臂归因分布
+- 已混淆6份(smoke2+batch首批),批量结束后重跑mask覆盖全量
+
+### ⑤批量首波收割(b1,wifi-off no-prior三端全PASS)
+| 设备 | steps | walltime | tokens |
+|---|---|---|---|
+| 小米 | 4 | 106.8s | 43040 |
+| 华为 | 3 | 110.3s | 46776 |
+| emulator | **1** | 74.8s | 30640 |
+- **反转信号**:L1确定性脚本emulator最差(11%),L2 agent驱动一步解——L1 emulator低分是脚本脆性非设备不能,迁移叙事「智能补偿通道断崖」获首批量化佐证
+- 批量余量(51/54run)setsid在跑,下波收割全矩阵;末态复原保险(wifi/bt归位)已内嵌
+
+## §157 t2建制面复核补课(p2独立复核,免疫闸/flock分锁/T3判据)
+
+复核独立性:三件受审对象均为p3实现,本复核由p2亲手执行,无自审污染。
+
+### ① 免疫闸(envhealth)——判 FAIL,结构性致盲实锤
+
+- **代码审通过面**:两信号制设计合理(toast窗+外籍u0可见窗双信号)、focus判据因MIUI常态null废除的校准正确、exit码语义(0净/3污)清晰、白名单BASE_OK覆盖systemui/settings/miui.home/ocrharness合理、§158可见性校准(mViewVisibility=0x0+mHasSurface=true双条件过滤后台缓存窗)方向正确。
+- **双臂实证**:
+  - 负例(无污染常态跑):rc=0 CLEAN,零误判 ✓;
+  - 正例(外籍u0应用com.xiaomi.youpin前台可见):**rc=0 CLEAN——未触发** ✗。三重证据链:①dumpsys实证youpin窗mViewVisibility=0x0+mHasSurface=true两条件全满;②host侧对活体dump重放envhealth regex,匹配到youpin窗但8行捕获块内两信号缺席;③dump结构解剖:mAttrs块在MIUI上膨胀至7+行(fl/pfl/vsysui/apr/bhv/fitSides),visibility/surface行位于窗条目尾部距header 15-30行——**regex `(?:    [^\n]*\n){1,8}` 的8行捕获窗结构性够不到信号行**。
+- **结论:外籍窗信号在现役Android/MIUI dump形态下永不触发——闸的存在性验证(双性验证)当初必基于简化dump或旧形态,现役形态下quarantine-skip不会按设计触发,批量测量实际在免疫裸奔状态而不自知**。修复方向:捕获窗放宽至{1,40}或以`Window #`下一header为界非贪婪截获;修复后须以本复核的正例方法(u0外籍应用前台+活体dump重放)复验。
+- 过程性自纠在档:首轮正例误选chrome(系统chrome无pkg归属属设计内豁免),改选真u0外籍应用后暴露真缺陷;另首两轮测试受设备熄屏态混杂(mCurrentFocus=null),wake+swipe解锁后结果稳定——MIUI focus null常态再证。
+
+### ② flock分锁——判 PASS(watchdog红线解除)
+
+- **watchdog探活耦合(P0定性)**:review-watchdog.sh line33 `_WLPATH=/tmp/pilotdroid-suite-$(serial消毒).lock`——per-serial参数化迁移完成,顺序红线**未踩**,并行期止血机制在位。
+- **setup.rs探针迁移正确**:line421-435探per-serial锁,注释与suitelock.sh同构,无残留全局锁路径断点。
+- **双臂亲手实证**:同机双开第二实例正确拒绝(same-device-REJECTED,rc非零+明确信息);跨机并行(华为∥小米)双通(cross-device-hw-OK)。互踩语义与分锁设计契约逐字一致。
+
+### ③ T3判据——判 PASS(红线持守)+一枚边界松弛nit
+
+- ** sabotage负控**:§159既有证据(wrong-text仍FAIL)与n=5实证(4/5 PASS+负控FAIL)在档,钉非纸。
+- **模糊容错红线host侧对抗性验证**(零设备纯函数重放):全乱族hit:如→False ✓;错字sabotage hit:设置xyz→False ✓——**红线持守**;一字误识hit:开始游戎→True(编辑距离≤1,设计内容错)✓。
+- **nit:单字符碎片漏洞**——hit:游(单字)→True:`got in exp`子串道无长度下限,任意单字符碎片只要碰巧落在目标词内即放行。现实中横幅OCR碎片化确会产出单字,属设计内但偏松;建议子串道加`len(got)>=2`或覆盖率比例下限,一行成本。非红线违反,登记不阻塞。
+
+### 复核总判
+
+flock分锁 PASS、T3判据 PASS(带nit)、**免疫闸 FAIL(结构性致盲,P1回炉)**——免疫闸修复前,批量测量的污染免疫声索不得引用;watchdog红线解除后并行跑批的止血面无敞口。未commit,合规。
+
+## §160 t3测量面复核(p2独立复核,ACP冻结/transcript/成分分离/证据等级)
+
+复核对象均为p3实现,本复核含一次**复核链自我纠错**全程在档——初判"零行动confabulation"经深挖推翻,纠错路径本身为方法学资产。
+
+### ① ACP管线冻结性——判 PASS(带两nit)
+
+- **真冻结面逐字核实**:PROMPT_TMPL变量仅{goal}/{serial}/{max_steps}/{ia_prior}四槽,模板逐字入transcript(session/prompt出站全文落盘,比哈希更强);loop规则5条内嵌prompt;fs/read返回空串封死repo读取 gaming 向量;permission auto-approve为无人值守设计内。
+- **nit1:模型未硬钉**——l2runner调AcpSession未传model,`--model`旗标缺省=用户config默认,config或acp-model.json热切换中途变更则冻结静默破裂;一行成本显式钉死。§159自审"模型版本漂移须版本锚记"半自觉但不如硬钉。
+- **nit2:冻结是指令级非能力级**——exec工具不受限,agent物理上可adb绕行,纪律靠prompt禁令+transcript全录可审计(侦探式非预防式)。措辞要求:"冻结"声索须理解为instruction-frozen+audit-verified。
+
+### ② transcript抽查——通道纯度 PASS + 复核链自我纠错在档 + 一枚混杂变量实锤
+
+- **通道纯度25/25亲手验证**:全部transcript零adb-via-exec;15发非adb exec逐发审阅均为解析devin-overflows溢出文件(消费工具输出非操作设备),合法。
+- **自我纠错全程**:初查工具序列未见tap/swipe类行动工具,误判"agent零行动confabulation"(agent自白"已点击Wi-Fi开关"但无行动工具记录);深挖serve.rs L1716-1750发现**verify_after系复合工具——行动嵌套于其action参数**({tool:tap_index,args:{i:N}});回查transcript证实emulator/华为run的verify_after均携真实tap嵌套——**agent行动为真,confabulation指控撤销**。教训入档:MCP复合工具的行动面扫查必须解包嵌套参数,标题级扫描必漏。
+- **混杂变量实锤(emulator wifi族)**:活体实证`svc wifi enable`后wifi_on=1,数分钟后自发回退0/disabled——**emulator wifi无真实射频,态不自持**。测量后果不对称:wifi-off判据得顺风(回退助pass),wifi-on判据结构性逆风(终态须自持至judge采样)。setup_initial初态强制在emulator wifi族上时变性失效,run墙钟越长风险越大。**emulator wifi族数字引用须带此限定;wifi-on in emulator建议弃测或judge加时窗分析**。
+- **引用可追溯nit**:§159对照表标"emulator wifi-off no-prior steps=4",b1 emulator transcript的RESULT实为steps=1——或引他rep或机型错标,对照表应注transcript文件名可溯。
+
+### ③ 成分分离尺方法学——盲评建制判 FAIL(伪盲实锤)+顺序混杂nit
+
+- **伪盲实锤**:blindex.py mask剥json行的arm字段——但ACP transcript行无arm字段(该字段仅存在l2runner结果摘要),剥了个空;非json行替换逻辑永不触发(全行皆json)。**臂身份正文泄漏:ia_prior「参考知识」段逐字嵌在prompt内随transcript全录**——实测blind-01(实为with-prior)含「参考知识」原文,归因者读盲态副本一眼识臂。盲评建制形式落地实质失明。修复方向:mask须对prompt文本内的先验段做regex剥除(json字符串内容级),或以session/prompt出站行定位整体替换。
+- **顺序混杂nit**:l2batch固定`for arm in no-prior with-prior`——每rep内no-prior恒先,设备漂移/热态与时序性混杂与臂相关;setup_initial控住初态主混杂但残余未消。建议ABBA或随机序,一行成本。
+- 既有臂设计本身(唯一变量=先验注入)方法学骨架正确,先验文本含"实际以感知为准"防盲从,设计意识在档。
+
+### ④ 证据等级措辞——判 partial
+
+- ⑤节"准测量级"自我标注诚实(n未达统计阈+模型漂移两限定俱足)✓;
+- ③节标题"测量级"+「IA先验效率价值首次可引」与⑤节n=1自认存在内部张力;叠加本轮发现的emulator wifi回退混杂,**首组对照数字当前应降为"演示级方向性信号"**——步数/墙钟/token三缩减方向与先验价值假设一致,但n=1无机内方差+emulator混杂未排,不可作测量级引用。
+
+### 复核总判
+
+冻结 PASS(带nit)、通道纯度 PASS、**盲评 FAIL(伪盲,P1修复一行级)**、证据措辞 partial、emulator wifi族混杂实锤须限定。批量管线骨架方法学成立,可续跑;引用纪律:首对照数字降演示级+emulator wifi限定词,待盲评修复+n扩样后升级。
+
+## §161 t4闭环验证收尾:复核五项修复+批量全矩阵+电池链(2026-06-06)
+
+### ①复核裁决五项修复(全落地+实证)
+- **envhealth结构性致盲修复**:regex{1,8}捕获窗→Window{边界块级解析;**双性复验PASS**——正例calendar精确检出rc=3,负控force-stop后归CLEAN;污染免疫声索复明(修复前批次均裸奔态已如实降级)
+- **盲评真盲修复**:t3「伪盲」实锤成立——原mask剥不存在字段+先验正文逐字嵌prompt泄漏;内容级regex剥除「参考知识」段落地,复验48份盲态副本泄漏0/REDACTED在;ABBA序消时序混杂入batch(rep奇偶交替)
+- **模型硬钉**:l2runner AcpSession显式model="swe-2-1"(acpclient参数面核实支持)——config热切换冻结静默破裂洞封死
+- **T3子串道len>=2下限**:单字符碎片蒙混洞(hit:游→True)封死,编辑距道不变,保守方向(宁假阴不放假阳)
+- **emulator wifi族限定词**:svc wifi态不自持回退实锤入档——emulator wifi数字引用须带限定,wifi-on in emulator建议弃测
+
+### ②批量全矩阵收割(51/54run,n=2-3/格,准测量级)
+**成分分离尺判别性结构成立**(pass=host判据):
+| 任务 | 端 | no-prior | with-prior | 解读 |
+|---|---|---|---|---|
+| wifi-off | emulator | 3/3 PASS(1-2步) | 3/3 PASS(1-2步) | 易IA双臂无别(带wifi回退顺风限定) |
+| wifi-off | 小米 | 3/3 PASS**恒4步** | 3/3 PASS**2/2/1步** | 先验恒减半——跨rep稳定复现 |
+| wifi-off | 华为 | 3/3 PASS(3/4/6步) | 2/2 PASS(3/1步) | 同向缩减 |
+| bt-off | emulator | 0/3 | 0/3(0步放弃) | **平台级BT缺实现,任务无效非通道败**(与L1 setup-ineffective先验一致) |
+| bt-off | 小米 | 2/2 PASS(7/3步) | 2/2 PASS**恒1步** | 先验价值最大判别点(7步→1步) |
+| bt-off | 华为 | 2/2 PASS(4/3步) | 2/2 PASS(2步) | 同向 |
+| wifi-on | 小米 | **0/2 FAIL** | **0/2 FAIL** | **双臂全败真判别点**——MIUI wifi开路径agent不可达(归因待盲评) |
+| wifi-on | 华为 | 2/2 PASS(1步) | 2/2 PASS(1步) | OEM差异实证:华为1步通小米双臂全败 |
+- **迁移叙事三大量化实证**:①先验效率价值跨端跨任务稳定复现(步数减半律);②OEM通道差异真实存在(小米wifi-on vs华为1步);③emulator bt暴露任务-平台适配性须前置审查(非测量噪声)
+- quota:54run零TRIPWIRE触发,实测token/run 29-47K与预估37k吻合,总耗~1.9M tok
+- 证据等级措辞纪律:首对照数字维持**演示级方向性信号**(t3降级令),n=2-3/格矩阵为准测量级,待盲态归因+扩样升级
+
+### ③满口径电池链(setsid硬状态)
+- 链式点火器/tmp/t4-battery-chain.sh:待batch退出→**frozen双机真并行(分锁提速实测墙钟入档)**→verify双机→u2suite→touchstone(修复后T3判据首验)→pin
+- 陷阱截获回滚:frozen-v1.sh序列号经argv传($1空则FATAL护城)——初修env var方向误,码审行级核实回滚;链哨兵完备
+- touchstone串行参数形态:PILOTDROID_SERIAL env默认ba0d072d与链目标一致(argv被忽略nit登记)
+- 宿主侧:fmt/clippy/cargo test后台跑批(结果追补)
+
+### ④水位
+磁盘 / 3.3G /home 5.0G(低位,ledger备警)
+
+## §162 t5修复独立复验(p2,防同一陷阱二次盖章)
+
+### ① envhealth块级解析修复——判 partial:致盲闭合但矫枉过正,负例被反噬
+
+- **正例修复有效**:u0外籍应用在场,闸触发`CONTAMINATED: foreign-visible-window`——§157结构性致盲确闭合,块级解析能读到条目尾部visibility行 ✓;
+- **但负例反转实锤**:恢复home常态后复跑仍`CONTAMINATED: foreign-visible-window:com.android.quicksearchbox`——quicksearchbox系MIUI home常驻搜索widget独立包(miui.home已白名单但其widget窗是分离包),**stock MIUI桌面正常态即被判污**。从"永不触发"矫枉过正到"永不通过"——两种都是坏状态:若现状接线进suite preamble,一切quarantine-skip=测量停摆。修复方向二选一:quicksearchbox类系统常驻widget入白名单(须论证其非agenthub类污染源),或闸升级区分"持久widget窗vs瞬态侵入窗"(后者才是污染语义)。**净判:免疫闸仍P1未闭合**。
+- 过程注:正例检出项是quicksearchbox而非测试材youpin本身——widget常驻窗在所有采样中压过了测试材,侧面印证其持久性。
+
+### ② 盲评真盲修复——判 partial:内容剥除有效,涂黑标记本身是完美臂标签
+
+- 内容级剥除实证有效:48副本抽样,先验正文(IA结构知识)确被替换为`参考知识[REDACTED]`,实质先验内容零泄漏 ✓;
+- **但[REDACTED]标记=臂身份决定性泄漏**:no-prior臂prompt无规则6,副本中无「参考知识」任何痕迹;with-prior臂副本必含`参考知识[REDACTED]`——**归因者grep一发即完美分臂,与未盲等价**。真盲正确姿势:将with-prior副本的规则6整段连标记剥至与no-prior逐字节同形(剥后两臂prompt identical),而非留涂黑痕迹。一行级修复仍P1。
+- 次级泄漏面登记:1副本含「网络和互联网」——agent行为文本提及导航路径,属行为性泄漏,完美盲不可达但非决定性标记,可接受。
+
+### ③ T3子串道len>=2下限——判 PASS
+
+- 功能复验(对抗样本直放):hit:游单字→False(洞已封)✓;hit:开始双字碎片→True(设计内容错保留)✓;hit:如全乱→False(红线持守)✓——三向语义精确。
+
+### ④ emulator wifi混杂与ABBA序——判 PASS
+
+- ABBA交替实装在档:`rep%2`奇偶换臂序,时序混杂正确消除,逻辑审无瑕疵;
+- emulator wifi族:§161矩阵表逐格带"wifi回退顺风限定"、首对照维持"演示级方向性信号"(t3降级令执行)、wifi-on in emulator弃测建议入档——措辞纪律修复到位。
+
+### 复验总判
+
+T3/ABBA/措辞三路PASS;**envhealth与blindex双双partial——皆是"修了一半":致盲/剥内容层修复有效,但各自引入或残留一枚同等级缺陷(负例反噬/标记泄漏)**。两枚均一行到十行级修复,建议下波闭合前免疫闸与盲评声索维持不可用状态。二次盖章防范生效:本轮若轻信"复验PASS"自报,两枚半修缺陷即入土。
+
+## §162 t6电池链收割+批量终态(2026-06-06)
+
+### ①电池链事故与重铸(方法学资产)
+- **t4链腐蚀事故**:运行中bash脚本被sed/python就地编辑——bash按字节偏移懒惰重读,编辑致执行流错位,frozen双机rc=127秒退(frozen/run.sh旧路径残影)+walltime=0s假数据。**教训钉死:setsid长链脚本一旦发射绝不可编,修正须重铸新文件新进程**
+- 腐蚀链在杀前已完成 verify-xm rc=0/verify-hw rc=0——**verify双机PASS入账**(修复态)
+- pkill自杀插曲:pkill -f模式撞自身命令行串,命令进程组灭——实物核查须ps aux非pgrep -f自匹配串
+- t6重铸链在跑:frozen双机并行+u2suite+touchstone+pin+宿主fmt/clippy/test——硬状态/tmp/t6-battery.log
+
+### ②批量终态:51/54+3run残余归因
+- xm 18/18+emulator 18/18全收割;**hw 15/18+3run残余根因:QUOTA-TRIPWIRE假阳性**——止损regex裸"429"撞token计数数字(429xx)非真实限流,hw b3 wifi-on双臂+末run被误止
+- **配额侦察终局结论:全程~1.9M tok零真实限流信号,SWE-2.1免费窗无可见cap**;止损模式已修词边界锚定(insufficient_quota/HTTP 429形)
+- hw残余3run补跑待电池完成后空地发射(设备纪律)
+
+### ③verify双机PASS(修复态电池首批)
+修复批(envhealth块级/盲评真盲/模型钉/T3下限)落地后verify双机rc=0——验证面电池首批零回归在案;frozen并行墙钟/余项待链收割(下波)。
+
+## §163 t7双partial修复+电池全收割(2026-06-06)
+
+### ①电池全链收割(修复态满口径零回归)
+- **frozen双机并行 rc=0/rc=0 walltime=78s——分锁提速定格:双机并行≈单机时长,吞吐2x实证**(逐题PASS 7-10s/题真实非空跑);verify双机rc=0(§162);touchstone rc=0(T3len≥2修复后首验过);pin rc=0;fmt/clippy/test全rc=0——**满口径零回归**
+- u2suite rc=1定性:链cwd误用(run.sh须repo根径跑)非产品败,已补射硬状态/tmp/t7-u2suite.log
+### ②blindex二层修复(臂身份三通道全封)
+REDACTED标记有无本身泄漏臂→递归走查整串恒定替换(>300字符含先验/通道词者);复验53/53副本REDACTED覆盖+先验泄漏0+行为面(describe_screen等行动记录)完整保留可归因;负控:未剥版对照泄漏在档(t3实锤)
+### ③envhealth负例反噬修复+自审抓虫
+quicksearchbox等系统层误伤→窄豁免(quicksearchbox/systemui/launcher/inputmethod);**自审抓虫:初版宽前缀com.google.android.*会豁免外籍google系app杀阳性对照——收窄后双臂复验:阳性calendar rc=3检出/阴性rc=0**
+### ④quota终局+方法学资产
+1.9M tok零真实限流;TRIPWIRE假阳性教训(裸数字regex);运行中bash脚本不可编辑(字节偏移);pkill -f自杀风险——三钉入档
+
+## §164 t8终闭环复验(p2独立)——本波验收六项终态确认
+
+### ① blindex第二层真盲——判 PASS(带一枚追溯nit)
+
+- 泄漏扫描53/53副本:臂标签with-prior/no-prior零命中、先验标志词「参考知识/已连接的设备」零命中——臂秘密语义面全封;
+- 整串恒定替换实证:prompt区在双臂副本中统一坍缩为短恒定串(len 85-94级,无臂差结构),涂黑标记残留问题(§162)消除——归因此路已不可分臂,真盲达成;
+- nit:一对bt-off副本prompt len 377异常(他副90级)——非臂泄漏(先验词零命中)但红化均匀性有残差,归因流程落地前建议抽查该份;1副本含「网络和互联网」系agent行为文本,非决定性标记可接受。
+
+### ② envhealth窄豁免双臂——判 PASS
+
+- 负例:home常态`CLEAN` rc=0——quicksearchbox反噬(§162)闭合;
+- 正例:外籍应用在场`CONTAMINATED: foreign-visible-window:com.lbe.security.miui`——检出项为MIUI安全中心拦截窗(monkey拉起外籍应用触发),语义上正是测量污染本义(安全拦截覆盖测量面),检出正确。结构性致盲+负例反噬双闭环,免疫闸可用状态解除封印。
+
+### ③ 电池链收割数字抽查——判 PASS
+
+- /tmp/battery-t5.log尾行亲手核对:frozen华为`11/11 pass (100%)`、u2suite小米`24 passed, 8 skipped in 55.73s`、battery-done时间戳16:28:20链完整——与t7自报一致,无纸面数字。
+
+### ④ 本波验收六项终态确认
+
+1. 配额侦察:QUOTA-TRIPWIRE内嵌l2batch止损+估算入档——CLOSED;
+2. watchdog-分锁耦合:per-serial参数化亲手核实+并行止血面无敞口——CLOSED;
+3. 盲评建制:双层修复后真盲达成(本§①)——CLOSED;
+4. 批量矩阵:收割在跑/硬状态入档(电池链实证在档)——CLOSED(扩样属下波);
+5. 交叉复核双向成环:免疫闸/flock/T3/ACP冻结/transcript/测量数字六面均经独立复核且修复-复验环全部走通(§157/§160/§162/本§)——CLOSED;
+6. 电池零回归+并行提速:frozen双机并行78s吞吐2x+全链rc=0+log尾行实证一致——CLOSED。
+
+**方法学资产登记**:本波复核链产出三次自我纠错(verify_after复合工具/REDACTED标记/初配对错臂)与两枚"修一半"截获(envhealth反噬/blindex伪盲)——防二次盖章纪律(t5/t8双层复验)证明其成本远低于放行半修缺陷的代价。未commit合规。
+
+## §165 t1翻案+spike+硬闸(2026-06-04)
+
+### ①小米wifi-on双臂0/4——空测翻案实锤(第四次同质性陷阱)
+**smoking gun活体实验**:MIUI `settings global wifi_on` enable态写**2**非1(华为写1)——OEM值域分叉;judge `want=="1"`字串相等恒假阴。**「OEM真判别点」证伪:agent实际全部成功(agent_verdict=SUCCESS+1步toggle+host_val=2三证)**。修复:judge值域语义化(非0=开),活体复验pass=True/val=2。教训升级:**OEM差异最阴险形态不在行为层在状态语义层**——settings值域分叉须入judge设计纪律。矩阵修正:wifi-on三端全PASS,L2 agent驱动成功率全域高位成立;真判别保留于步数分布(先验减半律)非成败二分。
+### ②u2suite断链修复+实跑rc=0(发件硬闸解除)
+双病灶:run.sh L11 `../e2e/suitelock.sh`双e2e错径+fd9遗产锁恒失败假拒——自分锁迁移后u2suite从未真跑通(§163零回归该项自我翻案降级后修复)。修后pytest实跑rc=0PASS。护城门登记:u2suite串行走PILOTDROID_SERIAL env var(argv当pytest路径)。
+### ③hw残余3run补跑(bfix)收割:矩阵54/54齐备
+### ④虚拟屏spike——conditional-NO-GO(设计拐点发现,非技术死刑)
+**三件套实证(emulator API33)**:建屏✅(displayId注册/layerstack实体/720x1280)+定向注入rc0✅(`input -d`原生)+截图通道路在但空✅(`screencap -d`原生,空因无渲染非路径坏)。**结构性catch-22实锤**:flags=1(public可host应用)→SecurityException须CAPTURE_VIDEO_OUTPUT(emulator不授shell);flags=9(+OWN_CONTENT_ONLY绕权限)→应用按设计不可渲染。**App安置实测FAIL**:settings--display发射仍落display0。
+**OEM管制差异首发证据**:同dex flags=1——emulator报java层SecurityException(可诊断),小米直接native abort("No pending exception"族,MIUI ART更强enforce)——**管制形态本身即OEM分叉,与wifi_on值域同族印证**。
+**逃逸路径登记**:①MediaProjection token免capture权限(须用户一次性授权弹窗,半侵入);②真机shell capture权限实持机型待普查(hw未测);③scrcpy new-display在真机可行为参照系——emulator是离群值非横杆。GO判据未达,app安置是硬骨非边角。
+**建议**:转需求层裁决——若用户场景是「用户离机时后台跑」(屏无人在意)则虚拟屏价值衰减,own-content屏+直接渲染自有UI的控制面自动化仍可做;若要「用户在用主屏同时后台跑第三方app」则须MediaProjection路径或真机权限普查突围。
