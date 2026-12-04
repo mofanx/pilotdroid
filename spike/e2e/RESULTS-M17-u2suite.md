@@ -7176,3 +7176,19 @@ quicksearchbox等系统层误伤→窄豁免(quicksearchbox/systemui/launcher/in
 **OEM管制差异首发证据**:同dex flags=1——emulator报java层SecurityException(可诊断),小米直接native abort("No pending exception"族,MIUI ART更强enforce)——**管制形态本身即OEM分叉,与wifi_on值域同族印证**。
 **逃逸路径登记**:①MediaProjection token免capture权限(须用户一次性授权弹窗,半侵入);②真机shell capture权限实持机型待普查(hw未测);③scrcpy new-display在真机可行为参照系——emulator是离群值非横杆。GO判据未达,app安置是硬骨非边角。
 **建议**:转需求层裁决——若用户场景是「用户离机时后台跑」(屏无人在意)则虚拟屏价值衰减,own-content屏+直接渲染自有UI的控制面自动化仍可做;若要「用户在用主屏同时后台跑第三方app」则须MediaProjection路径或真机权限普查突围。
+
+## §166 v0.16.6发件首航全记录(2026-06-04,自动化模板首案)
+
+### 链执行四面全通
+- release sha **2ca026b**(tag v0.16.6解引用远端逐字一致c31a→2ca026b^{})
+- **GitHub release published非draft,资产六件**(agent.jar/whl/sdist/linux/macos/windows三平台二进制)
+- **PyPI 0.16.6已上线可装**(pip index实证)
+- **homebrew tap起舞push**(7abb4cc,macos+linux双sha256自资产实算)
+- MCP registry:面未及(低位nit不变)
+
+### sha nit流程首航翻车+固化(流程资产)
+- **翻车实学**:release guard verify-tag三面强制对账(tag==workspace==python),首班漏python/pyproject.toml起舞→CI fail→tag重打(删远端+retag);教训固化入docs/release-checklist.md版本起舞多面清单
+- 顺序铁律实证:电池验证内容→commit→tag→push窗内无插入;ls-remote双行验证(tag对象+^{}解引用==commit)为首航模板
+- **发件后快照复验**:fmt/clippy/test rc=0 on 7706e79(release本体);2ca026b差量=版本串+docs双面非逻辑,语义闭合登记
+
+### 首航时序:硬闸(u2suite rc=0)→ledger四批分段commit→版本起舞→tag→push→CI fail(python面)→起舞补齐→retag→CI success→draft六资产→publish→pypi自动→brew手工——全程~35min,模板化空间在brew面自动化
