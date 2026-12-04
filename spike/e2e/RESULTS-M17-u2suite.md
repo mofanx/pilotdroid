@@ -7192,3 +7192,50 @@ quicksearchbox等系统层误伤→窄豁免(quicksearchbox/systemui/launcher/in
 - **发件后快照复验**:fmt/clippy/test rc=0 on 7706e79(release本体);2ca026b差量=版本串+docs双面非逻辑,语义闭合登记
 
 ### 首航时序:硬闸(u2suite rc=0)→ledger四批分段commit→版本起舞→tag→push→CI fail(python面)→起舞补齐→retag→CI success→draft六资产→publish→pypi自动→brew手工——全程~35min,模板化空间在brew面自动化
+
+## §167 t4发件链+u2suite独立复核(p2,首航终审)
+
+### ① u2suite修复亲手复跑——判 PASS(硬闸真通)+一枚活体nit
+
+- 亲手执行`PILOTDROID_SERIAL=ba0d072d bash run.sh`:**rc=0,24 passed/8 skipped/118.07s**——断链修复真实复通,非自报采信;发件验证基线硬闸背书有效;
+- **活体nit(新发现)**:run.sh现有序列号护栏拒绝位置参(FATAL:序列号须走env var)——但电池链t4/t6两脚本均位参调用`bash run.sh ba0d072d`,**下次电池执行u2suite腿将rc=2空跑**;修一行(改env var传参)或护栏放开位参,建议下波电池前闭合,否则验收⑥"真满口径"自带哑弹。
+
+### ② nit清零逐项核对——判 partial
+
+- hw残余3run补跑:§165矩阵54/54齐备在档 ✓;
+- **len377:未闭合**——§164登记后无抽查/修复证据,仍为open nit;
+- **T3残余1例(P:0/2计数):未见定性闭环**——§159原始登记后无后续解剖,仍为open;
+- 两枚非阻塞但验收②字面未达,如实挂账。
+
+### ③ 发件链审计——判 PASS(带微nit)
+
+- tag解引用亲手验证:远端`v0.16.6` annotated f8a47a6→commit **2ca026b**,与首航记录逐字吻合 ✓;
+- release实存:draft=false,资产**7件**(含agent.jar——首航记录"六资产"系二进制口径,口径微nit不计失实);PyPI 0.16.6可装实证 ✓;
+- release notes准确性抽查:L1三端数字88%/77%/11%在场且与ledger一致,无失实表述检出;426ms/1.74s税差与BrokenPipe系内部测量面,不入notes属编辑裁量合理;
+- checklist模板:39行紧凑六面覆盖(sha/tag/verify/PyPI/brew/github 16处关键点),翻车实学固化在档,自动化模板可用。
+
+### ④ ledger分段commit粒度——判 partial-acceptable
+
+- §152-165十四节单commit(2440c3e)入库——系积压收割的既成事实,非逐波分段理想态;§166起独立commit(5e949ba)新风已立。积压期一坨属不可逆但可谅解,前瞻粒度已纠正。
+
+### 复核总判
+
+发件链PASS可引、u2suite PASS真通、commit粒度前瞻已正;**len377/T3残余两枚open nit+电池链位参哑弹一枚**——均非发件阻塞但属下波必修,验收②⑥字面未全达如实挂账。未commit合规。
+
+## §168 t5独立复核:翻案对抗验证+spike终审+真满口径九连绿(2026-06-04)
+
+### ①小米wifi-on翻案对抗性挑战——判 PASS(根基加固非削弱)
+- **对抗刃1(语义交叉)**:wifi_on=2⟺dumpsys"Wi-Fi is enabled"逐字同态,0⟺disabled——2非中间态非异常码,MIUI真开启语义实锤
+- **对抗刃2(幽灵开启排查)**:svc disable后90s零干预,wifi_on恒0——**无自发回退无幽灵翻转**(与emulator回退混杂形成对照),agent动作与复开因果链闭合
+- 残余理论漏洞登记(不可排但无害):若setup的svc disable在MIUI上有延迟生效窗,agent首感知或见on态——但host_val终态=2且90s无自翻,该路径不解释数据;翻案判词维持
+
+### ②虚拟屏spike终审——conditional-NO-GO维持+三缺口补齐
+- GO判据自审:字面三件(建屏/注入/截图)flags=9下可辩通,但**用例级断裂**(own-content不可host第三方app)——conditional-NO-GO判词准确无夸大
+- 缺口补齐:SPIKE-REPORT.md入库——FLAG_SECURE边界登记(推断非实证,宣传禁语)+**压缩域绕过假说三阶段验证设计**(emulator建钉→华为双跑对照,若VD臂失真消失则叙事级重磅)+逃逸路径优先级(真机capture普查为第一欠账15min/端)
+- 管制形态学证据增值:java层异常(可编程防御)vs native abort(须预探针)分形态防御设计入档
+
+### ③修复态真满口径电池——九连绿零回归
+frozen-xm rc=0/frozen-hw rc=0(**并行81s,吞吐2x复现性二次实证**)/verify双机rc=0/**u2suite rc=0(env var正径真跑)**/touchstone rc=0/pin rc=0/fmt/clippy/test rc=0——t4/t6位参哑弹nit本链正确规避实证
+### ④两open nit闭合
+- **len377→partial闭合(有界残余+纪律补丁)**:尺寸分布实测双臂range几乎全叠(104-379k vs 105-469k),mean差源于行为差异即测量信号本身——**测量信号不可遮蔽原理**:盲评纪律补丁=归因表填写先于任何meta检视,有界残余登记非缺陷
+- **T3残余P:0/2→闭合(不再现)**:修复态touchstone rc=0鲜跑无P计数异常复现——单观察瞬态计数异常,非复现销账
