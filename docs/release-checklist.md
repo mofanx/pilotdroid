@@ -11,8 +11,12 @@
    ——验证的是 worktree 内容
 2. 电池通过后**发件窗冻结**:严禁 pull 他人改动/严禁新功能混入
 3. 电池内容 commit(可分§段,保可追溯)——commit 只赋名
-4. 版本号起舞 sed+`cargo build`刷 lock——此为发件机制的一部分,
-   电池不因此失效(版本串非逻辑面),但须 fmt 快速复验(rc=0)
+4. 版本号起舞——**多面对账(v0.16.6首航翻车实学)**:release guard
+   verify-tag 强制 tag==workspace==python 三面一致,起舞清单:
+   `Cargo.toml`+`python/pyproject.toml`双面 sed,`cargo build`刷 lock。
+   漏面后果:CI verify-tag fail,tag须重打(删远端+retag)——
+   首航已实踩一次,此条即修复固化。版本串非逻辑面电池不因此失效,
+   但须 fmt 快速复验(rc=0)
 5. 版本 commit→立刻 tag→立刻 push(三点一线,窗内无他人插入风险)
 6. `git ls-remote --tags` 双侧验证:tag对象 sha一致+`^{}`解引用==commit sha
 
