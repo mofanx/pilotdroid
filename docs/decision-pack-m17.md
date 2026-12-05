@@ -6,11 +6,16 @@
 - **您的一字裁决**:认可此 harness 语义(Y)/要求拆除回纯尸化契约(N)。
 - 不裁决的默认:随下次产品代码变更电池验证自然滚动验收。
 
-## 决策② VD 伴生 a11y 授权意愿
-- **事实底座**:xm 真机 VD touch 派发前丢弃(死)/key 注入命中(活,已独立复现)/a11y 是唯一可能的全能力径但需用户手动授权仪式(四步链:装 APK→进设置→开服务→授权)。
-- **待答问题**:「用户一次性授权换真机后台自动化」这个产品形态,值不值得做 spike 验证?
-  - **Y**→下波排 a11y 伴生最小原型(/tmp 内,不进主仓),一发 dispatchGesture 命中证法定生死;
-  - **N**→VD 真机面终局归档 emulator-only+xm key 受限径,精力全转测量主线。
+## 决策② VD 伴生 a11y 授权意愿【2026-12-05 按 t4/t5 新证据修订】
+- **事实底座(修订后)**:xm 真机 VD touch 派发前丢弃(死)/**key 径生产力 proof 已成**(DPAD 方向键+CENTER+BACK 全键面命中,导航链墙钟 16.9s,独立复现分毫不差)/a11y 是全能力唯一径。
+- **成本结构关键修正(三枚新证据)**:
+  1. 安装闸=**user-in-loop 非 ROM 级不可能**:MIUI 弹 `AdbInstallActivity` 确认窗但倒计时自动取消+`adb_install_need_user_confirm=0` 写入不粘——即用户**手动点一次确认**即可装,无需 root/破解;
+  2. **授权层曙光**:`accessibility_enabled=1` 与 `enabled_accessibility_services` 写读全通不粘锅——"必须用户手动进设置授权"的旧推断被削弱,**装包之后或全自动化**;
+  3. `GestureDescription.Builder.setDisplayId(int)` **公开 API 方法级实证**(android-35 jar)——displayId 定向无需反射黑科技。
+- **修正后的成本模型**:用户手动装包一次(点一下确认)+之后或全自动 vs 此前估的"每用户授权仪式"——吸引力实质上调。
+- **待答问题**:值不值得做 spike 验证?(一发 dispatchGesture 命中证法即定生死,APK 已建好在 /tmp/gprobe,成本=用户手动装一次+15 分钟)
+  - **Y**→您手动装一次 gprobe.apk(或授权我们引导您点确认),dispatchGesture 命中证法立即执行;
+  - **N**→VD 真机面终局归档 emulator-only+xm key 受限径(已证生产力),精力全转测量主线。
 
 ## 决策③ push 授权请求
 - **现状**:main 领先 origin 若干 commit(含本波 ledger §187-193 收官 395dbad 及后续),全部未推送。
