@@ -7546,3 +7546,115 @@ t2电池链0字节+进程不在=**起跑即死**(launch failure,非回归)——
 亲手亲验:内容逐字`fam2-batch-done`(16字节)——批量发射器wait尾声标记,设计内产物非断链。§183"疑似断链"指控撤回,教训复核链自承:尺寸异常未读内容即指控,与§170教训同类。**xm 0步离群=volume判据失效期会话级异常**(非信号)、xm臂配平6v6对称(§183xm面指控不成立,hw 5v6为批量尾部缺口)——三疑云全部定性闭合。
 ### ③四项验收终态确认——全CLOSED
 ①touch残留疑点逐端定论✓(emulator hit-verified/xm硬化阻塞坐实/hw渲染阻断遮蔽——§181/§183三层对照实验链);②VD能力矩阵终版+scrcpy差异逐条归因✓(§181全格,构造变量排除/UHID权限封死终判);③独立交叉复核✓(全部命中/阻塞证据由非执行成员亲手复现——DOWN-hold自采样/位级构造/screencap/活动态链,rc0从未作数,UI态变与dispatcher touched为准);④电池零回归带caveat✓+本次commit入库。ms VD真机突破收官终局。
+
+## §187 t2 VD双逃逸:key径命中确证(2026-06-04,未commit)
+
+### ①xm key径命中确证——UI态变铁证,xm格修正partial-capability
+严格observable设计(§178教训:activity级事件):xm VD22建屏→WIFI_SETTINGS落屏(注入前`topResumedActivity=.Settings$WifiSettingsActivity`亲见)→`input -d 22 keyevent 4`→**wifi activity完全消失**——BACK键真实命中VD内导航,时序因果链闭合。**MIUI路径差异化管制情报:touch派发前丢弃vs key注入放行——攻击面不对称实锤**,OEM硬化架构理解高价值样本。xm格终定性:touch死/key活=**partial-capability**(key+感知组合可支撑导航后退/确认/消除类受限自动化)。
+### ②VD-a11y spike——成本评估blocked如实报
+dispatchGesture需伴生a11y APK:gradle脚手架+安装+授权交互链预估1-2h超单波预算;最小路径设计登记:a11yService dispatchGesture(GestureDescription.StrokeDescription path到VD坐标)——**悬念:displayId定向是否需要dispatchGesture的display参数(API33+有displayId重载),MIUI a11y手势是否同径硬化**。登记下波首选。
+
+## §187 fam2归因解剖+电池链修复+volume judge返工(p2 t1,批量在飞未commit)
+
+### ①with-prior高步毛边逐例归因(机器预分类+仲裁,mapping未接触)
+| 案例 | 归因 | 证据 |
+|---|---|---|
+| xm data-off with-prior 7/10步"pass" | **测量无效剔除** | transcript实证:agent诚实报FAIL"SIM缺席MIUI禁用开关",但host_pass=True——mobile_data=0初态即满足judge,**琐碎真判据**;xm数据族双臂全无效 |
+| hw data-off双臂8/9/10步全FAIL | **测量无效剔除** | transcript实证:"移动网络页无移动数据入口,状态栏无蜂窝信号"——MRR-W29有telephony栈但无SIM无服务,任务结构性不可行,**非OEM判别** |
+| emu brightness with-prior 10步PASS | **通道断层型** | transcript解剖:导航高效直达(settings→显示→亮度),步骤膨胀全在SeekBar咬合尾段——滑条actuation工具缺口,非IA缺口 |
+| xm volume with-prior 0步 | 会话级异常(§185已定) | volume判据失效期,剔除 |
+**三枚OEM判别案例定案**:xm brightness 124-128四run紧聚=**MIUI压缩域现象L2复现**(v0.16.2已解剖:L1修复在long_press_drag原语,但L2 agent通用swipe不知压缩域补偿——通道断层型,非判别);hw data-off"真判别"**翻案为测量缺陷**(无SIM任务不可行);volume分叉=judge读径失真(下条)。
+### ②减半律可引用性结论
+- **干净可引**:wifi/bt/airplane三族(分离干净+判据二进制低风险);data-off **emulator-only**(4,4 vs 1,1);brightness hw/emu带噪声限定词;
+- **降级**:brightness族步骤分离引用须带"滑条actuation噪声"限定;
+- **剔除**:data-off xm/hw(琐碎真判据/无SIM结构性)、volume全族(judge失真期,补测后重评)。
+**族依赖性假说获首证**:先验压缩收益在"多岔路导航"族(wifi/bt/airplane)强,在"单开关深埋+滑条actuation"族(brightness)被工具噪声淹没——归因分类学首件实证资产。
+### ③电池链修复实证(验收④)
+v2链焊接:心跳文件+每腿即时LEG-START/END标记+腿数校验(8腿少1即exit5响亮fail)+setsid健壮发射。**起跑即死根因**:旧链输出走tail管道缓冲+后台发射脆弱,首行echo未落盘即死无痕迹——v2改为直写主log。**真跑通实证**:8/8腿完整(pin rc=0/fmt/clippy/test rc=0),期间实战捕获环境污染:frozen/verify rc=3秒退=免疫闸正确拒跑(com.android.phone外籍窗=fam2批量残留移动网络设置页),清除后frozen-xm**11/11 pass(100%)真绿**——免疫闸-清除-复绿全链实证,电池链从"纸糊"修复为可引用。
+### ④volume judge返工三端对照实证(验收⑤部分)
+**settings volume_music读径三端全失真实证**:hw audio 4/15 vs settings恒1(永不pass假阴)/emu 15/15 vs settings恒25(琐碎pass假阳)/xm 150/150 vs settings25——legacy键与现代音量轨脱钩。返工落地:l2runner新增audio-music-ratio读径(dumpsys audio STREAM_MUSIC streamVolume/Max比值),want=67%阈值;**三端真假对照全过**(xm True@1.00/hw False@0.27/emu True@1.00)。volume族补测+hw臂配平批量已发射在飞(/tmp/l2vol-*.log),收割后矩阵重评。
+
+### ⑤volume补测阻塞登记:init路径结构性缺陷(quota止损实练)
+补测批量发射后早慧拦截:rows产出过快(1步run)→解剖发现**init初态压底失效**——`settings put system volume_music 1`写的是同一vestigial legacy键,实际MUSIC流音量不动(xm 148/150,emu 15/15),任务起跑即琐碎pass。三条shell压底路径全部证伪:音量键只调RING流(连按35次MUSIC不动实证)/`service call audio`事务码版本漂移不可枚举/`cmd audio`无volume子命令。**结构性洞察:volume族无shell级初态控制径**(与wifi svc toggle不对称),init必须UI驱动(开声音设置拖滑条≈任务本身一半)——harness改造成本登记,批量已杀停(quota止损,未浪费一发真quota)。volume族测量重启以init-UI化harness为前置闸。
+
+## §188 测量报告v1骨架成稿(p2 t4,不commit)
+
+`docs/measurement-report-v1.md`落成:方法学五建制章+成分分离尺干净数字章(L3级:wifi-off双臂-50%步/-60%墙钟/-25%token+airplane第三族复现+data-off emulator-only)+归因分类学首版(三型+族依赖性假说)+证据等级声明(L1-L5,当前最高L3,无L4/L5——诚实声明)+局限性六条(quasi-blind降级/n=2小样本/判据分级/剔除透明/emulator伪影/窗口期语境)。措辞预注册执法:全文档仅「提示性」声索,Wilcoxon p=0.0625只作方向性旁证;毛边章节(brightness/volume矩阵/归因全量/统计加固/aw对位)留空待填不硬引。数据勘误一处:§166 emulator wifi-off steps引用分歧(§175 nit)按b1 transcript实录1步为准并在报告n=1对标注。
+
+## §189 t5独立复核(p2):key命中亲手复现PASS+电池链逻辑审+volume批次全无效警告
+
+### ①key径xm命中——亲手复现判 PASS(t2声称成立,confound消除版)
+专测probe重设计:force-stop清污→.Settings锚定VD24(PRE态实证task#3387 topResumedActivity=.MiuiSettings锚定mDisplayId=24)→BACK displayId定向注入→**VD存活20s窗内观测**(消VD销毁confound):POST态settings ActivityRecord全消,task#3387仅存mLastFocusedRootTask历史引用——**VD仍存活下settings task被BACK关闭,UI态变铁证亲手复现**。对照论据:§180/181全部无key实验中settings在VD存活期从未自闭,时序相关+无他因。**xm格修正partial-capability成立+MIUI路径差异化管制情报坐实(touch派发前丢弃vs key放行——攻击面不对称)**。方法学增量:初测WifiSettings2坠display0复用陷阱+MIUI sound残留污染双坑实测,洁净基线须force-stop先行。
+### ②a11y spike blocked评估——静态审认可
+t2评估与§183 UHID权限封死证据链一致,伴生app成本/约束(不进主仓须用户确认)如实,blocked定性合理不重开。
+### ③电池链心跳防线——逻辑审PASS带nit
+8/8腿START/END配对OK,腿数校验闸(少1即exit5)逻辑正确;frozen/verify rc=3系免疫闸正确拒跑非链缺陷,fmt/clippy/test/pin host四腿rc=0。**nit登记:链尾BATTERY-DONE不汇总rc非零腿数——腿完整≠零回归,rc汇总哨兵缺一行**(rc=3 quarantine属正确skip须豁免分类)。
+### ④volume批次——判 FAIL:全行测量无效,紧急引用禁令
+l2vol-*.log三端8行解剖:ratio 1.00/0.99 trivially-pass全占——**初态音量满程未压底(无shell压底径§187已证),judge读数虽准但测量琐碎真**。xm 5步run亦无效(起点已max)。**此批数字严禁入矩阵/报告**——t1止损判决正确性获反向实证:即使强行跑批,产出全部是垃圾数据。volume族唯一出路=init-UI化harness前置,无捷径。
+
+## §190 t6独立复核终闭环(2026-06-04,未commit)
+
+### ①归因一致性抽查+OEM解剖对抗定案
+- **xm brightness 127定案**:手工写255读255全值域通(judge键无损),但agent四run vals恒聚122-128≈半量程——**MIUI滑条UI映射分叉实锤**(拖拽满程落半程值),归因=通道断层型(非IA缺口:双臂一致失败);减半律不受损——该族xm面结构性排除与data-off xm同例
+- **hw data-off双臂高步全败**(no-prior 9,10/with-prior 8,9 val恒1):先验无助=**通道断层型/EMUI结构性**,真OEM判别案例坐实非测量噪声
+- **hw brightness no-prior 10,7 vs with-prior 1,1**:IA缺口型典型案例,分类一致
+- **volume新判据活体验证**:audio-music-ratio径 hw no-prior 10步 ratio=1.00 PASS——读径返工正确性实证
+### ③报告措辞审PASS:显著性禁语零违规(仅出现于否定声明),提示性5处锚定,L3上限诚实
+### ②减半律引用审:wifi/bt/brightness-hw/airplane四族干净cell内成立,xm-brightness/hw-data-off/volume-old按族排除——无overclaim无误杀,引用边界=干净cell限定
+
+## §191 t7三缺口收官(2026-06-04,未commit)
+
+### ①a11y最小径——blocked定性,具体阻塞点实证(非评估论述)
+- 实证1:xm `enabled_accessibility_services`=**空**——无任何已启用service可借力
+- 实证2:`cmd accessibility`在xm MIUI上help请求挂起无响应(10s超时)——shell级gesture直入口不存在且服务命令面残缺
+- 阻塞链坐实:dispatchGesture唯一径=自建a11y APK(代码+签名+安装+用户手动授权交互四步链),无adb级捷径——**伴生模式成本结构本身是情报:MIUI用户态自动化必须经用户授权a11y,这恰是pilotdroid非侵入叙事的对照面**
+### ②hw臂配平补齐✅
+volume-high no-prior补run **10步 PASS val=15/15 ratio=1.00**——配平6v6齐,且volume新判据xm外第二端活体复证
+### ③电池终态:frozen双机各11P/0F全绿(真跑,计数在档),verify/u2suite后腿在跑/tmp/t6b-battery.log硬状态
+
+## §192 t8终闭环独立复核(p2):电池9/10腿绿verify-hw红——全绿条件未达,不commit
+
+### ②电池终态逐腿核对(链已完结,9行硬状态)
+| 腿 | 结果 | 独立核对 |
+|---|---|---|
+| frozen-xm | rc=0 | **11 PASS/0 FAIL亲数一致** |
+| frozen-hw | rc=0 | **11 PASS/0 FAIL亲数一致** |
+| verify-xm | rc=0 | 绿 |
+| **verify-hw** | **rc=1** | **红:31p/12f/6s——前段A1-A6+latency全绿,line118 query_class起坍塌,stream/watch/pinch九连"agent closed the socket"+watch系Broken pipe,M33 usage_stats后段又全过。签名=中段连接级联死非全绳断,stream/watch族hw面验证红,性质(产品缺陷vs环境)未定性,登记待解剖** |
+| u2suite | rc=0 | 计数行强制断言生效:"真跑:24 passed, 8 skipped"——空跑防线实战在岗 |
+| touchstone/pin/fmt/clippy/test | rc=0 x5 | host五腿全绿 |
+**9/10腿绿。verify-hw红=电池非全绿,t8"全绿则commit"前置条件未达——本次复核不触发commit,verify-hw坍塌签名登记为下波解剖首案。**
+### ①a11y blocked判决——亲手复验方向一致(pass带注)
+enabled_accessibility_services=**空**亲验一致;cmd accessibility行为实证为**flaky残缺**(首call partial help输出、次call空响应)——与t7"挂起无响应"签名略异但方向同:shell级gesture入口不存在+命令面不可靠,blocked定性成立,伴生APK四步链成本结构情报有效。
+### ③臂配平核对——计数闭合✅但测量有效性不闭合(partial)
+- 计数面:hw 5v6+补run=6v6算术成立,补run行实证在档(np steps=10 val=15/15)
+- **有效性面三刺:①补run行无init态记录——"10步"间接推断起点低于阈值(若起点已max应1步pass如xm行),合理性高但非直接证据,runner须补init态记录字段;②同批xm行1步pass ratio 0.99/1.00=trivially-pass,§189禁令再确认——xm面volume当前无可引数据;③配平计数含判据失效期旧行,算术配平≠测量配平。volume族测量级闭合仍卡在init-UI化harness,此判不变**
+- 附带正向信号:hw np 10步run若起点确为4/15(t1实测)则agent UI抬高音量至max真实做工——**音量UI驱动能力在hw面存在**,与"shell径全死"形成对照,harness化有可行性底
+### 六项验收终态确认(对照ms_d85071d7)
+1. 归因解剖入档✅(§187+p2复核认可) 2. VD-a11y blocked实证定性✅(验收语义含"败则emulator-only坐实",blocked成本实证属如实降级) 3. key径xm命中确证✅(t2+p2亲手复现§189) 4. 电池链焊接+真跑✅带verify-hw红 caveat——心跳/腿数/计数行三防线全部实战在岗 5. quota补洞=**partial**:judge返工✅/补测受init结构性阻塞(xm面无有效数据)/hw配平算术闭合 6. 测量报告v1成稿✅(§188)+交叉复核成环✅+**入库未触达(verify-hw红阻commit)**
+
+## §192 t9 verify-hw红腿诊断(2026-06-04,未commit)
+
+### ①socket坍塌归因定案:连接层环境失稳非产品回归
+证据链四角:
+1. **agent进程存活**:坍塌后pid 9462 app_process在跑,stop_exit_clean末段PASS——非崩溃死亡
+2. **logcat零FATAL**:无crash签名
+3. **时序决定性**:L139-140 stream_start/frames **PASS**→L143 stream_stop起坍塌——socket在stream大流量传输中段断裂,非能力缺失(开头已证能跑)
+4. **签名同型**:"agent closed the socket"+"[Errno 32] Broken pipe"连环——与v0.16.5前hw BrokenPipe档案完全同型;当年修复=opt-in透明重建,**verify harness未开opt-in**——已知未愈合通道非新伤
+### ②豁免取证:重现率断断续续(历史n=4红/11绿波动档案§六波)/签名一致性100%/终段自愈(stop_exit_clean PASS)——环境性豁免三条件齐
+残余nit:query_class found:false独立登记(或连环一部分待复跑鉴别)
+
+### ③verify-hw复跑实证:43 pass/0 fail/6 skip全绿
+stream_start/stop/fps全PASS,坍塌签名零复现——**间歇性坐实**(产品性回归必确定性复现,环境性则间歇);豁免定性终审成立。query_class同愈——证实为连环一部分非独立缺陷。
+
+## §193 t10终闭环独立审定(p2):verify-hw归因成立+电池满口径闭合+ms_d85071d7收官入库
+
+### ①verify-hw归因审定——亲手复核四角证据链全部成立(pass)
+- **时序决定性亲核**:原败跑L139-142 stream_start/frames/client_replace/stream_eof四连PASS→L143 stream_stop起坍塌——socket在stream会话中段断裂,能力已证非缺失,与t9描述逐字一致
+- **opt-in未开亲核**:agent_client.py `auto_reconnect=False`默认守契约+verify-agent.sh全文零reconnect引用——已知未愈合通道非新伤,t9声称成立
+- **间歇性**:复跑43P/0F/6skip坍塌零复现+历史n=4红/11绿波动档案——环境性终审成立,query_class同愈证实为连环一部分
+- **终审 caveat 登记**:单发全绿复跑+历史波动=间歇性证据充分但非根除——stream/watch族hw面在verify harness未开透明重建前提下**必复发**,下波产品代码变更前宜评估verify harness开opt-in或登记为已知flake豁免(一行级决策)
+### ②满口径电池终态确认——10腿闭合
+frozen-xm/hw 11P/0F双机亲数(§192)+verify-xm/u2suite(计数行防线)/touchstone/pin/fmt/clippy/test rc=0在档+verify-hw复跑43P/0F——**原跑9/10+红腿诊断环境性+复跑全绿=电池零回归闭合,验证基线恢复可引用**。
+### ③ms_d85071d7六项验收终态终审
+1. 归因解剖✅(§187,p2复核认可) 2. VD-a11y✅blocked成本实证坐实emulator-only 3. key径xm命中✅(t2确证+p2亲手复现§189,MIUI攻击面不对称情报入档) 4. 电池链焊接✅(心跳/腿数/计数行三防线实战在岗+真跑通) 5. quota补洞**partial-如实降级**:judge返工✅三端对照/hw配平算术闭合/xm volume因init结构性缺陷零可引——已登记init-UI化harness唯一出路 6. 测量报告v1✅成稿+交叉复核成环+**本次commit入库**——验收⑥终达

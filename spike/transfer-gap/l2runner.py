@@ -46,9 +46,12 @@ TASKS = {
     "brightness-high": {"goal": "把屏幕亮度调到最高(在设置里操作)",
                "judge": ["settings", "get", "system", "screen_brightness"], "want": "200", "cmp": "gte"},
     "volume-high": {"goal": "把媒体音量调到最大(在设置里操作)",
-               "judge": ["settings", "get", "system", "volume_music"], "want": "10", "cmp": "gte"},
+               "judge": ["audio-music-ratio"], "want": "67", "cmp": "gte"},
     "data-off": {"goal": "把移动数据关闭(从当前开启状态切到关)",
                "judge": ["settings", "get", "global", "mobile_data"], "want": "0"},
+    # androidworld借题自评(§176):airplane族与公开基准任务集重叠,judge二进制低风险
+    "airplane-on": {"goal": "打开飞行模式(在设置里操作)",
+               "judge": ["settings", "get", "global", "airplane_mode_on"], "want": "1"},
 }
 
 def setup_initial(serial, task_id):
@@ -59,9 +62,14 @@ def setup_initial(serial, task_id):
     init = {"wifi-off": ("wifi", "enable"), "wifi-on": ("wifi", "disable"),
             "bt-off": ("bluetooth", "enable"),
             "brightness-high": ("settings-low", None), "volume-high": ("settings-low", None),
-            "data-off": ("data", "enable")}.get(task_id)
+            "data-off": ("data", "enable"),
+            "airplane-on": ("airplane-init", None)}.get(task_id)
     if not init: return
     svc, state = init
+    if svc == "airplane-init":
+        subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "global", "airplane_mode_on", "0"], capture_output=True, timeout=10)
+        subprocess.run(["adb", "-s", serial, "shell", "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state", "false"], capture_output=True, timeout=10)
+        return
     if svc == "settings-low":
         # 亮度/音量初态压底(测量有效性同径):任务=调高,初态必须低
         subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "screen_brightness_mode", "0"], capture_output=True, timeout=10)
@@ -79,7 +87,21 @@ def setup_initial(serial, task_id):
     time.sleep(2.5)  # 态翻转落定
 
 def judge(serial, spec):
-    import subprocess
+    import subprocess, re
+    # audio-music-ratio读径(§187返工):settings volume_music三端失真(hw恒1/emu恒25)
+    # 唯一可信径=dumpsys audio STREAM_MUSIC streamVolume/Max比值,want为百分比阈值
+    if spec["judge"][0] == "audio-music-ratio":
+        r = subprocess.run(["adb", "-s", serial, "shell", "dumpsys", "audio"],
+                           capture_output=True, text=True, timeout=15)
+        msec = re.search(r"STREAM_MUSIC:(.*?)(?:\n\s*- STREAM_|$)", r.stdout, re.S)
+        if not msec: return False, "no-stream"
+        sec = msec.group(1)
+        mx = re.search(r"Max: (\d+)", sec)
+        sv = re.search(r"streamVolume:(\d+)", sec)
+        if not (mx and sv): return False, "parse-fail"
+        ratio = int(sv.group(1)) / max(1, int(mx.group(1)))
+        val = f"{sv.group(1)}/{mx.group(1)} ratio={ratio:.2f}"
+        return ratio >= int(spec["want"]) / 100.0, val
     r = subprocess.run(["adb", "-s", serial, "shell"] + spec["judge"],
                        capture_output=True, text=True, timeout=15)
     val = r.stdout.strip()
