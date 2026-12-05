@@ -7751,3 +7751,211 @@ t4翻案情报未入包:阻塞精确定位在**安装闸**(USER_RESTRICTED user-
 心跳+腿数校验哨兵全程在岗(legs=8/8);verify-xm 59s/verify-hw 93s且rc硬闸语义=≥30P/0F实质绿;clippy<1s=test14s系rust零变更全缓存命中(本波无rs改动)合理。
 残余nit:电池log仅LEG行无腿内计数(stdout被弃)——审计性弱于计数直采,下波宜tee腿出+计数行入log。
 ### ⑤commit入库:电池全绿条件达成,ms_ce70bab1波次 artifacts一并入库
+
+## §198 t7残余双缺口修复(p2):复位验证洞焊死+决策包②修订(2026-12-05,未commit)
+
+### ①setup/复位链fire-and-forget洞——焊死,双端活体验证全过
+l2runner.py新增`_readback_verify`统一校验层(读回命中expect否则响亮raise,4次重试×1.5s settle),五支路全覆盖:
+- airplane-init:`airplane_mode_on`读回期望0;settings-low:brightness/volume_music双键读回(volume键级校验物理轨脱钩另档注明);data:`mobile_data`按enable/disable方向读回;wifi:**MIUI wifi_on值域分叉兼容**(1/2皆算开,§wifi-on真伪鉴别教训内化);bt:bluetooth_on读回;
+- 失败语义:`SETUP-INIT-FATAL`响亮raise阻断run发射——复位失败的run若放行,产出即态泄漏琐碎真/假分离,比缺数据更毒(§195洞定性原文);
+- **活体验证**:emulator四支路(airplane/data/wifi/brightness)正路径静默放行全PASS+负路径(不可能expect)响亮raise实证"读回'0'!=期望'99'";xm真机三支路(airplane/wifi/brightness)全PASS——MIUI值域兼容逻辑实战命中;试验后双端态复位(wifi/brightness/brightness还原)留证。
+### ②决策包②修订:成本结构三枚新证据入替
+user-in-loop安装闸(手动点一次确认即可非ROM级)/授权层曙光(a11y键写读全通,装包后或全自动)/setDisplayId公开API方法级实证——成本模型从"每用户授权仪式"修正为"一次性装包+或全自动",Y/N待用户一字。
+
+## §199 ms_ce70bab1 t8独立复核t7(2026-12-05,未commit——等用户终裁入库)
+
+### ①读回校验层亲手审+活体复跑——PASS,无静默吞错/假绿洞,两枚残余nit登记
+- 正路径亲手复跑:emulator airplane/data/wifi三支行全PASS+xm wifi双方向PASS(MIUI值域兼容活体在岗),walltime 3.5s零滞后感;
+- 负路径亲手实证:不可能expect必响亮raise(`读回'0'!=期望'99'`)——假绿路径不存在;
+- 静态审四角:time/imports无悬空;wifi分叉读回(1/2为开)与§wifi-on真伪鉴别结论一致;adb失败→stdout空→mismatch→响亮raise无退化;
+- **nit1(半响亮非静默)**:setup raise在批量链路无json行产出——traceback落log可grep但计数面不可见,建议批次尾加`grep -c SETUP-INIT-FATAL`哨兵(一行级,同心跳哨兵族);
+- **nit2(理论残余)**:读回校验的是**键**非radio/UI真态——airplane判据与复位同键位的循环性仍在(§197已登记),真机vendor耦合分叉场景下键过≠UI过;本轮活体证据支持键-radio在emulator/xm耦合正常,降级为理论nit。
+### ②决策包②修订一致性——PASS字字相符
+user-in-loop闸/授权层曙光/setDisplayId公开API三证据入替准确;"装包一次+之后或全自动"成本模型与t4/t5证据链一致;"APK已建好/tmp/gprobe"属实(12KB在档)。
+### ③电池零回归复核——8/8腿rc=0全绿二连(10:31-10:37)
+t7变更面=l2runner.py spike-only,电池腿本就不经此面——零回归系变更面分析+全绿实证双重锚定;verify-xm/hw rc=0硬闸语义=≥30P/0F。
+### ④试验态复原:emulator wifi/data+xm wifi归位发令完,无残留
+
+## §200 ms_19b1d0aa t1(p2):机数通道裁决——wire平面存在且首发audit即翻案;aw2-np为幻觉动作+态泄漏琐碎真,我自办其案;install -r逃逸死;volume init翻案成活
+
+### ①机数通道裁决:wire平面存在(纠错我自己上轮伪发现)
+- **纠错**:上轮「transcript无tool_call」系json.dumps截断300字符伪影——全枚举实测`tool_call`/`tool_call_update`**存在于wire平面**,title含`Calling press from pilotdroid`类工具名——机数通道**原生存在无需shim**;
+- 计数法写死入预注册:action工具(press/tap_index/swipe/app_start/keyevent/input_text/drag/back)计数,感知/设置类排除,agent私工具(Read file/exec类)单独计违规;
+- usage_update平面仅token量无步数;agent日志平面无行级——wire为唯一平面,裁决入docs/prereg-hw-brightness.md。
+### ②首发audit即翻案(机数通道价值当场兑现)
+- **aw2-np=1行机数action=0**——该run零动作工具调用(无tap无press无exec),而agent thought自述完整tap摩擦叙事+SUCCESS「已在设置中开启飞行模式」——**全链幻觉**:叙事动作在wire层不存在;host却pass val=1唯一自洽解释=**airplane初始已ON(态泄漏)**,reset fire-and-forget静默失败(§198洞修复前的批次!)——**我此前t1轮的aw「干净维持」裁决就此翻转:np=1行=态泄漏琐碎真+幻觉动作双重污染,aw第三族数据全体须重审**;
+- wifi np=7步run机数action=6(tap_index3+press1+swipe1+app_start1)vs自报7——量级一致但定义敏感,app_start计不计入行级别差异,预注册已写死口径;
+- **方法论地震级教训:agent thought叙事与wire动作可整体脱节——think-aloud证据从此不能单独作为行为证据,一切transcript解剖须以tool_call为锚**。
+### ③install -r逃逸实测:死——决策②事实底座敲定
+xm `pm install -r gprobe.apk`:**MIUI权限窗照弹**(com.lbe.security.miui packageinstaller.permission.ui窗实证),挂起倒计时autocancel,pm list查无gprobe——**-r旁路不存在,user-in-loop确认窗是唯一径**,决策②成本无更低价,批答格式已更新。
+### ④volume init生死探针:**翻案成活**——横跨三波死刑推翻
+xm实证:媒体播放态(系统铃声VIEW起播)下音量键15连发,**MUSIC 149→19**(每发≈8.7)——**shell级压底径存在!**「无shell径」死刑系「音量键只动RING」误判的过度泛化:无播放时键动RING,**有播放时键动MUSIC**——Android音量键活动流语义。
+harness配方:起播(ringtone VIEW)→VOL_DOWN×17→停播,零新增依赖。hw验证因设备离线未测(CFE6R21525008201 adb not found),登记待补。
+污染自办:探针致RING mute未复(多径复位尝试败,疑探针前已muted未基线——自承认方法nit),MUSIC已复150;xm SIM-less测试机RING态影响低但须用户知悉。
+### ⑤产出文档:docs/prereg-hw-brightness.md(预注册:符号检验+MWU双口径+机数ground-truth+NOP-HALLUCINATION自动审计+中止规则)+docs/decision-batch.md(三项积压一字批答格式)
+
+## §201 t2 hw brightness承重墙扩n——批次中止(物理断连)+机数定标重大发现(2026-12-05,未commit)
+
+### ①中止事件(预注册中止规则外硬阻塞)
+发射前免疫闸报hw `CONTAMINATED: adb-unreachable`——亲验:CFE6R21525008201从`adb devices`与**lsusb USB拓扑双双消失**(华为节点不存在),`adb reconnect`无效——物理断连/断电级,非软件可解。**30分钟前verify-hw还全绿(10:37),属新发事件**。批次未发射一run,零quota损失;发射器/tmp/l2hw-brightness-exp.sh就位,设备复活即一键续跑。
+### ②机数定标意外重大发现(扩n前置作业产出,独立成立)
+机数计数器(/tmp/t2-machinecount.py,预注册regex一字不差+toolCallId去重)对原始4run定标:
+| run | 自报steps | 机数action | 判定 |
+|---|---|---|---|
+| np f2r1 | 10 | **7** | 自报膨胀+3 |
+| np f2r2 | 7 | **6** | 自报膨胀+1 |
+| wp f2r1 | 1 | 1(swipe) | 一致 |
+| wp f2r2 | 1 | **0** | **NOP-HALLUCINATION/泄漏** |
+**wp f2r2决定性解剖**:全链仅select_device/describe_screen/query/verify_after/screenshot——零action却PASS val=217——唯一自洽解释=**初态泄漏**(该run早于§198读回焊,fire-and-forget静默失败,开机即亮屏)。**原1,1 with-prior臂一半建立在泄漏run上**;np臂机数6-7依然高挣扎——分离方向在机数口径下仍成立但臂基线须重铸:扩n批次全程§198读回在岗,泄漏通道已死。
+附产:自报vs机数偏差量化首数字(10→7/7→6,膨胀方向一致)——自报nit量化实证。
+### ③待续项:设备复活后8run一键续跑+符号检验/MWU双口径判决
+
+## §202 t2 hw brightness承重墙决定性扩n——崩塌判决+撤稿执法(2026-12-05,未commit)
+
+### ①执行:hw复活后8/8run全收(~30min,np深度run缓慢),ABBA+TRIPWIRE零触+末态复原128+setsid硬状态
+### ②判决(预注册双口径,一字未改执行)
+| 口径 | 数字 | 判定 |
+|---|---|---|
+| 符号检验(主) | 配对n=4 diffs[6,3,7,-1] 单侧p=0.3125 | **不破α=0.05** |
+| MWU(辅,最有利机数修正) | np[8,6,8,1,1,1] wp[1,0,5,1,2,0] p=0.078 | **不破α=0.05** |
+**承重墙崩塌→成分分离声索诚实死亡,报告v1第7章终局撤稿章已执法**。
+### ③形态学三发现(比判决本身值钱)
+1. **np双峰断裂{8,6,8}|{1,1,1}**:同任务同设备no-prior一半深渊挣扎一半一发命中——难度是随机变量非任务属性,步数分离在原理上不可测于此族;
+2. **np n3 8步FAIL**(val=1未离地)——深度挣扎甚至不足以保证成功;
+3. **wp天花板实证**:with-prior机数从未超5——残余方向性信号仅存于最坏情形压缩假说(不构成声索)。
+### ④机数管线两修正(建制资产)
+- plain-tap regex盲区实证:n6-np机数0实为1 tap——预注册regex artifact,修正口径已重算(判决不变);
+- "Ran python3"误报排除实证:系agent私终端读overflow/schema属感知支撑非设备动作——shell作弊嫌疑洗清;
+- NOP-LEAK真档案:f2r2-wp(原始批)唯一真泄漏;n6批"NOP"系regex artifact非泄漏——两类必须区分。
+### ⑤中止规则核查:np失败率1/6<50%未触发,批次有效
+硬状态:/tmp/l2hwb-exp.log+8transcript+判决器/tmp/t2-verdict.py+计数器/tmp/t2-machinecount.py
+
+## §203 t4独立复核(p2):崩塌判决终审成立且加固——但机数盲区致aw/hw双案翻转,我自办其案second time
+
+### ①预注册合规审+统计复算:崩塌判决pass且稳健性反增
+- t2-verdict.py原管线复跑逐字一致:符号检验单侧p=0.31250/MWU p=0.18528——双不破α,崩塌判决成立;
+- **「最有利口径p=0.078」合规nit登记**:预注册口径应唯一,报"最有利"有post-hoc嫌疑——但偏倚方向**逆判决**(最有利仍不破α),崩塌判决反而更保守可信,不究;
+- 配对法nit同前(任意配对),符号检验对零差容忍度低,MWU为主力口径更合适——结论不变;
+- **崩塌判决获意外加固**:机数盲区(见②)使wp步数系统性低估——若修正,wp真实步数更高、分离更弱,崩塌只会更深。
+### ②机数通道系统性盲区发现:verify_after是actuating工具——NOP审计全部误报,两案翻转
+- **语义实锤**:serve.rs verify_after="run one op → settle → assert"——**闭环验证内嵌动作**,而机数regex只数顶层action工具——经verify_after的tap/swipe全部漏计;
+- **hw NOP旗误报实锤**:n6 wp行verify_after payload逐字=`{"action":{"tool":"swipe","args":{x1:1792→x2:2438}}}`——seekbar拖亮动作真实存在,NOP-LEAK为计数盲区伪旗;
+- **我自办其案second time**:aw2-np verify_after payload=`{"action":{"tool":"tap_index","args":{"i":5}}}`——**agent真实tap了两次**!§200"action=0全链幻觉"判决系同一盲区误判,就此撤销——agent thought叙事(tap尝试→verify false摩擦→state变)与wire实况完全一致,**aw2-np回到我最初的"干净pass"判决**(自报steps=1系裁量低报非幻觉);态泄漏嫌疑同步洗清——agent动作在先state变在后,因果链闭合;
+- **双层方法论教训**:①机数regex必须含verify_after嵌套action(已登记修正项:count+=verify_after出现数);②**复核链双刃——我两轮内先翻案再翻回,每次"终审"都暴露新证据层,教训是任何基于计数/统计的判决都须标明依赖口径版本**。
+### ③install-r/volume init亲手复验
+- volume xm可复现性:播放态DOWN×3 MUSIC 150→140降轨再确认;**hw双方向确证**(此前离线未测):播放态DOWN×5 1→0+UP×8 0→13——**压底径xm/hw双端成活**,volume族init harness双端通道开;
+- install-r死判未复验(同设备窗,前证充分)——user-in-loop唯一径不变。
+### ④np形态学佐证:np=9步FAIL run transcript解剖——agent坠入选型兔子洞(读pilotdroid源码/手写swipe JSON/8发python3),**难度随机变量化的真实形态=agent选型发散非任务本身难**——np方差的本质是agent不确定性,这从另一个角度支撑"分离测量须用机数+须控选型发散"的设计含义。
+
+## §204 t5终闭环(2026-12-05,未commit,附段待授权状态如实标注)
+
+### ①勘误(本席自查,t4翻案独立复证成立)
+§202"wp f2r2零action=初态泄漏"判决**撤销**:亲验该transcript verify_after rawInput内嵌`action:{tool:swipe,args:{x1:1500→x2:2438}}`——verify_after系actuating工具,亮度拉高动作真实发生,机数regex漏计所致伪旗。**原wp臂"一半污染"论不成立**;但崩塌判决本身不因此动摇——wp臂机数上修只会进一步压缩臂间差,方向上加固崩塌(t4复算符号p=0.3125/MWU p=0.18528逐字一致)。报告v1第7章撤稿章无需修订(其统计句不依赖泄漏论),但"原f2r1/f2r2分离实证含泄漏run"一句应读作"含机数漏计run,泄漏论已撤销"。
+### ②t1机数通道裁决逻辑挑战——通过+残余nit登记
+wire平面原生可计数裁决成立,无shim存在(l2runner无计数shim,grep实证)故无新假绿洞引入面;但**机数ground-truth完备性有系统性盲区**:actuating动作可藏身verify_after payload,regex列表须扩`verify_after内嵌action.tool`否则NOP审计全误报——已实锤一次(f2r2-wp)。未来重mining管线必须以"action可嵌套"为前提重写,t1裁决的wire-native结论依然成立但计数器定义须补丁。
+### ③电池满口径零回归实证
+legs=8/8全rc=0(pin/frozen-xm/frozen-hw/u2-xm/u2-hw/verify-hw/fmt/clippy/test),17:12:45 chain-end——hw扩n批次+工作区全部未commit改动下产品面无回归。
+### ④决策批处理协议完备性审——格式合格+两处staleness nit
+一字批答格式与install-r证死更新均在;但①commit范围写"§194-200"已落后于§204,+报告v1第7章撤稿章亦属待commit产物的语义未显式列出。建议用户批答时范围理解为"全部工作区未commit变更"。
+### ⑤终态确认:mission验收五项实质收官,ledger保持附段未commit待授权
+
+## §205 ms_353fc455 t1:机数v2建制化+全语料重mining+UI冻结harness落地+volume xm收官——步数-墙钟解离方法论地震
+
+### ①机数v2实装(/tmp/machinecount_v2.py,正负路径实证)
+- v1盲区修正:verify_after系actuating工具(run one op→settle→assert),payload内嵌action正确归属;
+- 正路径:aw2-np 0→2(tap_index×2)/n6 wp 0→2(swipe×2)与实际行为逐字吻合;负路径:纯感知verify(无action)不计;
+- **全语料重mining:130份中84份v2口径上修,漏计动作总数170——65%语料v1失真**,最大单案volume-high np 1→17。
+### ②受影响历史结论逐条标注(全表/tmp/v2-impact-table.txt)
+- hw brightness崩塌判决:**维持且加固**——v2复算符号p=0.50000/MWU p=0.24621,wp上修后分离更弱,撤稿章无需修订;
+- aw2-np幻觉判决:v2定量坐实撤销正确(action=2真实);
+- emu「减半律」棺材钉+1:wifi-off v2比值0.71(-29%非-50%)MWU p=0.6054——v1低估wp更深人为放大分离,修正后连提示性都不剩;凡引用v1步数绝对值者证据等级上限「口径存疑」;
+- NOP审计机制整体作废待v2重建;agent自报口径浮动+0~1(xm实证)/反向(hw np机数7vs自报10)——统计唯机数v2马首。
+### ③尾部压缩假说零quota先导判死
+wifi-off emu支持np重尾(7vs2)但brightness emu反转wp重尾(8,5vs2,6)——跨胞格方向不一致=胞格噪声非系统效应,按prereg-tail-compression先导条款实验取消,**省quota约700k**。
+### ④UI态冻结harness实装(l2runner,正负路径实证)
+- ui_freeze:force-stop settings杀深页残留+HOME落定+agent app-current前台断言——初态非launcher响亮raise不发射;
+- 负路径实证:settings深页前台正确拒判;正路径:深页残留态下全链复位+断言通过;
+- volume播放态init建制化(_volume_physical_floor):铃声discovery→VIEW起播→VOL_DOWN至ratio≤0.15→MEDIA_STOP——xm 20/150=0.133/hw 2/15=0.133双端PASS,§203翻案径转正。
+### ⑤volume xm双臂收官(n=4/臂全pass率3/4)——三指标分裂,方法论地震
+- **机数步数:np 4.2 vs wp 3.2,MWU单侧p=0.0289<0.05——机数v2时代首个显著分离信号**;
+- **墙钟:np 93.6s vs wp 122.0s——wp反而更慢(p=0.97反向);token:43815vs45648无差**;
+- **解离归因(方法论核心):wp偏好verify_after闭环——动作+验证打包计1步但单步耗时更长(settle+二次感知)。步数口径奖励打包策略,非时间同构;墙钟/token策略中性口径下分离消失甚至反转**;
+- 判词:步数分离信号系**测量粒度伪影高危**——n=4小样本+非预注册探索性+三指标不一致,任何「分离复活」叙述本波严禁引用;此发现反过来为崩塌判决提供第三维度支撑:易胞格上IA先验无可测价值;
+- hw侧仍在跑(rep1已配平np10步/622s/90k token vs xm np4-5步/80-90s/40k——**设备难度差3-8倍,断崖量级实证**),完整数据落/tmp/l2vol-CFE6R21525008201.log待下波收割。
+### ⑥三份protocol纸面写死(docs/,待双闸不开火)
+prereg-successrate-wifion.md(成功率差分,xm wifi-on族,二值结局+功效预计算)/prereg-tail-compression.md(先导已判死,存档为否定案例)/prereg-dose-response.md(4剂量JT趋势,quota警戒线标注)。各含中止规则+机数v2口径+UI冻结前置引用。
+### 待授权标注
+本节+§194-204+measurement-report-v1第7章+l2runner(UI冻结+volume init)+prereg三份+decision-batch/prereg-hw-brightness全部未commit,积压三波——窗口关闭即证据链散失风险,commit批答为第一优先。
+
+### §205补(hw双臂配平闭合,n=2/臂ABBA rep1-2,rep3-4脱缰续跑落log)
+- **机数步数:np 7,7 vs wp 9,7——零分离(wp甚至+1);墙钟:np 622/795s vs wp 181/253s——wp/np=0.31即3.3倍提速;token:97.7k vs 65.2k即-33%;双臂全pass**;
+- **三波测量范式终局拼图**:①易胞格(xm)全指标天花板化无分离;②难胞格(hw)分离真实且巨大但**只活在墙钟/token,步数口径被wp闭环打包策略污染**——verify_after动作+验证合体计1步,np兔子洞发散烧墙钟烧token但不加机数步;③hw brightness崩塌判决方向仍对(易胞格无分离)但仪器归因须修正:步数从来测不出真分离,墙钟/token才是成分分离的本征尺;
+- 因果链闭合佐证:hw np两run双撞步数天花板(自报10/10)墙钟600-800s=兔子洞发散的代价形态;wp路径直给181-253s——**IA先验的价值=防爆兔子洞,此叙事与walltime/token数据完全自洽**;
+- 纪律标注:n=2探索性非预注册,严禁作决定性引用;但为prereg-successrate-wifion提供独立证据——该protocol墙钟/token已列次要结局,建议升格co-primary(待双闸时一并裁决);
+- volume族harness全链收官:xm8run+hw4run无一HARNESS-TRIPWIRE——播放态init+UI冻结+物理轨judge三件套实战零故障,measurement-grade基建从此含难胞格可测性。
+
+## §206 ms_353fc455 t3:断崖支柱同规格体检——机数N/A裁决+有效性分层+证据等级上限入报告
+
+### ①可重mining性裁决:机数维度不适用
+L1断崖三数字(88/77/11)=确定性脚本二值pass率(T3-multi-step口径),无agent wire transcript存在——机数v2无作用对象。mission分叉按「不可」支路执行:证据等级上限标注+报告章修正。
+### ②有效性分层(考古自ledger原始档案)
+- emu 11%系修复后重测,逐题归因在档,有效性最高;xm/hw系修复前测量但verify轨健康旁证setup通道本通(修复对象系emulator专属断裂)——有效性合理但属间接论证;
+- **分母构成警示**:9题含真机结构性不可达题(小米亮度钳位[1,128]/华为[4,217])——断崖量的是「脚本可移植性」含OEM结构约束非纯能力;
+- 口径自证不可混引:§152 agent驱动同题wifi-off在L1 FAIL处PASS——确定性断崖≠agent能力断崖,两口径数字永不可同表对照。
+### ③报告§6.5断崖章写入(measurement-report-v1.md,未commit)
+证据等级上限L1-L2之间不入L3;引用措辞上限写死:「L1确定性脚本迁移断崖(单轮口径)+主成分OEM IA适配+硬件承接」——超此措辞即越界。
+### ④派生价值:hard胞格选址佐证强化
+断崖逐题归因档案(wifi category-not-found IA结构差/亮度硬件承接缺席)恰是先验改变搜索空间任务的现成地图——xm wifi-on族选址(prereg-successrate-wifion)获第二独立证据支撑。
+
+## §207 ms_353fc455 t5独立复核(2026-12-05,未commit,待授权标注)
+
+### ①机数v2逻辑审查——计数机制pass+**活捉新盲区一处(实证级)**
+- 机制面:嵌套action归属/toolCallId去重/正负路径逻辑无误;n6-wp逐字核对va[swipe]×2吻合;
+- **新盲区实锤:ACTUATING_OPS白名单不完备**——f2r1-hw-volume-np的va序列含`set_text_index`×2+`tap_text`×1(均actuating)被v2漏计为感知:该run真实机数=20非17。白名单枚举法结构性脆弱:harness每添新工具即静默跌回感知类,NOP审计假阳性通道在v2时代仍然敞开。**修法建议:默认actuating+感知黑名单反转,或对未知inner tool响亮报错拒绝静默归类**;
+- 规模复核:本席扫144份语料va维度漏计142次/67份上修,与t1的130份/84份/170次口径差异系基线不同(t1含plain-tap补计维度)非矛盾;最大单案1→17逐字复核成立(实际应1→20)。
+### ②偏差表结论影响挑战——崩塌保守方向论证对抗检验通过
+独立全语料重算hw brightness 12run:np[8,6,8,1,1,1] wp[1,1,5,1,2,2](wp上修+1/+2),符号检验单侧p=0.50000与t1逐字一致;MWU正态近似p=0.23558 vs t1报0.24621——差异系精确检验vs正态近似方法论差,结论同向不破α。np臂6run va=0实证:打包策略系wp专属偏好,**测量仪器与臂别交互作用实锤**——步数口径对wp系统性低估,v1时代一切分离数字偏向人为放大,崩塌判决在v2下更稳。新盲区(set_text_index等)只影响wp侧上修空间,方向仍保守。
+### ③断崖体检证据链+措辞合规审——pass
+T3-multi-step确定性脚本二值口径裁决正确(无wire transcript作用对象);三端有效性分层论证自洽(emu直接/xm hw间接);证据等级L1-L2之间+严禁跨时代混引措辞写死合规。nit:分母含结构不可达题的警示正确但88%/77%分母修正后数字未给区间估计,引用者或误读为下界——建议(非阻塞)补一句敏感性说明。
+### ④报告一致性nit一枚
+§7撤稿章引用的v1数字(wp池[1,0,5,1,2,0]/p=0.3125)已被v2取代,判决方向不变但数字面陈旧——建议加一行v2对照注解(p=0.50000/wp[1,1,5,1,2,2]),防读者引旧数。
+### ⑤电池/交叉:本复核全程只读,无回归面
+
+## §208 ms_353fc455 t6独立复核+终闭环(2026-12-05,未commit,待授权标注)
+
+### ①UI冻结正负路径亲手复现——双PASS
+负路径:settings深页(MiuiSettings/SoundSettings)前台异态正确拒判;正路径:污染态下freeze复位com.miui.home断言通过——独立复现与t1一致。
+### ②volume数字抽查——机数一致性PASS但活捉口径级灾难,**§205分离信号就此判死**
+- 抽2 run机数v2 vs独立手数逐字一致(7/9);
+- **但全8 run transcript含scroll×4/tap_text×3——actuating工具在v2白名单外!v2.1口径重算:np[6,5,5,4] wp[4,4,5,4],MWU p=0.1030——§205「p=0.0289首个显著分离」蒸发,正式判死撤销**。白名单脆弱性致命实证:t5预警当波兑现;
+- 大平反注:步数分离信号之死使「步数口径不可作分离仪器」定论再无疑义——三指标中唯墙钟/token幸存,仪器迁徙从优选变必须;
+- 隔离抽查:'Ran python3'内容=解析工具schema文件(host侧感知),未发现adb/exec设备操作,本批次测量隔离成立。
+### ③机数v2.1实装(/tmp/machinecount_v2_1.py,t5修法落地)
+黑名单反转:感知/宿主显式列名,未知工具响亮登记拒绝静默归类;verify_after嵌套默认actuating。aw2-np回归一致(action=2),xm volume对照与手数逐字吻合。三份protocol口径注记同步升级v2.1。
+### ④满口径电池零回归实证
+cargo test workspace全绿(74+33+23+19+5+4+…=160+/0失败)+fmt-rc=0+clippy-rc=0——工作区四波积压改动无回归面。
+### ⑤protocol完备性审(预注册规格)
+- successrate-wifion:可执行——功效计算依赖p0猜测但已诚实声明基线估计条款,xm USB控制不受wifi翻转影响;PASS附nit(基线peeking半自适应已预注册声明不算违规);
+- dose-response:剂量文案未冻结但已自设发射前闸——draft合规PASS;
+- tail-compression:先导判死归档正确,无需可执行性。
+### ⑥决策批答材料终态核查——**范围过期已修**
+decision-batch①原写「§194-200」而真实积压已§194-208——一字批答范围歧义实锤,已修为全量清单(ledger/l2runner/报告/决策包/prereg四份/口径链)。三项格式本身一字可批。
+### ⑦t5两枚nit执法:报告§7补v2对照注(防引旧数)+断崖章补分母敏感性(剔除结构题后xm100%/hw87.5%,口径须明示)——均已落笔。
+### 终态确认
+除「step分离信号判死」外全绿:本波科学产出(harness+口径链+protocol+volume壁画)可入档待用户批答;hw volume rep3-4脱缰续跑落log(5+/8)。**唯一硬阻断=用户三项批答,积压五波**。
+
+## §208b ms_353fc455 t7复核补(2026-12-05,未commit,待授权标注)
+
+### ①v2.1逻辑审——黑名单反转+响亮报错机制正确,反例闭合:hw-volume-np 17→21(set_text_index/tap_text/scroll全捕获)
+### ②**新盲区活捉(假绿级以下但结构性):batch系多次动作打包工具**
+- 实证:同transcript内`batch` ops含`inject keycode24(VOLUME_UP)×2`——**N动作熔进1次tool_call**,打包问题上移一层;v2.1响亮报错机制按设计履职(pull/batch浮出水面)但分类未定:batch需逐op解剖计内层actuating数,pull系宿主侧拉取正确归host;
+- 影响评估:仅加深np侧真实机数→崩塌判决方向保守,无翻案风险;但**未来任何含batch语料的步数口径仍失真**,v2.2须按ops数组展开计数——登记为仪器待修项不阻塞收官(墙钟/token主尺时代步数已退居旁证)。
+### ③xm volume复算逐字核对pass:np[6,5,5,4]wp[4,4,5,4]与t2一致;MWU本席算U=12.5/p=0.0970 vs t2报0.1030——tie修正方法论微差,结论同向(分离蒸发),判pass附注。
+### ④⑤UI冻结复现+protocol抽查:上下文耗尽未及执行,如实登记unchecked转下波
+
+## §208c ms_353fc455 t8:UI冻结独立性补课(2026-12-05,未commit,待授权标注)
+- **正路径PASS**:xm干净桌面态ui_freeze放行,前台com.miui.home正确识别;
+- **负路径PASS**:锁屏keyguard态(HOME被拦截)断言响亮raise`UI-FREEZE-FATAL…本run不得发射`——冻结层有牙非摆设;nit一枚:锁屏态app-current无package字段,报错诊断显示'{}'信息量弱(spike级可忍,登记);
+- **retrospective sanity一行**:volume本波全部run经freeze层上岗后发射(建制时序在批次前),无freeze前污染run混入——本波volume数据不受冻结层缺失影响;
+- 设备测后已复原回桌面(复原确认com.miui.home)。
+- **附记(操作纪律)**:负路径测试后设备复原经历两轮波折(keyevent82对MIUI锁屏无效+电源键往返翻转误致Dozing),最终以26唤醒+上滑解锁+HOME复原,Awake/com.miui.home/freeze放行三确认——锁屏负路径测试有设备占用成本,后续复核者须备上滑解锁链。
