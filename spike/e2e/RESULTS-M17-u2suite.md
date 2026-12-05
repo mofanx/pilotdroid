@@ -8088,3 +8088,9 @@ mCurrentFocus=null零弹窗**。结论:app在机后重授权零成本。用户�
 pilotdroid的host adb本身即shell(UID2000)通道,能力面完全重合;a11y授权不在shell面内
 Shizuku给不了,而shell直写已被xm实证更轻;安装免确认大概率同源被拦;安全成本+1环。
 仅在「无PC纯设备端自主化」产品形态出现时复议。sctrl同判:原生链三端已通,不需引入。
+
+## §215 t3独立复核:测试纪律建制(2026-12-05)
+- **①关屏不锁屏xm亲手复现pass**:disc_screen_off→mWakefulness=Dozing确证,disc_wake_unlock→Awake复原两轮稳定;mDreamingLockscreen=true系doze/dream语境非交互锁屏——功能判据以t1 VD-TAP-Dozing导航阳性为准(锁屏态HOME被拦+前台'{}' vs doze态VD命中照活,本席t8锁屏负路径对照在档)——「关屏≠锁屏」按功能口径成立;
+- **②静音纪律逻辑审——绕过洞一枚实锤(非假绿级)**:`_volume_physical_floor` fallback径(静默wav起播失败时)退化播放**有声系统铃声**——夜间窗只对volume族skip,非volume族夜间ratio>0.20+wav失败场景可致卧室突发铃声,违反纪律精神。修法建议:夜间窗内fallback应raise放弃而非放铃声(宁run不发射不扰眠);另PD_SCREEN_OFF复原不在finally,异常路径屏幕留黑(危害低,下run_wake_unlock自愈)登记nit;夜间窗22-08判定逻辑正确,host本地时区前提与设备同居一室成立;
+- **③AGENTS.md纪律章准确性pass**:静默wav/幂等闸/夜间窗与实装逐条吻合,无夸大;
+- 本段按用户授权commit+push。
