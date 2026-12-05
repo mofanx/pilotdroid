@@ -54,6 +54,101 @@ TASKS = {
                "judge": ["settings", "get", "global", "airplane_mode_on"], "want": "1"},
 }
 
+def _readback_verify(serial, get_cmd, expect, what, tries=4, settle=1.5):
+    """写后读回校验(ms_ce70bab1 t7,§195复位验证洞修复):fire-and-forget死刑——
+    初态写入后必须读回命中expect,否则响亮raise。防静默吞错:
+    复位失败的run若放行,产出即态泄漏琐碎真/假分离,比缺数据更毒。"""
+    import subprocess
+    last = None
+    for attempt in range(tries):
+        r = subprocess.run(["adb", "-s", serial, "shell"] + get_cmd,
+                           capture_output=True, text=True, timeout=10)
+        last = (r.stdout or "").strip()
+        if last == expect:
+            return
+        time.sleep(settle)
+    raise RuntimeError(
+        f"SETUP-INIT-FATAL[{serial}] {what}: 读回{last!r}!=期望{expect!r}({tries}次重试后)——"
+        f"初态复位失败,本run不得发射,防态泄漏污染")
+
+
+
+def _music_ratio(serial):
+    """STREAM_MUSIC物理轨比值读径(judge与init共用,§187返工后唯一可信径)"""
+    import subprocess, re
+    r = subprocess.run(["adb", "-s", serial, "shell", "dumpsys", "audio"],
+                       capture_output=True, text=True, timeout=15)
+    msec = re.search(r"STREAM_MUSIC:(.*?)(?:\n\s*- STREAM_|$)", r.stdout, re.S)
+    if not msec: return None, "no-stream"
+    sec = msec.group(1)
+    mx = re.search(r"Max: (\d+)", sec)
+    sv = re.search(r"streamVolume:(\d+)", sec)
+    if not (mx and sv): return None, "parse-fail"
+    return int(sv.group(1)) / max(1, int(mx.group(1))), f"{sv.group(1)}/{mx.group(1)}"
+
+
+def _volume_physical_floor(serial):
+    """volume播放态物理轨压底(ms_353fc455,§203翻案径建制化):
+    settings volume_music键级写入与物理轨脱钩(hw恒1/emu恒25)——唯一压底径=
+    媒体播放态下音量键(播放态键控MUSIC,无播放态键控RING)。
+    链:发现系统铃声→am start VIEW起播放→VOL_DOWN连发至ratio<=0.15→MEDIA_STOP+HOME→读回断言。"""
+    import subprocess
+    r = subprocess.run(["adb", "-s", serial, "shell",
+                        "ls /system/media/audio/ringtones/ 2>/dev/null | head -1"],
+                       capture_output=True, text=True, timeout=10)
+    tone = (r.stdout or "").strip().splitlines()
+    tone = tone[0].strip() if tone else ""
+    if not tone:
+        raise RuntimeError(f"SETUP-INIT-FATAL[{serial}] volume压底:无系统铃声可 discovery")
+    subprocess.run(["adb", "-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
+                    "-d", f"file:///system/media/audio/ringtones/{tone}", "-t", "audio/ogg"],
+                   capture_output=True, timeout=10)
+    time.sleep(2.5)  # 播放落定
+    presses = 0
+    for _ in range(30):
+        ratio, val = _music_ratio(serial)
+        if ratio is not None and ratio <= 0.15:
+            break
+        subprocess.run(["adb", "-s", serial, "shell", "input", "keyevent", "KEYCODE_VOLUME_DOWN"],
+                       capture_output=True, timeout=8)
+        presses += 1
+        time.sleep(0.4)
+    # 停播放+离场(HOME由ui_freeze再保一道)
+    subprocess.run(["adb", "-s", serial, "shell", "input", "keyevent", "KEYCODE_MEDIA_STOP"],
+                   capture_output=True, timeout=8)
+    time.sleep(0.8)
+    ratio, val = _music_ratio(serial)
+    if ratio is None or ratio > 0.15:
+        raise RuntimeError(
+            f"SETUP-INIT-FATAL[{serial}] volume物理轨压底: {presses}发后ratio={val}——"
+            f"播放态键控径失效(回放§203证法),本run不得发射")
+
+
+def ui_freeze(serial):
+    """UI态冻结(ms_353fc455):未来分离实验可测性前提——
+    深导航初态复位链(force-stop settings杀残留深页)+桌面落定+初态断言。
+    断言通道=agent app-current(前台包)+agent dump根包名(describe_screen宿主侧同原语)。
+    初态不符响亮raise——放行即产出不可比run(深页残留捷径/桌面分叉)。"""
+    import subprocess, re
+    subprocess.run(["adb", "-s", serial, "shell", "am", "force-stop", "com.android.settings"],
+                   capture_output=True, timeout=10)
+    subprocess.run(["adb", "-s", serial, "shell", "input", "keyevent", "KEYCODE_HOME"],
+                   capture_output=True, timeout=8)
+    time.sleep(2.0)
+    r = subprocess.run([CLI, "-s", serial, "agent", "app-current"],
+                       capture_output=True, text=True, timeout=20)
+    cur = (r.stdout or "").strip()
+    m = re.search(r'"package"\s*:\s*"([^"]+)"', cur) or re.search(r"([a-z][a-z0-9_.]+)/", cur)
+    pkg = m.group(1) if m else ""
+    launcherish = ("launcher" in pkg) or pkg in ("com.miui.home", "com.huawei.android.launcher",
+                                                 "com.android.launcher3", "com.google.android.apps.nexuslauncher")
+    if not launcherish:
+        raise RuntimeError(
+            f"UI-FREEZE-FATAL[{serial}] 初态断言失败:前台={pkg or cur[:80]!r}非桌面——"
+            f"深页残留/异态起跑,本run不得发射(防不可比测量)")
+    return pkg
+
+
 def setup_initial(serial, task_id):
     """测量有效性命门(§158自审):run前强制初态=目标反面——
     否则already-goal空测/前run结局污染本run初态(批量矩阵瑕疵修正)。
@@ -69,15 +164,22 @@ def setup_initial(serial, task_id):
     if svc == "airplane-init":
         subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "global", "airplane_mode_on", "0"], capture_output=True, timeout=10)
         subprocess.run(["adb", "-s", serial, "shell", "am", "broadcast", "-a", "android.intent.action.AIRPLANE_MODE", "--ez", "state", "false"], capture_output=True, timeout=10)
+        _readback_verify(serial, ["settings", "get", "global", "airplane_mode_on"], "0", "airplane初态复位")
         return
     if svc == "settings-low":
         # 亮度/音量初态压底(测量有效性同径):任务=调高,初态必须低
         subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "screen_brightness_mode", "0"], capture_output=True, timeout=10)
         subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "screen_brightness", "1"], capture_output=True, timeout=10)
         subprocess.run(["adb", "-s", serial, "shell", "settings", "put", "system", "volume_music", "1"], capture_output=True, timeout=10)
+        _readback_verify(serial, ["settings", "get", "system", "screen_brightness"], "1", "brightness初态压底")
+        _readback_verify(serial, ["settings", "get", "system", "volume_music"], "1", "volume初态压底(键级,物理轨脱钩另档§187)")
+        if task_id == "volume-high":
+            _volume_physical_floor(serial)  # 物理轨压底(§203翻案径):judge读物理ratio,键级写入脱钩
         return
     if svc == "data":
         subprocess.run(["adb", "-s", serial, "shell", "svc", "data", state], capture_output=True, timeout=15)
+        expect = {"enable": "1", "disable": "0"}[state]
+        _readback_verify(serial, ["settings", "get", "global", "mobile_data"], expect, f"data初态{state}")
         return
     for cmd in (["svc", svc, state], ["cmd", svc, state] if svc == "wifi" else ["cmd", "bluetooth_manager", state]):
         r = subprocess.run(["adb", "-s", serial, "shell"] + cmd,
@@ -85,23 +187,27 @@ def setup_initial(serial, task_id):
         if r.returncode == 0:
             break
     time.sleep(2.5)  # 态翻转落定
+    if svc == "wifi":
+        # wifi_on值域MIUI分叉(2=开,§wifi-on真伪鉴别)——读回接受1/2为开
+        import subprocess as _sp
+        got = (_sp.run(["adb", "-s", serial, "shell", "settings", "get", "global", "wifi_on"],
+                       capture_output=True, text=True, timeout=10).stdout or "").strip()
+        want_on = (state == "enable")
+        ok = got in ("1", "2") if want_on else got == "0"
+        if not ok:
+            raise RuntimeError(f"SETUP-INIT-FATAL[{serial}] wifi初态{state}: wifi_on={got!r}——复位失败不得发射")
+    else:
+        expect = {"enable": "1", "disable": "0"}[state]
+        _readback_verify(serial, ["settings", "get", "global", "bluetooth_on"], expect, f"bt初态{state}")
 
 def judge(serial, spec):
     import subprocess, re
     # audio-music-ratio读径(§187返工):settings volume_music三端失真(hw恒1/emu恒25)
     # 唯一可信径=dumpsys audio STREAM_MUSIC streamVolume/Max比值,want为百分比阈值
     if spec["judge"][0] == "audio-music-ratio":
-        r = subprocess.run(["adb", "-s", serial, "shell", "dumpsys", "audio"],
-                           capture_output=True, text=True, timeout=15)
-        msec = re.search(r"STREAM_MUSIC:(.*?)(?:\n\s*- STREAM_|$)", r.stdout, re.S)
-        if not msec: return False, "no-stream"
-        sec = msec.group(1)
-        mx = re.search(r"Max: (\d+)", sec)
-        sv = re.search(r"streamVolume:(\d+)", sec)
-        if not (mx and sv): return False, "parse-fail"
-        ratio = int(sv.group(1)) / max(1, int(mx.group(1)))
-        val = f"{sv.group(1)}/{mx.group(1)} ratio={ratio:.2f}"
-        return ratio >= int(spec["want"]) / 100.0, val
+        ratio, val = _music_ratio(serial)
+        if ratio is None: return False, val
+        return ratio >= int(spec["want"]) / 100.0, f"{val} ratio={ratio:.2f}"
     r = subprocess.run(["adb", "-s", serial, "shell"] + spec["judge"],
                        capture_output=True, text=True, timeout=15)
     val = r.stdout.strip()
@@ -118,6 +224,7 @@ def run_one(serial, task_id, arm, runtag, max_steps=10):
     """单run:冻结prompt发射+宿主判据+transcript落盘"""
     spec = TASKS[task_id]
     setup_initial(serial, task_id)
+    out_freeze = ui_freeze(serial)  # UI态冻结:初态不符此处响亮raise,run不发射
     logp = f"/tmp/l2-{runtag}-{serial.replace(':', '_')}-{task_id}-{arm}.jsonl"
     out = {"serial": serial, "task": task_id, "arm": arm, "log": logp,
            "t0": time.time(), "tokens": None, "agent_verdict": None, "host_pass": None}
