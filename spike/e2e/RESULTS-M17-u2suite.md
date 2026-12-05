@@ -8026,3 +8026,25 @@ decision-batch①原写「§194-200」而真实积压已§194-208——一字批
 ### 闭环判决
 
 **全绿——本波ledger commit+push执行(用户存档/公开双授权在案)**。ms时代首个公开落地波:测量范式重建(机数v2.1+成功率差分尺)+存档公开管线+VD-a11y伴生spike四环同波收官。
+
+## §213 xm真机VD-a11y命中实证——touch死角正式旁路(2026-12-05,p2,用户协作波)
+
+### 部署链——用户仅点一次安装确认,授权零手动
+
+- 安装:adb install 触发 MIUI 确认窗,**用户一键「继续安装」4秒 Success**(runbook第一步实战通过);
+- 授权意外突破:shell直通 `settings put secure enabled_accessibility_services` **在xm无root生效**——A11Y-READY+FG-NOTIFY-UP,runbook第二步手动豁免。MIUI对settings写入硬化比预期松,侦察红利入档。
+
+### 命中证法——栅格探针因果链闭合
+
+- VD建屏xm真机成功(vda11y VD-ID=27在册,shell身份);
+- settings锚定VD27 visible=true;TAP y=750 **点中「小米账号」列表项**→任务栈sz=1→3:MainSettings→com.xiaomi.account/.ui.AccountSettingsActivity→AccountApkUpdateDialogActivity——跨package真实导航链,无competing输入源;
+- 读回口径教训+1:regex只配`com.android.settings/`导致命中后读"空"——**导航目标跨package时单package读回必漏**,未来判据须宽口径或全栈读。
+
+### VD终局画像更新(xm)
+
+建屏通/key通/**touch经a11y旁路通(hit-verified)**——原「touch死/a11y blocked」判决正式撤销。xm VD自动化全链路解锁:建屏→锚定→手势→态变四环实证闭环。
+
+### 残余风险登记
+
+- MIUI随时可能收权(服务被系统自动关/重启后授权失效)——稳定性需长跑观察;
+- AccountApkUpdateDialog残留VD27(虚拟屏用户不可见,零影响,收尾时随VD销毁)。
