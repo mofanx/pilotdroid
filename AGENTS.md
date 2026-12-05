@@ -50,3 +50,23 @@
 - 豁免仅限三类且必须注释注明:编译期常量/内部构造(如 pid/时间戳路径)/regex 已约束字符集的二次抽取;
 - `shell` 子命令与 `d.shell()` 的 raw 透传属功能契约本身,不在此列;
 - 新增 shell 触点未过层 = review 拒收,与 fmt/clippy 同级硬闸。
+
+## 测试纪律(用户指令建制化 2026-12-05,§214)
+
+测试机常处卧室,两条硬纪律,违反=review拒收:
+
+### ①静音纪律
+- **一切测量run前**:l2runner `_silence_gate` 快查媒体物理轨,ratio>0.20触发压底(幂等);
+- **压底工序自身零噪声**:自造静默wav(/tmp/disc_silence.wav→/sdcard)起播建媒体态,
+  不再放系统铃声;`media volume`命令三端无此binary=死径;
+- **夜间窗22:00-08:00**:volume族(涉声验证)自动night_skip跳过;
+  `PD_NIGHT_ALLOW_SOUND=1`可豁免;涉声场景白天跑,必须夜间跑则压至最低档。
+
+### ②关屏不锁屏(VD-scoped)
+- VD不依赖物理屏供电——关屏(Dozing/Asleep)后VD内UI照渲染照命中(xm实证);
+  **VD-scoped测试推荐关屏跑**(卧室全黑+省电),开关`PD_SCREEN_OFF=1`;
+- **主屏测试严禁开**——agent视觉通道随物理屏断电;
+- 共享原语`spike/transfer-gap/discipline.sh`:`disc_screen_off`(POWER不吃则SLEEP兜底,
+  emulator差异)/`disc_wake_unlock`(WAKEUP+wm dismiss-keyguard);
+  l2runner每run前置wake_unlock防keyguard污染,verify-agent.sh同源前置;
+- 锁否取决于设备有无安全锁(PIN/图案)——测试机须保持无安全锁或swipe锁,环境属性不可shell置。

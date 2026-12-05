@@ -8048,3 +8048,43 @@ decision-batch①原写「§194-200」而真实积压已§194-208——一字批
 
 - MIUI随时可能收权(服务被系统自动关/重启后授权失效)——稳定性需长跑观察;
 - AccountApkUpdateDialog残留VD27(虚拟屏用户不可见,零影响,收尾时随VD销毁)。
+
+## §214 测试纪律建制化+shell直通授权证伪+Shizuku评估(2026-12-05深夜,p2)
+
+### ①shell直通授权证伪实验——**属实,但修正一次手动叙事**
+
+严格撤权重授循环(xm,全程不碰手机):dummy替换真撤权(A11Y-DESTROYED确认断开)→纯shell
+`settings put secure enabled_accessibility_services`重授→**+3s内A11Y-CONNECTED+READY,
+mCurrentFocus=null零弹窗**。结论:app在机后重授权零成本。用户自报「点了对应的授权」——
+首装激活或涉一次性MIUI提示,user-in-loop至多一次性,runbook叙事按此修正。
+(实验副产品:空串撤权被`Bad arguments`拒,dummy-only替换为正径。)
+
+### ②关屏不锁屏三端实证——xm VD关屏命中阳性(严格对照)
+
+- 净初态对照:VD27 MainSettings sz=1→关屏(Dozing)→TAP y=750→AccountSettingsActivity sz=2,
+  **与亮屏同点位同效应**——VD不依赖物理屏供电实锤,卧室全黑测量成立;
+- 端差异:xm POWER→Dozing;hw POWER→Asleep(keyevent注入rc=0派发通);emulator POWER不吃,
+  KEYCODE_SLEEP兜底(discipline.sh内化);
+- 唤醒链:KEYCODE_WAKEUP+wm dismiss-keyguard→Awake无需PIN(测试机swipe锁/无锁环境属性);
+- **主屏测试严禁关屏**——agent视觉通道随物理屏断电,纪律按VD/主屏分场景。
+
+### ③静音纪律实装——静默wav使压底工序自身零噪声(进化超预期)
+
+- `media volume`命令三端无binary=死径登记;
+- **静默wav创新**:自造20s静默wav(/sdcard)起播建媒体态→VOL_DOWN压底全程无声——
+  原系统铃声链的噪声exposure彻底消除;emulator实证15/15→2/15(ratio 0.13);
+- 铃声discovery顺带加固:emulator无ringtones/子目录→find宽径+/sdcard wav双径;
+- 夜间窗22-08 volume族night_skip实证:23:33判True跳过、PD_NIGHT_ALLOW_SOUND=1豁免通、
+  非volume族放行通;非volume族压底失败降级warn(任务不涉声),volume族保持fatal(测量有效性)。
+
+### ④harness织入
+
+- `spike/transfer-gap/discipline.sh`:disc_screen_off/disc_wake_unlock/disc_wakefulness共享原语;
+- l2runner每run:_silence_gate→wake_unlock→setup→ui_freeze→PD_SCREEN_OFF条件关屏→末态复原;
+- verify-agent.sh同源前置wake_unlock;bash/python语法双检rc=0。
+
+### ⑤Shizuku评估——**不引入**(docs/shizuku-assessment.md)
+
+pilotdroid的host adb本身即shell(UID2000)通道,能力面完全重合;a11y授权不在shell面内
+Shizuku给不了,而shell直写已被xm实证更轻;安装免确认大概率同源被拦;安全成本+1环。
+仅在「无PC纯设备端自主化」产品形态出现时复议。sctrl同判:原生链三端已通,不需引入。

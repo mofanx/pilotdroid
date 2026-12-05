@@ -92,17 +92,30 @@ def _volume_physical_floor(serial):
     settings volume_music键级写入与物理轨脱钩(hw恒1/emu恒25)——唯一压底径=
     媒体播放态下音量键(播放态键控MUSIC,无播放态键控RING)。
     链:发现系统铃声→am start VIEW起播放→VOL_DOWN连发至ratio<=0.15→MEDIA_STOP+HOME→读回断言。"""
-    import subprocess
-    r = subprocess.run(["adb", "-s", serial, "shell",
-                        "ls /system/media/audio/ringtones/ 2>/dev/null | head -1"],
-                       capture_output=True, text=True, timeout=10)
-    tone = (r.stdout or "").strip().splitlines()
-    tone = tone[0].strip() if tone else ""
-    if not tone:
-        raise RuntimeError(f"SETUP-INIT-FATAL[{serial}] volume压底:无系统铃声可 discovery")
-    subprocess.run(["adb", "-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
-                    "-d", f"file:///system/media/audio/ringtones/{tone}", "-t", "audio/ogg"],
-                   capture_output=True, timeout=10)
+    import subprocess, os, wave, struct
+    # 静音纪律进化(§214):优先自造静默wav——压底工序本身零噪声(用户:夜间测试机处卧室);
+    # 静默wav不可用则退化系统铃声find宽径discovery(emulator无ringtones/子目录,§214实测)
+    wavcache = "/tmp/disc_silence.wav"
+    if not os.path.exists(wavcache):
+        with wave.open(wavcache, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+            w.writeframes(b"\x00\x00" * 8000 * 20)  # 20s静默
+    subprocess.run(["adb", "-s", serial, "push", wavcache, "/sdcard/disc_silence.wav"],
+                   capture_output=True, timeout=15)
+    uri, mime = "file:///sdcard/disc_silence.wav", "audio/wav"
+    r = subprocess.run(["adb", "-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
+                        "-d", uri, "-t", mime], capture_output=True, text=True, timeout=10)
+    if "Error" in (r.stdout or "") + (r.stderr or ""):
+        rr = subprocess.run(["adb", "-s", serial, "shell",
+                             "find /system/media/audio /product/media/audio -name '*.ogg' 2>/dev/null | head -1"],
+                            capture_output=True, text=True, timeout=10)
+        tone = (rr.stdout or "").strip().splitlines()
+        tone = tone[0].strip() if tone else ""
+        if not tone:
+            raise RuntimeError(f"SETUP-INIT-FATAL[{serial}] volume压底:静默wav起播失败且系统铃声find无获")
+        uri, mime = f"file://{tone}", "audio/ogg"
+        subprocess.run(["adb", "-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
+                        "-d", uri, "-t", mime], capture_output=True, timeout=10)
     time.sleep(2.5)  # 播放落定
     presses = 0
     for _ in range(30):
@@ -122,6 +135,58 @@ def _volume_physical_floor(serial):
         raise RuntimeError(
             f"SETUP-INIT-FATAL[{serial}] volume物理轨压底: {presses}发后ratio={val}——"
             f"播放态键控径失效(回放§203证法),本run不得发射")
+
+
+
+def _night_hours():
+    """夜间窗(用户纪律 2026-12-05):22:00-08:00——涉声测试降额/跳过档"""
+    h = time.localtime().tm_hour
+    return h >= 22 or h < 8
+
+
+_DISCIPLINE_SH = __file__.rsplit("/", 1)[0] + "/discipline.sh"
+
+
+def _disc_call(serial, fn):
+    """共享shell纪律原语调用(discipline.sh——l2runner/verify-agent.sh同源)"""
+    import subprocess
+    return subprocess.run(["bash", "-c", f'source "{_DISCIPLINE_SH}" && {fn} "{serial}"'],
+                          capture_output=True, timeout=20)
+
+
+def _silence_gate(serial, task_id):
+    """静音纪律(用户指令建制化):测试机常处卧室,夜间突发声响扰眠。
+    ①全部task:run前快查媒体物理轨,ratio>0.20才触发压底工序(幂等——稳态下零成本,
+      压底链自身的铃声exposure稳态免执行;media volume命令三端无此binary,死径登记§214);
+    ②夜间窗(22-08)volume族(涉声验证)标记night_skip跳过,除非PD_NIGHT_ALLOW_SOUND=1;
+      白天放行(压底后低档验证,噪声最小)。
+    返回True=跳过本run。"""
+    import os
+    if task_id in ("volume-high",) and _night_hours() and os.environ.get("PD_NIGHT_ALLOW_SOUND") != "1":
+        return True
+    if task_id in ("volume-high",):
+        return False  # volume族自带压底工序(setup_initial),免重复
+    ratio, val = _music_ratio(serial)
+    if ratio is not None and ratio > 0.20:
+        try:
+            _volume_physical_floor(serial)  # 非volume族也要静——压底幂等复用
+        except Exception as e:
+            print(f"DISCIPLINE-WARN[{serial}] 非volume族压底失败降级放行(任务本身不涉声): {str(e)[:80]}")
+    return False
+
+
+def _wake_unlock(serial):
+    """run前置:keyguard/息屏污染免疫(锁屏态下UI测量全假)——共享discipline.sh原语"""
+    _disc_call(serial, "disc_wake_unlock")
+
+
+def _screen_off_if_enabled(serial):
+    """关屏不锁屏(VD-scoped实验开关PD_SCREEN_OFF=1):VD不依赖物理屏供电,
+    关屏后VD内UI照渲染照命中(xm实证§214)——卧室夜间测量全黑跑。
+    主屏测试严禁开此开关(agent视觉通道随物理屏断电)。"""
+    import os
+    if os.environ.get("PD_SCREEN_OFF") == "1":
+        _disc_call(serial, "disc_screen_off")
 
 
 def ui_freeze(serial):
@@ -223,8 +288,14 @@ def judge(serial, spec):
 def run_one(serial, task_id, arm, runtag, max_steps=10):
     """单run:冻结prompt发射+宿主判据+transcript落盘"""
     spec = TASKS[task_id]
+    if _silence_gate(serial, task_id):  # 静音纪律:夜间涉声task跳过(用户指令建制化)
+        return {"serial": serial, "task": task_id, "arm": arm, "night_skip": True,
+                "reason": "夜间窗22-08涉声测试跳过(PD_NIGHT_ALLOW_SOUND=1可豁免)",
+                "t0": time.time(), "host_pass": None}
+    _wake_unlock(serial)  # keyguard/息屏污染免疫前置
     setup_initial(serial, task_id)
     out_freeze = ui_freeze(serial)  # UI态冻结:初态不符此处响亮raise,run不发射
+    _screen_off_if_enabled(serial)  # VD-scoped关屏实验(PD_SCREEN_OFF=1才生效)
     logp = f"/tmp/l2-{runtag}-{serial.replace(':', '_')}-{task_id}-{arm}.jsonl"
     out = {"serial": serial, "task": task_id, "arm": arm, "log": logp,
            "t0": time.time(), "tokens": None, "agent_verdict": None, "host_pass": None}
@@ -261,6 +332,9 @@ def run_one(serial, task_id, arm, runtag, max_steps=10):
     except Exception as e:
         out["host_pass"] = None; out["error"] = (out.get("error") or "") + f" judge:{e}"
     out["walltime"] = round(time.time() - out["t0"], 1)
+    import os
+    if os.environ.get("PD_SCREEN_OFF") == "1":
+        _disc_call(serial, "disc_wake_unlock")  # 关屏实验末态复原
     return out
 
 if __name__ == "__main__":

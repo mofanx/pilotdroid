@@ -32,6 +32,10 @@ if [ -n "$SERIAL4EH" ]; then
         exit 3
     fi
 fi
+# 测试纪律前置(用户指令建制化§214):wake+解keyguard——锁屏/息屏态下agent UI测量全假,
+# 与l2runner同源共享discipline.sh;静音纪律由l2runner承担(本套件不涉声)。
+source "$(dirname "$0")/../../spike/transfer-gap/discipline.sh" 2>/dev/null && disc_wake_unlock "${1:-ba0d072d}" || echo "DISCIPLINE-WARN: wake_unlock失败(继续跑,锁屏污染自负)" >&2
+
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CLI="python3 $HERE/agent_client.py --port $PORT"
 OUT="$HERE/../data"; mkdir -p "$OUT"
