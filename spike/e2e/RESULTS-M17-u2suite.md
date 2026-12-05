@@ -7976,3 +7976,21 @@ decision-batch①原写「§194-200」而真实积压已§194-208——一字批
 - **hard胞格选址前提翻案**:L1断崖难度地图对agent不适用——选址必须建立在agent实证难度上,非脚本难度外推;§152「断崖≠agent能力断崖」获预注册n≥4实证升级;
 - 后续候选(电池优化白名单深导航)须先零quota实测no-prior agent难度再预注册——「先证难再测量」入选址纪律;
 - 仪器层注记:成功率差分仪器本身验证合格(二值结局+中止条款+配额纪律全链实战)——死的是胞格不是尺子,尺子留用。
+
+## §210 VD-a11y伴生实装+emulator命中证法阳性(2026-12-05,用户已批准产品形态)
+
+### ①伴生app最小可用版(spike/vd-a11y/,16.9KB)
+- GProbeService:dispatchGesture+**setDisplayId定向**(API29公开API,AOSP2019commit实证)+TAP/SWIPE双广播shell驱动;FgService前台常驻通知;MainActivity一键跳授权页+状态自检;
+- 手工构建链build.sh(aapt2+javac11+d8+zipalign+apksigner)两坑修复:class file版本(--release 11)+d8-34 NPE(升级build-tools 37);
+- 复用p3 gprobe考古资产(服务骨架/manifest/a11y xml),增量=Activity+FG通知+SWIPE+构建链建制化。
+### ②emulator命中证法**阳性**(决定性证据链)
+- shell授权零手动(root特权实证):settings put secure双键即A11Y-CONNECTED/READY/FG-NOTIFY-UP全链在岗;
+- VD建屏:app_process CLASSPATH配方VdMake→**VD-ID=21在册**(720x1280,owner shell);
+- settings锚定VD实证:am start --display 21后**Display #21下settings task visible=true**——旧spike「settings仍落display0」记录被富flags配方(TRUSTED/OWN_DISPLAY_GROUP等)超越;
+- **命中闭环:TAP did=21@(360,300)→GESTURE-DISPATCH rc=true→GESTURE-COMPLETED did=21→VD21上Settings主页跳转SearchActivity(sz 1→2)——displayId定向手势在VD内容面真实落地,因果链无 competing输入源**;
+- **VD真机唯一活口的原理层正式打通:touch被OEM硬化封死(派发前丢弃),a11y伴生径在emulator全程无封阻**。
+### ③xm真机适配:install权限窗实证+runbook成稿
+- adb install触发MIUI AdbInstallActivity实证(install -r逃逸死刑再确认)——用户一次性手动点为唯一径,与用户已批准的形态一致;
+- RUNBOOK-xm.md三步图文(安装点窗/一键授权/在岗验证)+verify-xm.sh一键证法脚本成稿——授权后全自动化;
+- 安全边界诚实声明入册:无网络权限/卸载即完全退出/源码四文件全量在仓。
+### ④质量纪律:spike级隔离spike/vd-a11y/,不进主仓核心路径;调试密钥在/tmp不进仓。
