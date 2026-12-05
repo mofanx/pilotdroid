@@ -7959,3 +7959,20 @@ decision-batch①原写「§194-200」而真实积压已§194-208——一字批
 - **retrospective sanity一行**:volume本波全部run经freeze层上岗后发射(建制时序在批次前),无freeze前污染run混入——本波volume数据不受冻结层缺失影响;
 - 设备测后已复原回桌面(复原确认com.miui.home)。
 - **附记(操作纪律)**:负路径测试后设备复原经历两轮波折(keyevent82对MIUI锁屏无效+电源键往返翻转误致Dozing),最终以26唤醒+上滑解锁+HOME复原,Awake/com.miui.home/freeze放行三确认——锁屏负路径测试有设备占用成本,后续复核者须备上滑解锁链。
+
+## §209 存档公开+成功率差分首射:预注册中止条款正确执行——xm wifi-on胞格判死,agent难度前提翻案(2026-12-05)
+
+### ①存档公开管线(用户授权commit+push,已落地)
+- 秘密扫描三向干净(APIkey/凭据/PII,公开前硬闸);逻辑四批commit:9512aaa harness+机数/4d24c73报告+prereg+批答/9d9a46f ledger五波/1563fcd物证归档;
+- push origin main远端验证9d9a46f→1563fcd,GitHub公开可见性curl 200实证(repo+raw双验);
+- 物证归档:machinecount.py+VdKey/VdNav.java入仓;/tmp transcript等ephemera豁免登记入EVIDENCE-ARCHIVE.md(衍生结论全在ledger,豁免≠丢弃)。
+### ②成功率差分首射(prereg-successrate-wifion一字执行)——预注册中止条款首次实战
+- 11/16 run执行后中止:np 5/5全pass+wp 6/6全pass,**Fisher p=1.0000**;机数v2.1 np[3,3,3,2,4]wp[3,3,3,3,4,3]均匀2-4步,墙钟86s/78s,token40k/39k——双臂零差异;
+- **np基线4/4触发「p0≥0.6中止并换胞」条款——预注册停机执行,省quota约400k(5rep×2×40k)**,末态复原wifi_on=1;
+- 执行偏差登记(无事后修改):①batch脚本未自动化p0-abort检查需手动介入(过程nit,结局等价);②中止落地时滞+在飞run致11/16超8run门槛——数据有效性不受污染(超收run系中止前已发射);
+- TRIPWIRE全程无触发,UI冻结/初态readback每run在岗。
+### ③科学定论(预注册判词)
+- **xm wifi-on胞格对agent无分离空间——胞格判死**:MIUI岔路难倒的是L1确定性脚本(category-not-found),agent双臂均匀3步直穿,IA先验文本(且系AOSP路径)既不助也不阻;
+- **hard胞格选址前提翻案**:L1断崖难度地图对agent不适用——选址必须建立在agent实证难度上,非脚本难度外推;§152「断崖≠agent能力断崖」获预注册n≥4实证升级;
+- 后续候选(电池优化白名单深导航)须先零quota实测no-prior agent难度再预注册——「先证难再测量」入选址纪律;
+- 仪器层注记:成功率差分仪器本身验证合格(二值结局+中止条款+配额纪律全链实战)——死的是胞格不是尺子,尺子留用。
