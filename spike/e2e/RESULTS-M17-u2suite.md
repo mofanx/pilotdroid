@@ -8094,3 +8094,35 @@ Shizuku给不了,而shell直写已被xm实证更轻;安装免确认大概率同�
 - **②静音纪律逻辑审——绕过洞一枚实锤(非假绿级)**:`_volume_physical_floor` fallback径(静默wav起播失败时)退化播放**有声系统铃声**——夜间窗只对volume族skip,非volume族夜间ratio>0.20+wav失败场景可致卧室突发铃声,违反纪律精神。修法建议:夜间窗内fallback应raise放弃而非放铃声(宁run不发射不扰眠);另PD_SCREEN_OFF复原不在finally,异常路径屏幕留黑(危害低,下run_wake_unlock自愈)登记nit;夜间窗22-08判定逻辑正确,host本地时区前提与设备同居一室成立;
 - **③AGENTS.md纪律章准确性pass**:静默wav/幂等闸/夜间窗与实装逐条吻合,无夸大;
 - 本段按用户授权commit+push。
+
+## §216 t4独立终审+纪律建制终闭环(2026-12-06凌晨,p2)
+
+### ①Shizuku评估对抗挑战——结论维持,论证加固(两处薄弱修正)
+
+- **挑战1「能力面重合」论证错位实锤**:原文以serve.rs对价binder直调不构成对价——
+  Shizuku UserService能力上界=shell身份任意Java;真正对价=`app_process`(vdmake/VdProbe
+  hidden API实证),修正后重合结论严格成立;
+- **挑战2遗漏替代路径实锤**:Dhizuku/device-owner轴原评估完全遗漏——DO理论上可静默安装
+  (MIUI弹窗的解),但provisioning需无账号态+设备级全权托管,收益仅省一次性一点击,
+  成本收益倒挂,登记拒绝备查;
+- **挑战3唯一不可替代运营点确认**:Android11+无线调试设备端自主化(无PC)——不在
+  pilotdroid host驱动需求面内,登记为唯一翻案理由;
+- 判决:不引入结论**对抗后维持**,docs/shizuku-assessment.md修正案落地。
+
+### ②runbook成本模型v2——shell直通实证修正
+
+RUNBOOK-xm.md重写:用户必做=安装点一次「继续安装」(10秒);a11y授权shell直通先行
+(零手动),手动降级为fallback(首装一次性提示场景);授权后重授权/重连永久零手动。
+
+### ③§215两洞焊死(复核驱动修复)
+
+- **夜间fallback有声铃声洞**:wav起播失败+夜间窗→改raise(宁run不发射不扰眠),
+  非夜间保持有声fallback可用;
+- **PD_SCREEN_OFF复原finally缺失**:setup/ui_freeze异常路径增补wake_unlock复原;
+- 正路径实证:xm静默wav压底28/150→18/150(夜间起播成功=封堵不误伤);
+  静态断言双pass+python语法rc=0。
+
+### ④满口径电池零回归
+
+cargo test rc=0(9套件全ok)/fmt rc=0/clippy -D warnings rc=0——python/shell/docs面
+变更无crate耦合,电池确认。

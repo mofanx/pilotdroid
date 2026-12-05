@@ -113,6 +113,9 @@ def _volume_physical_floor(serial):
         tone = tone[0].strip() if tone else ""
         if not tone:
             raise RuntimeError(f"SETUP-INIT-FATAL[{serial}] volume压底:静默wav起播失败且系统铃声find无获")
+        if _night_hours():  # §215复核洞焊死:夜间窗内fallback有声铃声径封堵——宁run不发射不扰眠
+            raise RuntimeError(f"SETUP-INIT-FATAL[{serial}] volume压底:静默wav起播失败,"
+                               f"夜间窗内禁用有声铃声fallback(静音纪律)——白天重试或修复wav径")
         uri, mime = f"file://{tone}", "audio/ogg"
         subprocess.run(["adb", "-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
                         "-d", uri, "-t", mime], capture_output=True, timeout=10)
@@ -293,9 +296,15 @@ def run_one(serial, task_id, arm, runtag, max_steps=10):
                 "reason": "夜间窗22-08涉声测试跳过(PD_NIGHT_ALLOW_SOUND=1可豁免)",
                 "t0": time.time(), "host_pass": None}
     _wake_unlock(serial)  # keyguard/息屏污染免疫前置
-    setup_initial(serial, task_id)
-    out_freeze = ui_freeze(serial)  # UI态冻结:初态不符此处响亮raise,run不发射
-    _screen_off_if_enabled(serial)  # VD-scoped关屏实验(PD_SCREEN_OFF=1才生效)
+    import os as _os
+    try:
+        setup_initial(serial, task_id)
+        out_freeze = ui_freeze(serial)  # UI态冻结:初态不符此处响亮raise,run不发射
+        _screen_off_if_enabled(serial)  # VD-scoped关屏实验(PD_SCREEN_OFF=1才生效)
+    except Exception:
+        if _os.environ.get("PD_SCREEN_OFF") == "1":
+            _disc_call(serial, "disc_wake_unlock")  # §215nit焊死:异常路径屏幕复原
+        raise
     logp = f"/tmp/l2-{runtag}-{serial.replace(':', '_')}-{task_id}-{arm}.jsonl"
     out = {"serial": serial, "task": task_id, "arm": arm, "log": logp,
            "t0": time.time(), "tokens": None, "agent_verdict": None, "host_pass": None}
