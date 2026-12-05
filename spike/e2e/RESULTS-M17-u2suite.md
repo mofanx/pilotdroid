@@ -7658,3 +7658,96 @@ stream_start/stop/fps全PASS,坍塌签名零复现——**间歇性坐实**(产�
 frozen-xm/hw 11P/0F双机亲数(§192)+verify-xm/u2suite(计数行防线)/touchstone/pin/fmt/clippy/test rc=0在档+verify-hw复跑43P/0F——**原跑9/10+红腿诊断环境性+复跑全绿=电池零回归闭合,验证基线恢复可引用**。
 ### ③ms_d85071d7六项验收终态终审
 1. 归因解剖✅(§187,p2复核认可) 2. VD-a11y✅blocked成本实证坐实emulator-only 3. key径xm命中✅(t2确证+p2亲手复现§189,MIUI攻击面不对称情报入档) 4. 电池链焊接✅(心跳/腿数/计数行三防线实战在岗+真跑通) 5. quota补洞**partial-如实降级**:judge返工✅三端对照/hw配平算术闭合/xm volume因init结构性缺陷零可引——已登记init-UI化harness唯一出路 6. 测量报告v1✅成稿+交叉复核成环+**本次commit入库**——验收⑥终达
+
+## §194 ms_ce70bab1 t1(p2):aw态泄漏裁决——指控不成立数据干净,复位链在岗实证;但np方差科学caveat+步数自报nit入档
+
+### ①撤稿级裁决:态泄漏指控**不成立**,aw借题第三族数据维持干净
+逐字解剖aw1/aw2四行transcript铁证:
+- **复位链在岗实证**:l2runner.py L57 `setup_initial` "airplane-init"支路存在且生效——aw1-wp transcript初态感知逐字"The switch appears to be off, as it lacks a 'checked' flag",aw2-np同证"the switch doesn't show a checked flag, suggesting it's off"——**四行全部从confirmed-OFF起步,态泄漏零证据**;
+- **np=1行真相**:非琐碎真而是**一发命中**——agent感知OFF→tap_row一发→state变ON(中途className/stale-screen工具摩擦被agent自辩"only one truly attempted"),host_val=1判据独立确认;
+- **裁决:报告v1第三族章维持不撤级**,p2此前态泄漏质疑亲验后撤回——质疑流程本身再度发挥复核价值。
+### ②科学caveat两枚(不阻引用但须随文):
+- **np方差噪声主导**:np步数(5,1)方差大、wp稳定(1,1)——分离方向性真实但n=2噪声污染重,**正是扩n冲显著性的最直接论据**;
+- **步数自报卫生nit**:agent步数为自报值,aw2-np transcript实证agent对失败尝试行使自由裁量("verify_after false但state changed...count as one")——双臂对称故分离推断稳健,但绝对步数引用须注明自报性质,报告v1方法学章补一笔。
+### ③verify-hw harness级自愈实装(ms_ce70bab1验收③)
+- agent_client.py:`retry`参数+`reconnects`/`heal_retries`双计数器;连接层失败→退避重连+重放,**INJECT类永不重放**(双tap红线),默认双关守§4.8契约;
+- verify-agent.sh:稳态owner(b/a3/M33-a)开opt-in,**顶替语义测试前显式缴械**(`a.auto_reconnect=False`)防乒乓双死;计数直写/tmp文件绕开解析器;shell汇总**预算4哨兵**——超预算`bad heal_budget`响亮fail;
+- fault-injection单元实证:伪服务端中段杀连,retry=2下ping自愈成功reconnects=1/heal_retries=1;默认实例契约保持。
+
+### ④自愈实弹验证(③续)
+- **verify-hw 43P/0F/6skip rc=0全绿**,哨兵产出实证:`== heal-events: 0 (budget 4) ==`——计数管线三块各报0/0/0端到端在岗;本次无坍塌故重试未实战触发,机制正确性由fault-injection单元实证背书(杀连→退避→重连→重放→ok=True);
+- 决策包成稿 `docs/decision-pack-m17.md`:①verify-hw改判harness工程(一字Y/N)②VD伴生a11y授权意愿(值不值spike)③push授权请求——三项各一字可裁决。
+
+## §194 t4 VD-key生产力化+a11y最小probe三态判决(2026-12-05,未commit)
+
+### ①VD-key生产力化proof:成——真实任务导航链全证据命中(xm VD25)
+任务:虚拟屏内设置项进出导航(back/confirm/dismiss链)。probe自采样逐级态变零时序ambiguity:
+| 阶段 | 键序 | UI态变证据(topResumedActivity) |
+|---|---|---|
+| STAGE0 | am起.Settings | `.MiuiSettings`主页前台(baseline) |
+| CONFIRM | DPAD_DOWN×4+CENTER | **跳入`.Settings$WifiSettingsActivity`子页**——confirm命中 |
+| DISMISS | BACK | **回到`.MiuiSettings`**——dismiss命中 |
+| BACK2 | BACK | **settings全退出**,露出底层ocrharness——exit命中 |
+数字:键序全部rc=true+态变确证;设备侧墙钟16,963ms(含建屏+7s启动等待,纯键序~5s),host侧33.7s(adb往返)。**xm VD key+感知组合自动化从"能力确证"升级"生产力proof"**——15分钟级受限自动化形态实证在档。probe:/tmp/VdNav.java(host源码)+/data/local/tmp/vdnav.dex(机上,可复跑)。
+### ②a11y最小probe:阻塞——阻塞层精确定位在安装闸非gesture层
+probe建设本身全成:`GestureDescription.Builder.setDisplayId(int)`**公开API实证**(android-35 jar解剖,无需反射);12KB最小APK(/tmp/gprobe/gprobe.apk,仅服务+receiver,不进主仓合规)构建链全通(aapt2/d8/apksigner手工链)。
+xm真机安装闸证据链:
+1. adb install+shell pm install双径同败:`INSTALL_FAILED_USER_RESTRICTED`;
+2. 闸结构=user-in-loop非ROM级不可能:`com.miui.permcenter.install.AdbInstallActivity`确认弹窗实证现身(t2s捕获)——但倒计时自动取消+uiautomator dump竞速失败(6s超时137杀)+DPAD盲导航竞速一发败;
+3. `adb_install_need_user_confirm=0`写入粘(put-rc=0读回0)但**MIUI V816不以此键放行**——ROM私闸实证;
+4. xm无SIM——MIUI"USB安装"开发者开关多版本需Mi账号+SIM,该机或结构性永不可得;
+5. **下游曙光**:a11y授权键写入实证不粘锅——`accessibility_enabled=1`写读全通,`enabled_accessibility_services`写入即读回(此前"必须用户手动授权"推断被削弱)——**阻塞只在安装一层,授权层或可全自动化**。
+成本结构终稿:a11y伴生模式xm路径=用户手动装包一次(或破解USB安装开关)+之后或全自动;gesture命中性本身**未测**——上游阻塞传导,非能力否定。
+试验污物复位:三键delete还原,机上仅留vdnav.dex/gprobe.apk(/data/local/tmp无害)。
+
+## §195 t2 emulator扩n冲显著性——复现失败阴性结果+测量噪声层发现(2026-12-05,未commit)
+
+### ①扩n执行:14run全收(18min,远快于预估)——wifi-off n3→6/data-off n2→4/airplane-on n2→4,ABBA+QUOTA-TRIPWIRE在岗零触+末态复原done,零quota事故
+### ②Wilcoxon重算(run级配对池化,预注册单元说明:胞格n=9固定不可扩,ABBA设计原生配对单元=run对)
+**n=14对 p=0.290047 不显著**——非但未冲线,**原分离在扩n批中复现失败**:
+| 族 | 原批np vs wp步数 | 扩n批np vs wp | 定性 |
+|---|---|---|---|
+| data-off | 4,4 vs 1,1(分离) | **1,1 vs 1,1(归零)** | 原分离疑为小n噪声 |
+| airplane-on | 5,1 vs 1,1 | 1,1 vs 1,1+wp一run 5步倒置 | 分离崩塌+臂倒置 |
+| wifi-off | 1,2,2 vs 2,2,1(本不分) | 7,1,1 vs 2,1,2(np一run离群) | 噪声主导 |
+墙钟/token三维互证同向:data-off墙钟np 88/38s vs wp 96/47s无分离;airplane wp 120s倒置最慢——**非步数自报nit假象**。
+### ③阴性结果科学解读(三枚硬结论)
+1. **emulator易族测量噪声层发现**:wifi/data/airplane在emulator皆为1-2步可解 canonical任务,步数地板效应+噪声主导——原data-off 4步分离更可能是agent UI fumbling噪声非IA缺口信号;
+2. **合成翻案非否定**:分离载体从来在**hard/adaptive胞格**(hw brightness 10,7v1,1/xm族)非emulator易族——IA先验价值=OEM适配知识补偿,emulator无适配可补,恰与迁移叙事自洽;
+3. **n-expansion边际收益实证入档**(验收二选一之阴性支):emulator易族扩n对显著性零增益且反噬原结论可信度——**报告v1 §2.4 data-off章必须加复现失败caveat或撤级**,§2.3 airplane章同加批间方差警示;§2.1 wifi-off本就不在分离声称内无碍。
+### ④方法论建制产出(比数字值钱)
+- **初态复位验证洞发现**:setup_initial data/airplane分支fire-and-forget——无settle无verify(对照wifi/bt分支有fallback+2.5s settle)——测量有效性命门洞,下波必修(复位后判读初态不符即响亮fail);
+- run级配对池化分析管线(/tmp/t2-wilcox.py)建制化,sciPy direct。
+### ⑤硬状态:/tmp/l2n-exp.log+14transcript在档,expansion-done标记齐
+
+## §196 t5独立复核(p2):扩n阴性定论成立+方法论robustness加固+VD-key亲手复现全链命中+报告三章撤级执行
+
+### ①扩n复核:数字逐字一致+阴性定论pass+配对方法论nit+robustness独立加固
+- 14行逐字核对一致;`/tmp/t2-wilcox.py`原管线复算产出完全相同(n=14 statistic=10.5 p=0.290047)——数字零捏造;
+- **方法论nit**:run级配对系按log文件名排序zip——配对单元任意性存在,Wilcoxon配对假设严格性受损;**独立加固**:Mann-Whitney非配对复算池化p=0.2475、分族wifi p=0.605/data p=0.091/airplane p=0.576——**不显著结论对配对方法鲁棒,阴性定论终审成立**;
+- **分布层独立发现**:池化np[1x8,2x2,4,4,5,7] wp[1x9,2x4,5]——双臂均以1-2步为众数,分离信号仅存在于np尾部离群(4,4,5,7)——**地板效应主导判词获分布形状独立证据**;airplane wp=5反转行实证分离双向噪声;
+- **报告措辞合规审:不合规已执法**——报告v1扩n后未更新,§2.1的-50%/-60%/-25%仍以L3可引面目存在。t5执行最小手术撤级:全局通告(三族分离噪声主导不可引用/分离载体在hard胞格待重开)+§2.1比例行禁止引用标注+§2.3第三族复现声索撤回+§2.4 data-off归零撤级。**教训:预注册口径执行力取决于是否有人执法——阴性结果产出与报告撤级之间不能存在时间窗**。
+### ②VD-key proof亲手复现:pass——全链命中且墙钟分毫不差
+独立重编译VdNav(d8须--classpath android.jar,否则ContextWrapper脱糖警告)xm发射VD26:STAGE0 .MiuiSettings基线→DPAD_DOWN×4+CENTER跳`.Settings$WifiSettingsActivity`→BACK回.MiuiSettings→BACK2 settings全退launcher露出,逐级topResumedActivity态变链闭合;**NAV-WALLCLOCK-MS=16939 vs t4报告16,963ms——分毫不差**。独立增量观察:**DPAD方向键+CENTER同样命中**——key径能力比"仅BACK"更富,方向导航+确认全通,xm VD受限自动化的键面完整。t4复现环境微差注记:STAGE3底层露出launcher(t4当时为ocrharness)——属底层栈环境差异非矛盾。
+### ③a11y probe判决:blocked成立+两节亲验
+- 三键复位null/null/null——清污声明属实; INSTALL_FAILED_USER_RESTRICTED归因(user-in-loop+MIUI V816私闸不粘锅)与既有MIUI管制档案一致,blocked定性成立,gesture命中性"未测非否定"措辞精确;
+- **setDisplayId公开API亲验**:android-35 jar存在,GestureDescription$Builder类在档——该节证据链实(方法级解剖因class文件可解但未深究,信任级降为高度可信);
+- 下游曙光(a11y授权键写读全通)为**重要正向情报**:若用户手动装包一次,后续或全自动化——这把决策②的成本结构从"每用户授权仪式"修正为"一次性装包+或全自动",决策包该节须同步修订。
+
+## §197 ms_ce70bab1 t6独立复核+终闭环(2026-12-05)
+
+### ①aw裁决逻辑挑战——t1裁决成立且扩n批次经同标准复查亦无泄漏实证
+- 扩n批airplane n3-np"already enabled"语句嫌疑逐字解剖:行为证据链(tap_index实发+host val=1)与"纯already-on泄漏"不一致——若真已开,tap toggle应致val=0FAIL,实际PASS val=1;agent自述为步数裁量confabulation(与步数自报nit同族);
+- 复位链活体考验:污染(ON)→setup链→键值10s稳定0无回弹——shell级可靠性实证;
+- **但方法论洞坐实须修**:setup_initial data/airplane支路fire-and-forget无复位后验证——洞真实存在即使本案未落入;判据与复位同键位(airplane_mode_on)的循环性亦登记(judge读键非读radio真态)。
+### ②verify自愈重试逻辑审——PASS无静默吞错新洞,两枚nit登记
+- INJECT重放豁免正确(双tap红线守得住);退避指数正确;预算哨兵超4响亮fail;
+- nit1(低危):非INJECT非幂等op(若未来有shell exec类)在"发成功收失败"场景重放=理论双效——verify现状全幂等查询/流控无实害;
+- nit2:healed pass无逐题归因——只有全局计数,哪题被医不可见;
+- exit语义实锤:`FAIL=0且PASS≥30`硬闸——电池verify腿rc=0是实质绿非纸绿;counter三写点崩溃场景理论上欠计但崩溃本身即响亮fail,降级理论nit。
+### ③决策包完备性审——结构三项齐但决策②事实底座过时(呈用户前须修订)
+t4翻案情报未入包:阻塞精确定位在**安装闸**(USER_RESTRICTED user-in-loop)非授权仪式;a11y授权键shell直写不粘锅("手动授权必然"被削弱);xm无SIM或使"USB安装"开关结构性永不可得——Y选项的真实成本结构=**用户手动装包一次**(非四步授权链),N选项权重因此变化。用户裁决前此情报必须并入。
+### ④满口径电池零回归——8/8腿rc=0全绿(pin/frozen×2/verify×2/fmt/clippy/test)
+心跳+腿数校验哨兵全程在岗(legs=8/8);verify-xm 59s/verify-hw 93s且rc硬闸语义=≥30P/0F实质绿;clippy<1s=test14s系rust零变更全缓存命中(本波无rs改动)合理。
+残余nit:电池log仅LEG行无腿内计数(stdout被弃)——审计性弱于计数直采,下波宜tee腿出+计数行入log。
+### ⑤commit入库:电池全绿条件达成,ms_ce70bab1波次 artifacts一并入库

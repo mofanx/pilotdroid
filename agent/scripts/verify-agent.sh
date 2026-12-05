@@ -69,6 +69,7 @@ shot_stat() {  # shot_stat <scale> <quality> — echo first output containing <N
   echo "$s"
 }
 
+rm -f /tmp/verify-heal-$PORT.log  # 自愈计数清零(ms_ce70bab1)
 echo "== setup: adb forward tcp:$PORT -> localabstract:pilotdroid_agent =="
 adb -s "$DEV" forward "tcp:$PORT" "localabstract:pilotdroid_agent" >/dev/null
 
@@ -407,7 +408,7 @@ except Exception as e:
 # fails (socket closed by agent), and a's stream dies with its session (§4.8).
 b = None
 try:
-    b = ac.Agent(PORT).connect()
+    b = ac.Agent(PORT, auto_reconnect=True, retry=2).connect()  # 稳态owner自愈opt-in(ms_ce70bab1)
     # Replacement is NOT atomic (§4.6 TOCTOU): an op in flight when the new
     # conn arrives may still land — the old conn just has to be dead
     # shortly after. Poll <=1s instead of asserting instant death.
@@ -534,6 +535,8 @@ except Exception as e:
 
 if b is not None:
     b.close()
+heal_n = (getattr(b, "reconnects", 0) + getattr(b, "heal_retries", 0)) if b else 0
+open(f"/tmp/verify-heal-{PORT}.log", "a").write(f"{heal_n}\n")
 a.close()
 PYEOF
 )
@@ -556,7 +559,7 @@ def sh(*args):
     return subprocess.run(["adb", "-s", DEV, "shell", *args],
                           capture_output=True, text=True)
 
-a = ac.Agent(PORT).connect()
+a = ac.Agent(PORT, auto_reconnect=True, retry=2).connect()  # 稳态自愈opt-in;顶替测试前缴械
 
 # C1 conn-side APP_INFO: foreground pkg without a dumpsys spawn
 try:
@@ -725,6 +728,7 @@ try:
     # nothing armed to abort.
     wd = ac.media_connect(MPORT); wd.settimeout(10)
     time.sleep(0.3)
+    a.auto_reconnect = False; a.retry = 0  # 顶替语义测试前缴械——防自愈干扰§4.8契约
     r = a.watch_arm({"pkg": "__nonexistent__.pkg"},
                     "none", poll_ms=50)["payload"]
     widD = r.get("watch_id")
@@ -741,7 +745,7 @@ except Exception as e:
 try:
     # (b) ghosts absorb the hit broadcast; a conn attaching AFTER the
     # push still gets the event via the stash replay ring (r5 fix).
-    a3 = ac.Agent(PORT).connect()
+    a3 = ac.Agent(PORT, auto_reconnect=True, retry=2).connect()  # 顶替后稳态自愈
     sh("input", "keyevent", "KEYCODE_HOME")
     time.sleep(1.5)
     for _ in range(3):
@@ -769,6 +773,10 @@ except Exception as e:
 
 if ms is not None:
     ms.close()
+heal_n = (getattr(a, "reconnects", 0) + getattr(a, "heal_retries", 0)
+          + getattr(a3 if "a3" in dir() else a, "reconnects", 0)
+          + getattr(a3 if "a3" in dir() else a, "heal_retries", 0))
+open(f"/tmp/verify-heal-{PORT}.log", "a").write(f"{heal_n}\n")
 a.close()
 PYEOF
 )
@@ -787,7 +795,7 @@ PORT = int(sys.argv[2])
 def rep(name, ok_, detail=""):
     print(f"{name}|{'PASS' if ok_ else 'FAIL'}|{str(detail)[:300]}")
 
-a = ac.Agent(PORT).connect()
+a = ac.Agent(PORT, auto_reconnect=True, retry=2).connect()  # 稳态自愈opt-in
 
 try:
     p = a.usage_access()["payload"]
@@ -843,6 +851,8 @@ try:
     rep("usage_stats_badargs", code == "ERR_ARGS", f"code={code!r}")
 except Exception as e:
     rep("usage_stats_badargs", "ERR_ARGS" in str(e), str(e)[:120])
+heal_n = getattr(a, "reconnects", 0) + getattr(a, "heal_retries", 0)
+open(f"/tmp/verify-heal-{PORT}.log", "a").write(f"{heal_n}\n")
 PYEOF
 )
 echo "$U_OUT" | sed 's/^/  /'
@@ -868,6 +878,14 @@ ALIVE=$(adb -s "$DEV" shell 'ps -A -o ARGS' | grep -c "pilotdroid\.Agent" || tru
 [ -x "$RCLI" ] && "$RCLI" -s "$DEV" agent start >/dev/null 2>&1 \
   || adb -s "$DEV" shell "nohup setsid env CLASSPATH=/data/local/tmp/pilotdroid/agent.jar app_process /data/local/tmp/pilotdroid pilotdroid.Agent </dev/null >/dev/null 2>&1 &"
 sleep 1
+
+# 自愈计数哨兵(ms_ce70bab1):重连/重试非零即显形,超预算响亮fail——防静默吞错
+HEAL_TOTAL=$(awk '{s+=$1} END{print s+0}' /tmp/verify-heal-$PORT.log 2>/dev/null)
+echo "== heal-events: ${HEAL_TOTAL:-0} (budget 4; reconnect+retry总和) =="
+if [ "${HEAL_TOTAL:-0}" -gt 4 ]; then
+  echo "HEAL-BUDGET-EXCEEDED: 环境失稳超预算——自愈不再豁免,按fail计" >&2
+  bad "heal_budget" "heal-events=$HEAL_TOTAL > 4"
+fi
 
 echo "== summary: $PASS pass / $FAIL fail / ${SKIP:-0} skip =="
 python3 - "$OUT/verify-$DEV.json" <<'EOF'

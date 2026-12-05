@@ -27,11 +27,17 @@ T = dict(HELLO=0x0001, HELLO_ACK=0x0002, PING=0x0003, PONG=0x0004,
 
 
 class Agent:
-    def __init__(self, port=17932, auto_reconnect=False):
+    def __init__(self, port=17932, auto_reconnect=False, retry=0):
         self.port = port
         self.sock = None
         self.req_id = 0
         self._lock = threading.Lock()
+        # harness级自愈(ms_ce70bab1 t1):retry>0时连接层失败退避重放,
+        # INJECT类非幂等op永不重放(双tap风险),只医流控/查询类。
+        # reconnects/heal_retries计数外暴露——哨兵预算制防静默吞错。
+        self.retry = int(retry)
+        self.reconnects = 0
+        self.heal_retries = 0
         # t6 设计裁量(§141/§142):自动重建与 §4.8 顶替语义本质互斥——
         # 客户端无法区分「瞬态抖动断连」(该重建)与「被新 conn 顶替」
         # (禁重建,否则僵尸复活反顶新 session,乒乓双死,stream_stop 回归
@@ -77,6 +83,23 @@ class Agent:
                     except Exception:
                         pass
                     self.connect()
+                    self.reconnects += 1
+                    # harness opt-in重放:连接层失败且非INJECT时退避重试。
+                    # 注入类(0x0020)双跳风险永不重放;流控/查询幂等可医。
+                    if self.retry > 0 and mtype != T["INJECT"]:
+                        for i in range(self.retry):
+                            self.heal_retries += 1
+                            try:
+                                time.sleep(0.5 * (2 ** i))
+                                return self._call_locked(mtype, payload, flags)
+                            except (BrokenPipeError, ConnectionError,
+                                    socket.timeout, OSError):
+                                try:
+                                    self.close()
+                                except Exception:
+                                    pass
+                                self.connect()
+                                self.reconnects += 1
                 raise
 
     def _call_locked(self, mtype, payload=None, flags=0):
