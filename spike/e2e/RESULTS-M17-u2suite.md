@@ -7994,3 +7994,35 @@ decision-batch①原写「§194-200」而真实积压已§194-208——一字批
 - RUNBOOK-xm.md三步图文(安装点窗/一键授权/在岗验证)+verify-xm.sh一键证法脚本成稿——授权后全自动化;
 - 安全边界诚实声明入册:无网络权限/卸载即完全退出/源码四文件全量在仓。
 ### ④质量纪律:spike级隔离spike/vd-a11y/,不进主仓核心路径;调试密钥在/tmp不进仓。
+
+## §211 t4独立复核:存档公开+VD-a11y命中复现(2026-12-05)
+- **①commit/push完整性pass**:本地HEAD f217733==远端main f2177339逐字一致,git status净,6commit链完整(存档→报告撤稿→ledger五波→物证→vd-a11y);秘密扫描复核:命中行全系LLM-token计量语境非凭据,无泄漏;
+- **②VD-a11y emulator命中亲手复现阳性**:新VD实例did=22(非t3原did=21)上TAP(360,300)注入——logcat GESTURE-DISPATCH rc=true+GESTURE-COMPLETED did=22,注入后Display#22 topResumedActivity=.Settings主页→`settings.intelligence/.modules.search`(APP_SEARCH_SETTINGS intent)——**真导航态变因果链闭合,t3证法独立复现成立**;
+- **③xm runbook走查pass**:安装→授权→验证三步序正确,MIUI倒计时/常通知勿划/零网络权限诚实声明在档,install-r死刑告诫正确;manifest含launcher activity与步骤②描述一致;nit:步骤②依赖app内按钮跳转属未亲验环节(emulator复现走shell直启径)——xm首验时若按钮失效有`am start -a android.settings.ACCESSIBILITY_SETTINGS`兜底,建议runbook补一行;
+- 复核全程只读+emulator spike面,无产品面扰动;本段待commit(用户已授权存档,可归下一批)。
+
+## §212 t5独立终审+ms时代首个公开落地波闭环（2026-12-05，p2)
+
+### 成功率差分逐字复核——独立于t1判决器从原始log重算
+
+- **数字核验**:np 5/5 wp 6/6 与t1报告逐字一致(原始log 11 run逐行重数,非复用sr-verdict.py);
+- **Fisher独立复算**:单侧 p=1.0000 一致(scipy fisher_exact直接调);
+- **ABBA配平核验**:发射序 no/wi/wi/no/no/wi/wi/no/no/wi/wi——交错合规;
+- **中止条款属实**:np前4 run [T,T,T,T] 触发条件成立,预注册停机执行正确;
+- **态泄漏稽查**:判据读回 wifi_on=1 全落在值域内,无 already-on 起跑污染。
+
+### 预注册合规审
+
+- protocol git 史**单commit(4d24c73)无事后修改**——文本在数据收集后未动;
+- 执行偏差两枚t1已诚实登记(手动干预中止/发射序微调),无隐匿;
+- **nit登记**:protocol commit(22:26)与实验执行(~22:41)时间窗相邻——文本先于点火写定(前波),但入库晚于点火数分钟。未来纪律收紧:**预注册文件须先commit再点火**(哪怕文本不变,入库时戳即不可篡改证据)。
+
+### 满口径电池零回归(spike面变更后)
+
+- `cargo test --workspace` rc=0(74+33+5+4+3suites全pass);
+- `cargo fmt --all --check` rc=0;`cargo clippy --workspace --all-targets -- -D warnings` rc=0;
+- vd-a11y为纯spike面(不入主仓crate路径),零回归预期内,电池确认无意外耦合。
+
+### 闭环判决
+
+**全绿——本波ledger commit+push执行(用户存档/公开双授权在案)**。ms时代首个公开落地波:测量范式重建(机数v2.1+成功率差分尺)+存档公开管线+VD-a11y伴生spike四环同波收官。
