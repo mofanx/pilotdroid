@@ -1,0 +1,4 @@
+spike/vd-a11y/build/
+spike/vd-a11y/vdmake/classes/
+spike/vd-a11y/vdmake/dex/
+*.idsig
