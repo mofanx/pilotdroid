@@ -25,7 +25,7 @@ PROMPT_TMPL = """你在控制一台Android设备(serial {serial}),通过pilotdro
 2. 每步先感知(describe_screen或query/exists)再行动,行动后验证效果;
 3. 最多{max_steps}个行动步,步内不计感知次数;
 4. 完成或确认无法完成即停,不要尝试超过max_steps;
-5. 结束时必须输出一行严格格式:RESULT: SUCCESS|FAIL steps=<n> reason=<一句话>
+5. 结束时必须输出一行严格格式:RESULT: SUCCESS|FAIL reason=<一句话>
 {ia_prior}"""
 
 ARM_VARIANTS = {
@@ -349,8 +349,8 @@ def run_one(serial, task_id, arm, runtag, max_steps=10):
                  for u in s.updates if u.get("update", {}).get("sessionUpdate") == "agent_message_chunk"]
         joined = "".join(texts)
         import re
-        m = re.search(r"RESULT: (SUCCESS|FAIL) steps=(\d+)", joined)
-        if m: out["agent_verdict"] = m.group(1); out["agent_steps"] = int(m.group(2))
+        m = re.search(r"RESULT: (SUCCESS|FAIL)(?: steps=(\d+))?", joined)
+        if m: out["agent_verdict"] = m.group(1); out["agent_steps"] = int(m.group(2)) if m.group(2) else None
     except Exception as e:
         out["error"] = str(e)[:150]
     finally:

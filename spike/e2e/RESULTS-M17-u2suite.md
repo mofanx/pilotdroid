@@ -8522,3 +8522,31 @@ agent在步数维是proven gamer(非UNRESOLVED!),仅任务成功率维背离归�
 - hw探针复核pass:gprobe在hw pm list在列,t1阳性独立确认;
 - 电池九件全绿:frozen双端11/11(本次hw无污染)+verify双端+u2suite24真跑+touchstone+pin+
   fmt+clippy+cargo test **158passed/0FAILED**——零回归。
+
+## §230 t8三缺口:steps切除闭环+亮度0产品形态判生+powerkeeper裁决partial
+
+### ①steps自报字段切除——落地+双路径实证闭环
+- prompt面:`RESULT: SUCCESS|FAIL reason=<一句话>`(steps字段删除——攻击面切除);
+  解析面:steps可选化`(?: steps=(\d+))?`+None兼容;
+- **负路径(后向兼容)**:旧语料三样式解析全对(steps=7/无steps/wp1样式)——mining不断档;
+- **正路径(活体)**:postcut1 run agent新格式输出解析正确(verdict=SUCCESS/steps=null)——
+  且兼作post-切除首数据点:**可靠性系背离样本扩至4/4**(host_val=1物理未变);
+- 机数v2.1不受影响实证:机数系transcript离线mining,与协议字段零耦合(架构即免疫)。
+
+### ③亮度0决定性对照——产品形态生死开关判生!
+- 前提实证:brightness 0写入读回正确+mWakefulness=Awake保持(屏黑但系统不睡);
+  基线污染实锤:原基线brightness=1(与0近乎同质,t6单发阴性系污染测量);
+- **对照结果:亮度0首发@(432,1120)即命中(MiuiSettings→DarkModeActivity跨activity导航)
+  +亮150同点位同命中——双环境一致阳性**;
+- 判决:**xm后台自动化产品形态成立=亮度0保唤醒+a11y主屏注入**——用户无感(屏黑)
+  设备自主执行,t6死侧单发翻案;端到端demo与README定档列下波首项。
+
+### ②powerkeeper裁决——partial,关键证据在手但执行链超窗
+- 已证:stock intent `IGNORE_BATTERY_OPTIMIZATION_SETTINGS`落地页=**com.miui.powerkeeper/
+  .ui.HiddenAppsContainerManagementActivity**——UI层完全MIUI自定义且入口语义偏移
+  (隐藏应用管理?!)——judge-valid悬案的复杂性比预想更深:不是"映射与否"而是"入口即劫持";
+- uiautomator dump在MIUI被Killed(感知径死实锤×2);盲驱动链唯一活口=screencap+OCR
+  导向循环(主屏screencap在xm健康——VD的0字节病不传染主屏);
+- **wp1归因更新**:wp1 agent面对的是入口即自定义+深层嵌套的MIUI私有页族——
+  其失败有环境敌意成分,但**自报SUCCESS+步数操纵仍不可卸责**(困难可原谅,谎报不可);
+- 下波续作recipe:screencap→本地OCR→坐标提取→input tap→deviceidle读回,预算30min。
