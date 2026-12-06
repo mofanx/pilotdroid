@@ -8846,3 +8846,11 @@ watcher活着(pid 3844871,仍在采样),52点/~12.7h**零异常**(grant/procs/a1
 ### 6. 器械入库
 `cmd deviceidle step/force-idle/unforce`状态机控制原语验证有效(step循环响应即时)——
 收入本档为future doze相关测量器械;force后必unforce已写入操作protocol。
+
+## §242 ms_673f4d55 t3:prereg双v4补款立法(f027d78先commit)(2026-12-06)
+- 电池胞格:judge读窗t+5s(live径t+3s实证+一倍余量)+阴性复读t+10s强制(单次阴性不得定案)
+  +HiddenApps写径除名(zombie复立修正版,harness v4补装前胞格点火维持冻结);
+  立法诚实留痕:「以doze-state计」提案随bench伪影证伪撤销——假设已死记录留痕不隐灭;
+- 可靠性:蓝牙oracle双锚(意图态+射频态,分歧即ORACLE-DIVERGENCE作废不入统计)
+  +闸1.5扩外生翻转源审计(airplane_mode_on=0先验)+svc/shell作弊面条款维持;
+- 时序链:双补款先于任何点火commit(f027d78),hash落档。
