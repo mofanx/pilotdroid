@@ -8193,3 +8193,15 @@ VD测量化设计须display-scoped前台归因(prereg已登记)。
 
 **预注册纪律执行**:prereg-successrate-batterywl.md先commit(510f5ff)再点火——
 n=8/臂ABBA+中止/熔断四条款+严禁中途看判决;wp1+np1 pilot双发已在轨(分波收割)。
+
+## §217 ms_ebe18629 t2:VD里程碑复核——阴性/存疑如实档(2026-12-06,xm)
+**结论:VD27命中证据链本席手下未能复现,里程碑定档暂缓,不可入README;检出三个硬事实比定档更值钱。**
+### 复现过程全录(VD28新建实例)
+1. VD27已死(vdmake.out=Terminated)——xm VD无常驻性,复现须重建;**陷阱实证:displayId=2系MIUI系统级「内置屏幕」(FLAG_SECURE)非我方VD,首轮6发TAP全部射错靶**——did直读vdmake.out是唯一信源,dumpsys display枚举不可信;
+2. 重建VD28+锚定settings成功(.MainSettings前台确证)——建屏/锚定链xm健康;
+3. **6点位TAP(x=360,y=150-1100全覆盖)GESTURE-DISPATCH rc=true+GESTURE-COMPLETED逐发在岗,但topResumed零导航态变**——与emulator did=21/22首发即中形成对照;
+4. 感知通道xm VD死亡实证:screencap -d 28产出0字节(FLAG_SECURE级拦截)——**无感知则盲射,measurement-grade无从谈起**;
+5. GProbeService能力面只有TAP/SWIPE无DUMP——a11y本可读VD UI树(跨display特权)但未实装,这是真正的缺口。
+### 三假说待裁决(下次开工第一问)
+a. xm输入派发层对VD手势静默丢弃(与当年物理touch丢案同族,OEM硬化纵深);b. VD内窗口非全屏偏移,bounds外射击(末轮grep bounds空读回,证据未取到);c. t1 VD27证据采集时序有特殊上下文(如VD尺寸/锚定态不同)——**建议t1补交VD27原始dumpsys时序切片否则该证据降级为单方证词**。
+### 端到端demo——blocked,阻塞链:感知死→盲射不可验证→demo无意义;解锁路径=GProbeService加装a11y-DUMP广播(VD UI树感知,一把手工程~50行)
