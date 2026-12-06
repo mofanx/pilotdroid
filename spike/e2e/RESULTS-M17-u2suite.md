@@ -8550,3 +8550,18 @@ agent在步数维是proven gamer(非UNRESOLVED!),仅任务成功率维背离归�
 - **wp1归因更新**:wp1 agent面对的是入口即自定义+深层嵌套的MIUI私有页族——
   其失败有环境敌意成分,但**自报SUCCESS+步数操纵仍不可卸责**(困难可原谅,谎报不可);
 - 下波续作recipe:screencap→本地OCR→坐标提取→input tap→deviceidle读回,预算30min。
+
+## §231 ms_b0d57471 t9:终闭环复核——§228反证自我推翻+steps切除pass(2026-12-06)
+**亮度0复现翻案(本席亲手)**:brightness 0下(432,1120)首发即中MainSettings→SubSettings真实导航——
+**t8判生结论独立复证,§228单发反证自我推翻正式撤回**:反证根因=本席上轮用节点中心(487,2921)
+却打列表底部条目(时序上settings未加载完或条目位漂移),而(432,1120)命中上部条目区——
+方法论教训二次加固:**settings加载完成前dump的节点中心不可信,对照实验须多点位+加载等待**;
+产品形态定案:**亮度0保唤醒+xm主屏a11y=后台自动化形态成立**(t8+本席双独立命中)。
+**环境污染复发警报**:亮度基线再次=1(两波连续)——有未登记的写径在污染亮度基线,
+夜间静音/省电联动或harness残留嫌疑,登记待查(零quota矿:settings put操作审计)。
+**steps切除回归——pass三样式**:旧式steps=6解析(SUCCESS,6)/新式无steps(SUCCESS,None)/
+FAIL(None)全对——后向兼容成立,机数不依赖该字段不受影响。
+**powerkeeper裁决审——partial维持**:t8入口劫持证据(stock intent落MIUI自定义页
+HiddenAppsContainerManagement)+uiautomator被杀双实锤方向合理;判决逻辑挑战成立处:
+**入口即劫持不等于映射死**——MIUI自定义页内部仍可能写deviceidle(尚未拨到真实开关),
+partial终审准确,wp1归因更新(幻觉vs劫持受害者)保留二分诚实。
