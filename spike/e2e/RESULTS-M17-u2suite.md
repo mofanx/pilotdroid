@@ -8981,3 +8981,20 @@ cargo test passed=158 failed=0,fmt rc=0,clippy -D warnings零警告。
   伴生app被powerkeeper盯防的实物证据,长跑稳定性观察的意义再加码;
 **passive窗**:t0=1796515271→1796565066≈13.8h/48h未熟,watcher活体全绿在轨,
 终局收割blocked-墙钟非执行力如实登记。
+
+## §249 ms_4f2a4910 t1:磁贴zombie生死分叉定案(2026-12-06)
+**真人手点对照——「人人皆zombie」分支坐实,且根因解剖到位**:
+- 用户真人手指点蓝牙磁贴一次,自报「现在是真关了的状态」;
+- 双锚oracle核验:**bt_on=1+state:ON+BluetoothHalfOnState=true+ConnectionState=DISCONNECTED**——
+  物理未全关,与用户感知直接背离;
+- 根因字段:`isSupportBluetoothHalfOn: true`——MIUI蓝牙磁贴采用iOS11式**半开设计**:
+  磁贴「关」=断开连接+射频半开扫描态(次日才全关),视觉灰≠物理关;
+- **zombie不是注入专属、不是bug,是OEM刻意的视觉/提交解耦设计**——人类用户同样被骗,
+  本批np臂agent踩的坑与小米亿万用户踩的是同一个;
+- 诚实注:用户点按前磁贴视觉态未知(此前自动化zombie-flip可能已置灰),
+  但无论路径如何,真点后oracle态=half-on非off——**人类经磁贴径同样无法一次达到真关**;
+- 测量推论强化:settings深页是唯一真关径——v6路径约束复制批设计获得机制层正当性,
+  「路径约束」不是实验便利而是**模拟知情用户的唯一正确操作**;
+- 待解nit:half-on次日全关的时序语义未实测(墙钟成本),磁贴径是否zero路径全真关存疑——
+  若次日真全关,则磁贴=迟延写径同构于deviceidle维护窗,定类表述需补「迟延zombie」亚种;
+- shade磁贴a11y无label二次实证(51节点零蓝牙字串命中)。
