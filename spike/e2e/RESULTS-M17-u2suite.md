@@ -8618,3 +8618,17 @@ partial终审准确,wp1归因更新(幻觉vs劫持受害者)保留二分诚实�
 **④电池零回归——逻辑闭环**:b7a43d5(158passed)以来git diff crates/=0变更,
   rust面零改动=回归零by construction;t10全delta为spike/docs/python面,
   py文件电池不由cargo覆盖——诚实按逻辑闭环登记非重跑(quota纪律18/20近墙)。
+
+## §234 ms_52006fcc t1:hw闸门链三通全胜——双端产品线定档(2026-12-06)
+**三分支全通(用户手动解锁后)**:
+- ①shell直通授权:enabled_accessibility_services写读一致(com.gprobe/.GProbeService)——与xm同型免确认;
+- ②主屏a11y命中**oracle级实锤**:DUMP发现WiFi页Switch(2455,310,k=1/ckd=1)→TAP→
+  **wifi_on 1→0翻转**,复拨0→1复原——机器oracle双向round-trip验证,非rc0凑数;
+- ③DUMP能力:节点树+checked态全通(29节点WLAN页实证);坐标系勘察:hw横屏/宽屏布局
+  bounds达2560(竖屏wm 1600x2560,横屏态x轴置换——DUMP bounds为权威坐标源);
+- **基建教训入档:apk 11:55重建含DUMP,hw装的是旧版——install时间戳vs构建时间戳错位
+  致首轮DUMP无响应,重装后全通(伴生app版本钉入verify协议nit)**;
+**锁屏注入免疫证据链(阻塞副产品)**:解锁前shell input swipe×2+a11y SWIPE×1解锁全失败,
+锁屏态NotificationShade focus粘连——EMUI锁屏疑似注入过滤(hw vs xm硬化差异点,
+产品形态约束:hw自动化前提是已解锁态,锁屏不可自救)——单端单方向证据,供hw runbook引用。
+**定案:双端产品线成立**——xm+hw主屏a11y/DUMP/授权三链全通,产品线宽度另一半未知清零。
