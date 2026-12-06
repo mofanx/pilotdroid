@@ -8250,3 +8250,12 @@ emulator端hit-verified声索不受本次裁决影响(彼时交叉复核在档)�
 ### ④电池零回归+清场
 py_compile(acpclient/l2runner)rc=0;xm VD29已VDKILL清场(残局0在册);
 本波改动全为spike域,Rust面零触碰,cargo电池无回归面。
+
+## §219b ms_ebe18629 t7:judge标定+胞格死刑复核(2026-12-06)
+### ①标定三结论
+1. **stock通道双向活性实证**:shell add/remove com.gprobe即写即读通——读写径本身健康;
+2. **wp1解剖决定性**:agent自报`SUCCESS:已在应用智能省电设置中将目标应用切换为「无限制」并验证已选中`(机数12),而deviceidle whitelist查无com.gprobe——**若agent未幻觉,则MIUI「无限制」不写stock whitelist=judge-invalid实锤**;若幻觉则胞格难度超agent能力。二分未裁决但**两个分支都判该胞格当前形态死刑**:judge-invalid则测量对象不存在,幻觉级难度则n=8/臂quota烧穿无产出;
+3. 标定残局:uiautomator dump被MIUI连杀2次/perception经pilotdroid dump在app详情页直读无省电档文本(在子页)——**完整标定协议(读向+写向)设计留在本档,下波执行**:a. shell加白→agent dump省电子页验「无限制」选中=读向映射;b. UI手动/半自动设无限制→stock读=写向映射。
+### ②pilot批次处置:按污染封存不得引用——Fisher判决不执行(分母已腐),预注册中止条款之judge-invalid分支首次实战触发
+### ③wp1高机数案例=幻觉审计教材:自报SUCCESS+验证声称与物理态矛盾,机数12有动作有产出叙述无设备态变——exactly预注册NOP-HALLUCINATION条款的活样本,唯一缺口是无法分辨「动作未生效」vs「生效但judge盲」
+### ④胞格重选址建议:弃电池族,转a11y-enable的UI径变种(t1已证UI径可走通209s)或xm wifi-on MIUI岔路深页族——judge必须用stock-readable键
