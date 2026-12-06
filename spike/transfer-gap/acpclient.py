@@ -13,8 +13,11 @@ class AcpSession:
     def __init__(self, cwd, model=None, logpath=None):
         cmd = ["devin", "acp", "--process-model", "in-process"]
         if model: cmd += ["--model", model]
+        # §217僵尸根因焊死:text=True默认strict UTF-8——agent输出非UTF-8字节时
+        # stdout迭代器UnicodeDecodeError逃逸_readloop线程→session挂死僵尸化(run1实证)
         self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL, text=True, bufsize=1)
+                                  stderr=subprocess.DEVNULL, text=True, bufsize=1,
+                                  errors="replace")
         self.rid = 0
         self.log = open(logpath, "a") if logpath else None
         self.cwd = cwd
