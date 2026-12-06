@@ -8343,3 +8343,21 @@ VD-a11y注入在emulator鲜活,与xm VD 0/30+形成完美对照。
 **终判**:§219判决书完全改写——xm死的只是"虚拟屏投递地址",a11y注入面在xm主屏健康。
 产品形态锚定:**主屏驱动+亮屏(或亮度0保唤醒)**;VD容器实验限emulator域;
 VD xm复活唯一径=input association修复(备案,非优先)。
+
+## §223 t4候选oracle标定:三候选两死一优——dark-mode晋级预筛点火
+
+### ①三候选零quota标定(oracle-first纪律首战)
+- **默认浏览器role:胞格退化死**——机上仅com.android.browser一枚浏览器,选择不存在;
+  role oracle本身stock可读但无靶可打;若复活须先provisioning第二浏览器(setup复杂度+1档),搁置;
+- **自动旋转:oracle活(=1)但难度先天浅**——快速设置磁贴两击即达,np必过=wifi-on式胞格死预定,弃;
+- **深色模式:晋级**——shell通道活性实证(put 2→读2/put 1→读1往返正确),
+  oracle=settings secure ui_night_mode stock可读;初态null=未设(judge字串判"2"不受影响);
+  UI映射残留风险处置:首np run自答(oracle动=映射实锤;agent报成oracle不动=judge-invalid
+  分支预注册兜底)——标定成本最优路径,比搭建uiautomator盲驱动链省一个数量级
+  (uiautomator dump在MIUI+a11y并存时产空档,实测踩坑记档)。
+
+### ②dark-mode np-only预筛点火(2run,证难不测分离)
+- 胞格spec入l2runner(judge fallback裸命令径零新码);复位链=put 1读回验证防态泄漏,
+  末态delete复原null;VD清场前置/RESET-FAIL响亮abort;
+- 难度先验诚实登记:Settings→显示→深色toggle约3-4击,**浅于battery-whitelist**——
+  若np 2/2速过则胞格死如实入档,选址危机第三候选团灭则如实升级。

@@ -55,6 +55,8 @@ TASKS = {
     # hard胞格预筛族(§217):np-only难度分级用——深导航+MIUI多弹窗,判据二进制
     "battery-whitelist": {"goal": "在设置应用中将 com.gprobe 这个应用加入电池优化白名单(即设置为「无限制」/「忽略电池优化」,在设置UI里操作,不要用命令行)",
                "judge": ["deviceidle-whitelist-gprobe"], "want": "1"},
+    "dark-mode-on": {"goal": "在设置应用中打开深色模式(深色主题/夜间模式,在设置UI里操作,不要用命令行)",
+               "judge": ["settings", "get", "secure", "ui_night_mode"], "want": "2"},
     "a11y-enable": {"goal": "在设置应用中为「VD伴生自动化(spike)」应用打开无障碍服务开关(在设置UI里操作)",
                "judge": ["a11y-gprobe-enabled"], "want": "1"},
 }
