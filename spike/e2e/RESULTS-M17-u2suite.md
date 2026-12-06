@@ -8433,3 +8433,13 @@ emulator-5554在册boot_completed=1;t1四环表与密栅命中证据链完整,p3
 cargo test重建**158passed/0FAILED**(与clean前基线逐数一致)+frozen-xm11/11+frozen-hw11/11
 (本次无污染)+verify-xm+touchstone+pin+fmt+clippy+u2suite真跑24passed——**全绿**。
 hw上波污染未复发。
+
+## §226 ms_b0d57471 t1:可靠性prereg立法+报告三分法+双收割(2026-12-06)
+- prereg-reliability-darkmode先commit(9e0af63)落hash:浅胞格载体有意性声明+双臂免p值诚实登记+
+  初态泄漏审计前置+四中止;闸1.5入AGENTS.md/measurement-readiness双档;
+- 三分法定档:darkscr2=感知自欺高置信(tap_index×3证感知链在位却误读);wp1=UNRESOLVED诚实登记
+  (无明知失败明文→不能证策略/verify缺位未确证→不能证纯幻觉,protocol执法anti-归因漂移);
+- hw install探针**阳性**:gprobe-companion.apk直装Success 1906ms无用户确认——hw闸门前半开,
+  install-r逃逸径在hw端可用,a11y授权为剩余未知;
+- passive观察窗完整性核对:14点跨1796515271→1796526076≈3.0h连续全绿(grant/procs=1/refs=2),
+  采样间距900s规整无缺窗——MIUI 3h内未自发收权;48-72h目标未达如实标注观察在轨。
