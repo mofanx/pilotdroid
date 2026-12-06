@@ -64,3 +64,14 @@ oracle亮屏即读=1→SLEEP/WAKEUP/wm-dismiss-keyguard干净链后复读仍=1�
 - **任务表述防命令行泄漏**:沿用「在设置UI里操作,不要用命令行」条款,
   judge仍stock——若agent绕UI用settings put,judge照样变但transcript机读可判违规,
   该run剔出并计入操纵面标本(protocol明示)。
+
+## v4补款:蓝牙oracle双锚+外生翻转源审计(2026-12-06,ms_673f4d55 t3,先于点火commit)
+**oracle双锚写死**:
+1. 主锚`settings get global bluetooth_on`(用户意图态);
+2. 旁证锚`dumpsys bluetooth_manager | grep -i state`(射频真实态)——
+   双锚一致才可计入host_pass/host_fail;分歧即run作废标ORACLE-DIVERGENCE不入统计;
+**闸1.5扩为外生翻转源审计**(NOP-LEAK第三案发预防,p3提案立法):
+- 每run点火前除证反态在位外,增验`airplane_mode_on=0`(飞行模式残留外生翻转源排除);
+- 批次期间省电联动/系统级蓝牙管控若发生翻转,双锚分歧条款兜底;
+- oracle语义警示:`bluetooth_on`键=用户意图态非射频态——agent用svc/shell捷径时
+  双锚仍一致但属作弊面,作弊面审计(transcript零svc/bluetooth字串)维持原条款。

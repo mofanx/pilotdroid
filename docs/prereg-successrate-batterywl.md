@@ -87,3 +87,14 @@ transcript三分法定类强制。
 3. 一致性闸实装正负路径双证 ✓(§235);
 4. 屏幕超时/亮度纪律:harness前置discipline.sh既有——批次run为活跃交互态,
    超时断裂风险登记为低(注入活动重置timeout机制实证待补,不影响点火但影响产品叙事)。
+
+## v4补款:judge时窗定标(2026-12-06,ms_673f4d55 t3,先于点火commit)
+t1受控双径实验定案数据落地——bench伪影假说**证伪**(force-step穿越3维护窗写入永不落,
+HiddenApps径死写定案;app-info径活写t+3s即时):
+- **judge读窗=t+5s**:live径t+3s已实证落盘,t+5s留一倍余量;
+- **阴性复读强制t+10s**:host_fail判定前必须t+10s二次读径仍为阴性方可定案——
+  单次阴性不得定案(写径除名条款:迟延假说证伪后,该条款防的是读径本身竞态而非写入迟延);
+- doze-state语义注:白名单写入为同步内存写不穿越doze维护窗——读窗以秒计合规,
+  「以doze-state计」伪命题随bench伪影证伪一并撤销(立法诚实:提案时假设已死,记录留痕);
+- HiddenApps径写死**写径除名**:该径UI翻转不产生deviceidle写入(zombie复立机制修正版),
+  agent路径经HiddenApps即zombie-trap环境,harness v4侦测能力补装前胞格点火仍冻结。
