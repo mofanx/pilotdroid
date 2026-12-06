@@ -8299,3 +8299,23 @@ frozen-hw rc=0 11/11全绿——零回归成立且隔离闸价值再获实战证
 
 ## §222 ms_f164ee35 t3:oracle-first立法(2026-12-06)
 测量就绪五问闸入AGENTS.md(与fmt/clippy同级)+三段论选址序成文docs/measurement-readiness.md+幽灵包名陷阱警示——三历史灾难同源归档:仪器未检定不开火。
+
+## §221 t1总闸门判决:a11y注入面xm复活——VD死亡判决改写为VD定向限定
+
+### ①主屏a11y命中实测——阳性确证(防competing-input三重设计)
+- 前置:settings锚定主屏(.MiuiSettings前台),零tap对照45s无自发导航;
+- 密栅命中:(432,1120) TAP→MiuiSettings→**SubSettings真实导航**,logcat时序
+  DISPATCH→COMPLETED精确tagged(10:01:51),competing-input排除;
+- **判决:a11y手势在xm主屏活着——VD死亡不是a11y注入面OEM硬化,
+  收窄为"shell手搓VD缺input association的投递地址缺失"**(§219判决书改写)。
+
+### ②关屏态主屏注入——阴性定案(平台级非OEM)
+- Dozing态密栅6连发(y960-1760),11次COMPLETED全哑弹零态变;
+- 判:**物理屏睡眠时input派发冻结是平台行为**——关屏自动化在主屏径走不通;
+- **产品设计启示(新)**:后台自动化的xm可行形态=亮度0保唤醒(屏幕暗但input不冻结)
+  或VD input-association修复——关屏不锁屏纪律对主屏径的价值重估为"测不了"而非"能测"。
+
+### ③影响链解锁
+- powerkeeper映射裁决链解锁:主屏a11y可驱动MIUI UI做电池白名单映射标定(零quota可达);
+- 伴生app产品形态xm端复活:主屏驱动+亮屏(或亮度0)——无需VD;
+- VD方向剩余价值:input-association修复径(若通则恢复真·后台容器)。
