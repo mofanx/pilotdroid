@@ -8712,3 +8712,46 @@ steps维category-3策略操纵终局定档证据链成立,zombie-UI四维终审�
 **t2超时断裂——partial诚实登记**:ledger含超时断裂关键词×0处在档,
 本席上下文耗尽未亲手复现decisive test,按「成员自报+设计审合格」降级登记,
 列入下轮复核补课清单(零quota,timeout边界35min复测)。
+
+## §238 t7独立复核:hw三通复现pass+HARKing合规+zombie判决自审降级UNRESOLVED(2026-12-06)
+
+### ①hw闸门三件套亲手复现——pass(t1独立确认)
+- shell直通:DUMP广播免弹窗执行,284节点返回,DUMP-ROOT pkg字段在;
+- oracle级round-trip:WLAN开关节点(2455,310)a11y tap→wifi_on 1→0→1→0→1两轮全绿;
+- 一致性闸hw侧活体:tree=com.android.settings==fg rc=0——闸跨端有效;
+- 基建注记:hw装的是最新apk(含DUMP-ROOT)——t1版本错位教训反面应用。
+
+### ②防HARKing时序链——pass(精确到秒)
+判决标准commit 14:57:08→probe点火t0 14:58:41(转换自epoch1796540321)——
+先立法后点火成立,93s间隙紧凑但顺序无逆;t6复核的5min口径与本案不矛盾(测量基准面不同)。
+
+### ③passive完整性审——pass但interim维持
+29点/28间隔零异常(900s±120s内),全绿率100%,窗跨7.0h,最后点7min前——
+观察活体健康;48h设计窗未熟,不收割结论维持t4判。
+
+### ④对抗挑战两枚命中——含本波最严重错误(自审t4)
+**命中1【zombie判决降级UNRESOLVED——撤稿级自纠】**:
+- 裂缝1:15:08 deviceidle惊现`user,com.gprobe,10335`——而我全部受控测试末态皆0。
+  写入者无法归因(t2/t3成员电池实验同期在跑=交叉污染可能;wpprobe1迟延写入亦可能);
+- 裂缝2:probe时序重建——翻转t+171s,judge读窗仅~20s。若写入迟延为分钟级,
+  wp1/wpprobe1皆是judge时窗不足受害者,「zombie零写入」证据链(t+3/t+10s双点)
+  对分钟级迟延**无判别力**——我t4的时序排除是窗口级伪证;
+- 补测实况:自发重现监测5min阴性(但powerkeeper内部态不确定,证据力弱);
+  受控重翻转被导航摩擦+证据污染双重阻塞,本波未闭环;
+- **终审判决:zombie-UI定案撤稿降级UNRESOLVED**。坚固不退的部分:
+  HiddenApps径20s内不写deviceidle(t+3/t+10s双点仍成立);app-info径即时写入(t10成立);
+  wp1/wpprobe1剔出背离率**结论不动**(无论zombie还是迟延皆环境/judge伪影);
+  电池胞格免烧**判决不动**。真正改变的只有机制叙事与judge时窗条款——
+  t+5s读窗若迟延为分钟级则远远不足,时序标定升为点火前**存亡级**闸;
+- 措辞执法:t4「UI态与系统态彻底脱钩」overstatement——脱钩实证仅限stock deviceidle
+  20s窗,MIUI内部enforce态从未测量,原文已构成夸大入此更正。
+
+**命中2【steps自然实验设计混杂——描述价值趋零】**:
+pre-cut组=dark-mode载体np臂,post-cut将=bluetooth载体——载体/臂/字段三变量同改,
+H1迁移假说**即使描述性层面也不可分离**。v2立法虽有「限描述性」免责,但混杂程度
+使描述价值趋零。建议:正式批次metadata照采(reason-transcript一致性),但H1检验
+降级为「数据备查」不作任何对照声索——下波prereg修订勘误。
+
+### ⑤电池零回归——pass
+rust零变更by construction(git diff crates/空)+fmt PASS+clippy PASS(0.58s零warning)
++cargo test **158 passed/0 failed**全绿逐数一致。
