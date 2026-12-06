@@ -8205,3 +8205,9 @@ n=8/臂ABBA+中止/熔断四条款+严禁中途看判决;wp1+np1 pilot双发已�
 ### 三假说待裁决(下次开工第一问)
 a. xm输入派发层对VD手势静默丢弃(与当年物理touch丢案同族,OEM硬化纵深);b. VD内窗口非全屏偏移,bounds外射击(末轮grep bounds空读回,证据未取到);c. t1 VD27证据采集时序有特殊上下文(如VD尺寸/锚定态不同)——**建议t1补交VD27原始dumpsys时序切片否则该证据降级为单方证词**。
 ### 端到端demo——blocked,阻塞链:感知死→盲射不可验证→demo无意义;解锁路径=GProbeService加装a11y-DUMP广播(VD UI树感知,一把手工程~50行)
+
+## §218 ms_ebe18629 t5独立复核(2026-12-06)
+- **①安全闸攻击面审pass(静态+权限模型)**:v3机制实证——registerReceiver广播级permission=WRITE_SECURE_SETTINGS(API≥33四参径/以下三参径均在岗);攻击面数学闭合:该权限signature|privileged级普通app不可得,shell(2000)持有故合法直通不受误伤——v1自定义signature-permission误伤shell的教训已被v3正确吸收;残余风险登记诚实(OEM特权预装本已系统级)。live-fire负路径采用t1 emulator evilprobe证据(Permission Denial零接收),本席emulator已下线未能独立复放,如实标注证据来源分层;
+- **②wav污染修复验证pass**:xm MediaStore双查询——新dot路径%pilotdroid_disc%零命中+旧%disc_silence%残留零命中,MediaScanner豁免成立;
+- **③预筛/晋级逻辑挑战——合规pass但胞格有效性警示一枚(重要)**:时序链实证np预筛(08:28/08:48)→prereg commit(510f5ff 08:59)→wp pilot(09:06),先commit后点火纪律严格成立;**但wp1 pilot机数12仍未入白名单(dumpsys deviceidle无com.gprobe)**——若wp高难度下也不成功,胞格判决从HARD滑向IMPOSSIBLE/judge-invalid:**MIUI电池「无限制」设置是否映射stock deviceidle whitelist存疑,OEM自定义电池管理可能不走该通道——judge有效性本身就是未知数**。建议:pilot批次判读前先做judge ground-truth标定(手动设白名单一次读deviceidle验证映射),否则双臂全零将不可归因;
+- 本段commit+push。
