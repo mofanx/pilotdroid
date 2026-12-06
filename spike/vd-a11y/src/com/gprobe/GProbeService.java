@@ -71,6 +71,8 @@ public class GProbeService extends AccessibilityService {
         Log.i(TAG, "DUMP-BEGIN");
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) { Log.i(TAG, "DUMP-END n=0 rootnull"); return; }
+        CharSequence rp = root.getPackageName();
+        Log.i(TAG, "DUMP-ROOT pkg=" + (rp == null ? "null" : rp.toString()));
         walk(root, 0);
         Log.i(TAG, "DUMP-END n=" + dumpCount);
     }
