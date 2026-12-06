@@ -42,8 +42,16 @@ public class GProbeService extends AccessibilityService {
         rx = new Rx(this);
         IntentFilter f = new IntentFilter();
         f.addAction("com.gprobe.TAP"); f.addAction("com.gprobe.SWIPE");
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(rx, f, Context.RECEIVER_EXPORTED);
-        else registerReceiver(rx, f);
+        // P0安全闸(§217):broadcastPermission=signature级——无permission的sender投递被拒,
+        // 合法shell直通是否过闸为实证问题(负路径evil-probe/正路径shell双实证)
+        // P0安全闸v3(§217):WRITE_SECURE_SETTINGS作broadcastPermission——
+        // shell(uid2000)天然持有该signature|privileged特权→直通无阻;
+        // 三方流氓app永不可获(protectionLevel拒绝普通声明)→系统级Permission Denial拒投。
+        // 实证史:v1 signature自定义permission把shell也误伤(2000不持signature);
+        //        v2 run-as同uid径死于selinux runas_app域(RC=255无输出)。v3为实证最优解。
+        // 残余风险登记:OEM特权预装软件理论上可持WRITE_SECURE_SETTINGS——彼本已系统级,接受。
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(rx, f, "android.permission.WRITE_SECURE_SETTINGS", null, Context.RECEIVER_EXPORTED);
+        else registerReceiver(rx, f, "android.permission.WRITE_SECURE_SETTINGS", null);
         try {
             Intent fg = new Intent(this, FgService.class);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(fg); else startService(fg);

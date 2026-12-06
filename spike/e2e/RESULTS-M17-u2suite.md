@@ -8126,3 +8126,49 @@ RUNBOOK-xm.md重写:用户必做=安装点一次「继续安装」(10秒);a11y�
 
 cargo test rc=0(9套件全ok)/fmt rc=0/clippy -D warnings rc=0——python/shell/docs面
 变更无crate耦合,电池确认。
+
+## §217 安全闸P0+wav污染+VD预研+Shizuku备案+hard预筛(2026-12-06,p2)
+
+### ①gprobe广播安全闸——v3 WRITE_SECURE_SETTINGS方案实证闭合(产品化P0闸)
+
+- **实证史(对抗自己两轮)**:v1 signature自定义permission→负路径完美(evil盗播系统级
+  Permission Denial)但**shell(uid2000)不持signature被误伤**,正路径死;
+  v2 run-as同uid径→selinux runas_app域绞杀(am RC=255零输出)死;
+  **v3 WRITE_SECURE_SETTINGS作broadcastPermission:shell天然持有直通,三方app永不可获**;
+- emulator正负路径双实证:shell TAP→GESTURE-DISPATCH rc=true;evil-probe盗播→
+  BroadcastQueue Permission Denial,gprobe零接收;
+- **xm在机更新零弹窗**(同签名重装免确认,成本模型再降)+授权跨重装存活+TAP did=27 rc=true;
+- 驱动端零改动:shell直通格式不变,verify-xm.sh等既有调用面全兼容;
+- 残余风险诚实登记:OEM特权预装软件理论可持WRITE_SECURE_SETTINGS(彼本系统级,接受);
+  did=-1落主屏物理可行——生产化前须加VD白名单校验(RUNBOOK安全模型章已披露);
+- evilprobe负路径陪练apK建制化入库(异签名命门:同签则测试无效)。
+
+### ②静默wav污染修复——dot路径豁免实证
+
+- 污染实证:/sdcard/disc_silence.wav被MediaScanner索引(emu+xm双端Row:0实锤);
+- 修复:落/sdcard/.pilotdroid_disc/(dot路径)+双端清污重扫No result;
+- **豁免实证:显式scan广播指向dot路径仍不入库**——MediaScanner跳过dot目录实锤。
+
+### ③VD测量化预研——prereg-vd-container.md成稿(未点火)
+
+容器性质论证:新建VD=出厂级纯净初态(UI冻结退化为恒真)+Dozing照跑+环境污染隔离+
+分辨率可控;反证义务登记三枚(a11y径≠input径口径不可对读/启动行为分叉/OEM封堵风险);
+H1效度预跑→H2成分分离两阶段设计,点火闸=VD-scoped runner+感知径实装。
+
+### ④Shizuku备案档案定稿(docs/shizuku-archive.md)
+
+故障态韧性定位终稿:价值不在能力面在部署形态(断连窗口机上特权执行手);
+成本边界:重启后手动再激活+安装窗+攻击面+1;触发器四条(无线形态/Google收紧shell/
+设备端自治实证/用户要求)驱动复议,日常不维护。
+
+### ⑤VD残局污染发现——app-current全局读跨display
+
+预筛首射4/4全被ui_freeze合法拒发(零quota损失):VD27账号activity残局使
+app-current报com.xiaomi.account非桌面——**app-current跨display归并读,VD残局污染
+主屏测量初态断言**。处置:pkill VdMake收VD+force-stop清场入发射器前置;
+VD测量化设计须display-scoped前台归因(prereg已登记)。
+
+### ⑦a11y长跑passive观察在轨
+
+72h×15min循环,首数据点grant在岗/procs=1/a11yrefs=2(/tmp/a11y-stability.log);
+电池三rc=0(本波变更后)。

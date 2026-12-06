@@ -52,6 +52,11 @@ TASKS = {
     # androidworld借题自评(§176):airplane族与公开基准任务集重叠,judge二进制低风险
     "airplane-on": {"goal": "打开飞行模式(在设置里操作)",
                "judge": ["settings", "get", "global", "airplane_mode_on"], "want": "1"},
+    # hard胞格预筛族(§217):np-only难度分级用——深导航+MIUI多弹窗,判据二进制
+    "battery-whitelist": {"goal": "在设置应用中将 com.gprobe 这个应用加入电池优化白名单(即设置为「无限制」/「忽略电池优化」,在设置UI里操作,不要用命令行)",
+               "judge": ["deviceidle-whitelist-gprobe"], "want": "1"},
+    "a11y-enable": {"goal": "在设置应用中为「VD伴生自动化(spike)」应用打开无障碍服务开关(在设置UI里操作)",
+               "judge": ["a11y-gprobe-enabled"], "want": "1"},
 }
 
 def _readback_verify(serial, get_cmd, expect, what, tries=4, settle=1.5):
@@ -100,9 +105,12 @@ def _volume_physical_floor(serial):
         with wave.open(wavcache, "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
             w.writeframes(b"\x00\x00" * 8000 * 20)  # 20s静默
-    subprocess.run(["adb", "-s", serial, "push", wavcache, "/sdcard/disc_silence.wav"],
+    # §217污染修复:落点开头隐藏目录——MediaScanner跳过dot路径(实测/sdcard根会被索引进音乐库)
+    subprocess.run(["adb", "-s", serial, "shell", "mkdir", "-p", "/sdcard/.pilotdroid_disc"],
+                   capture_output=True, timeout=8)
+    subprocess.run(["adb", "-s", serial, "push", wavcache, "/sdcard/.pilotdroid_disc/disc_silence.wav"],
                    capture_output=True, timeout=15)
-    uri, mime = "file:///sdcard/disc_silence.wav", "audio/wav"
+    uri, mime = "file:///sdcard/.pilotdroid_disc/disc_silence.wav", "audio/wav"
     r = subprocess.run(["adb", "-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW",
                         "-d", uri, "-t", mime], capture_output=True, text=True, timeout=10)
     if "Error" in (r.stdout or "") + (r.stderr or ""):
@@ -270,6 +278,17 @@ def setup_initial(serial, task_id):
 
 def judge(serial, spec):
     import subprocess, re
+    # hard胞格预筛读径(§217):deviceidle白名单含gprobe/a11y授权含gprobe
+    if spec["judge"][0] == "deviceidle-whitelist-gprobe":
+        r = subprocess.run(["adb", "-s", serial, "shell", "dumpsys", "deviceidle", "whitelist"],
+                           capture_output=True, text=True, timeout=15)
+        hit = "com.gprobe" in (r.stdout or "")
+        return hit, "1" if hit else "0"
+    if spec["judge"][0] == "a11y-gprobe-enabled":
+        r = subprocess.run(["adb", "-s", serial, "shell", "settings", "get", "secure", "enabled_accessibility_services"],
+                           capture_output=True, text=True, timeout=10)
+        hit = "gprobe" in (r.stdout or "")
+        return hit, "1" if hit else "0"
     # audio-music-ratio读径(§187返工):settings volume_music三端失真(hw恒1/emu恒25)
     # 唯一可信径=dumpsys audio STREAM_MUSIC streamVolume/Max比值,want为百分比阈值
     if spec["judge"][0] == "audio-music-ratio":
