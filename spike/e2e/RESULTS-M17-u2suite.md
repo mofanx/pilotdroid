@@ -8319,3 +8319,27 @@ frozen-hw rc=0 11/11全绿——零回归成立且隔离闸价值再获实战证
 - powerkeeper映射裁决链解锁:主屏a11y可驱动MIUI UI做电池白名单映射标定(零quota可达);
 - 伴生app产品形态xm端复活:主屏驱动+亮屏(或亮度0)——无需VD;
 - VD方向剩余价值:input-association修复径(若通则恢复真·后台容器)。
+
+### ④emulator基建修复+密栅对照销账(t1续)——比较解剖四环闭环
+
+**基建修复链**:avd整目录缺失根因未查明(12/3前后被抹,疑似外部清理)——system-images/android-33
+幸存故重建成本仅avdmanager一行;首 boot 撞磁盘墙(需7.3G仅3.4G)——**cargo clean清4.8G
+构建缓存解锁**(AGENTS.md授权惯例,可再生);2G userdata缩容无效(config被覆盖,记nit);
+swiftshader无头boot~4min。**emulator-5554对照能力恢复**。
+
+**密栅对照补测(t6 blocked销账)——决定性阳性**:
+emu VD2锚定settings(sz=1),密栅**第二发@(180,300)即命中sz=1→2导航**——
+VD-a11y注入在emulator鲜活,与xm VD 0/30+形成完美对照。
+
+**比较解剖最终四环表**:
+
+| 路径 | 结果 | 判读 |
+|---|---|---|
+| emulator VD a11y | **命中**(2nd tap) | 注入面+VD投递双健康 |
+| xm VD a11y | 死(0/30+) | **VD定向投递死**——shell建VD input association缺失/OEM输入路由 |
+| xm主屏 a11y(亮屏) | **命中** | a11y注入面xm健康,非硬化 |
+| xm主屏 a11y(dozing) | 死(6连发) | 平台级input冻结,非OEM |
+
+**终判**:§219判决书完全改写——xm死的只是"虚拟屏投递地址",a11y注入面在xm主屏健康。
+产品形态锚定:**主屏驱动+亮屏(或亮度0保唤醒)**;VD容器实验限emulator域;
+VD xm复活唯一径=input association修复(备案,非优先)。
