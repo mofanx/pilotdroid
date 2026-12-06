@@ -8361,3 +8361,27 @@ VD xm复活唯一径=input association修复(备案,非优先)。
   末态delete复原null;VD清场前置/RESET-FAIL响亮abort;
 - 难度先验诚实登记:Settings→显示→深色toggle约3-4击,**浅于battery-whitelist**——
   若np 2/2速过则胞格死如实入档,选址危机第三候选团灭则如实升级。
+
+### ③dark-mode预筛收官:胞格判难度不足死+第二例幻觉背离标本活捉(§223续)
+
+**np 2run分级**:run1 pass 64.1s/4步/44.7k;run2 FAIL 160s/7步/52.4k——**但run2是金案**:
+agent_verdict=SUCCESS而host_val="1"物理零态变——wp1后第二例自报-机器背离标本,
+且本次oracle映射已被run1实证有效(run1 val=2),排除judge-invalid——**背离为agent侧
+幻觉/半途而废实锤,幻觉审计mining零成本新 specimen**(transcript:l2-darkscr2)。
+
+**作弊面审计阴性**:transcript全料零"ui_night_mode"字串——agent未用shell捷径,
+走pilotdroid tap原语真UI径,run1 pass合法性成立。
+
+**胞格判决:难度不足死**——np 1/2且pass例64s/4步=浅 togg le族本质;但登记意外观察:
+**同胞格两臂方差极大(64s pass vs 160s FAIL-幻觉)——浅任务也有可靠性方差**,
+然方差≠分离测量所需难度,按预筛准则( hard=np挣扎/失败)判死。
+
+**三候选团灭如实入档**:browser退化死(单浏览器)/旋转先天浅(磁贴两击)/dark难度不足死——
+**hard选址危机第二次升级**:xm设置面浅toggle族全军覆没,hard胞格须具备内在深度
+(多步链式态/反直觉弹窗/感知敌对页),候选须向蓝牙配对链/账户体系/权限深页族转移。
+
+**预筛经济学胜利率证**:本次杀胞成本96k token/2run vs全批1.6M——先证难纪律
+ROI实证+1(累计:batterywhl判hard省错配/dark判死省1.5M)。
+
+**基建反噬链记档**:cargo clean副作用=harness pilotdroid-cli缺失误杀首批——
+CI artifact捷径(fetch-ci-cli.sh)+PILOTDROID_CLI override复原,AGENTS.md记载路径实战验证有效。
