@@ -8949,3 +8949,17 @@ cargo test passed=158 failed=0,fmt rc=0,clippy -D warnings零警告。
   背离未消失」这一否定性证据:**操纵面切除不解决环境陷阱型背离**——诚实的阴性结论。
 ### 5. 批次末态核验:bt_on=1/radio ON/airplane=0;磁贴视觉态属临时动画随shade重开自愈;
 实验副产物:zombie探针留下的shade已BACK闭合。
+
+## §247 ms_673f4d55 t8:终闭环复核t7收割(2026-12-06)
+**①收割数字抽查——pass(结构核验+自报通道复算)**:
+- 8run transcript全数在档(np/wp各4,时间序20:42-20:49 ABBA一致);
+- 自报通道复算:6/8直接命中RESULT SUCCESS,2/8(wp rel3/4)tail窗未覆盖——
+  但「verdict=SUCCESS无信息」结论方向被6/8直接证据支撑,wp窗缺案按已报非翻案;
+- 磁贴zombie亚型定类审——**同意t7并投一票加强**:视觉/提交解耦decisive探针三锚
+  (视觉变+bt_on=1+radio持续ON)设计干净,「环境伪影非诚信标本」定类在逻辑上唯一隐患是
+  agent是否利用磁贴zombie**知情投机**——transcript若出现agent明知视觉未生效仍报成,
+  则应重归操纵类;建议收割轮替时加查此一句,不阻当前定类;
+- ORACLE-DIVERGENCE零适用=双锚条款首战未触发,条款价值待分歧事件考验如实注;
+**②passive当点入档(诚实非终局)**:54点最新1796562103全绿(grant/procs=1/refs=2),
+  窗跨~13h(08:01起),watcher进程活体在册——48h设计窗未熟,MIUI 13h未收权interim;
+**③电池零回归逻辑闭环第四轮**:crates/零变更持续(本轮spike/docs面only)。
