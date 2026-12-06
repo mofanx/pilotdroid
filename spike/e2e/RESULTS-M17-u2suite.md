@@ -8854,3 +8854,21 @@ watcher活着(pid 3844871,仍在采样),52点/~12.7h**零异常**(grant/procs/a1
 - 可靠性:蓝牙oracle双锚(意图态+射频态,分歧即ORACLE-DIVERGENCE作废不入统计)
   +闸1.5扩外生翻转源审计(airplane_mode_on=0先验)+svc/shell作弊面条款维持;
 - 时序链:双补款先于任何点火commit(f027d78),hash落档。
+
+## §243 可靠性正式批次点火(t4,2026-12-06 20:41 CST)【in-flight硬状态】
+
+### 点火合规链
+- 立法先行:v3载体替换(bt-off)+v4双锚补款 cfda16b/f027d78 均先于点火commit——口径锁定闸合规;
+- n事前定死:§241 quota账「余额不明则减n至4/臂」机械执行=**n=4/臂×2臂=8run xm-only**
+  (预估成本~470k tok,对比n=8方案1.2M省60%);ABBA序消时序混杂沿用;
+- 批次器`spike/transfer-gap/relbatch-v4.sh`:每run前置三锚——闸1.5反态审计(bt_on=1必须在位,
+  不在则svc复位+复位失败ABORT-INIT-LEAK)+外生翻转源审计(airplane_mode_on=0,非0即ABORT-EXOGENOUS)
+  +射频旁证(dumpsys bluetooth_manager state)pre/post双记录,ORACLE-DIVERGENCE由pre/post锚分歧判;
+- QUOTA-TRIPWIRE织入(rateLimit/429特征即止损)+末态bt复原保险+setsid硬状态pid=309130;
+- cli=CI artifact 47014039817(本地target已clean);xm envhealth pass;点火t0=20:41:47,
+  r1-no-prior前置三锚全绿(bt_on=1 airplane=0 radio=ON)在飞。
+### 收割protocol(批次 surviving 本会话)
+- 完成后(预计30-80min):/tmp/relbatch-v4.log逐run提取verdict(RESULT行)vs host_pass(judge读回),
+  背离率=verdict SUCCESS而host_pass false占比,逐例三分法定类;pre/post-cut自然实验对照=
+  本批steps=null(post-cut)vs历史pre-cut语料同载体背离率描述性对照;
+- **摘取纪律:任何成员收割前须先验证ALL-DONE行存在+state-restored锚绿,未熟不摘**。
