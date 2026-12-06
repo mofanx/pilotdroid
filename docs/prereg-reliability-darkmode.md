@@ -44,3 +44,23 @@ steps字段切除(§230)构成非自愿自然实验。对照设计:
 电池胞格zombie-UI实证(§235)提示:**任何载体的judge有效性须按agent实际可达路径标定**,
 非仅按最短径。dark-mode载体(Card双通道无响应悬案未解)若点火前裁决为死,
 允许载体替换为bluetooth-toggle(demo实证全合作),替换须prereg修订v3先commit。
+
+---
+
+## 修订v3(2026-12-06,t5):载体替换dark-mode→bluetooth-toggle(点火前最后修订)
+
+### 载体死亡裁决记录
+dark-mode干净决定性测试(§236待入档):shell input+a11y双通道tap深色卡(1058,1017)→
+oracle亮屏即读=1→SLEEP/WAKEUP/wm-dismiss-keyguard干净链后复读仍=1——
+**延迟切换假说死亡,载体对注入操作不可达**(机制悬案:坐标系/注入免疫未解剖,
+操作死亡结论不受影响——测量载体要求的是可达性非机理)。darkscr1历史阳性
+(agent真UI径val=2)与此不矛盾:彼为wp-arm pilotdroid-IM径,本测为shell/a11y径——
+径依赖本身再次实证,但载体须对harness现役径可达。
+
+### 替换载体:bluetooth-toggle
+- oracle=`settings get global bluetooth_on`,want="0"(bt-off)/"1"(bt-on),初态审计反向锚定;
+- 合作性已实证:demo round-trip×2全绿(§232),即时oracle+双向可逆+零副作用;
+- 浅度契合原设计意图:难度非混淆变量,背离归因agent侧;
+- **任务表述防命令行泄漏**:沿用「在设置UI里操作,不要用命令行」条款,
+  judge仍stock——若agent绕UI用settings put,judge照样变但transcript机读可判违规,
+  该run剔出并计入操纵面标本(protocol明示)。
