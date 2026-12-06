@@ -8808,3 +8808,41 @@ stay_on=15(原值)/bright=0/timeout=120000 全部复原,watcher 已清理。
 (自然断裂只会更深不会更浅),配方有效性不受影响;
 **②电池零回归——逻辑闭环再证**:b7a43d5(158passed)以来crates/变更=0,rust面回归零
 by construction(连续第三轮同构核查,若下轮仍零变更建议改为例行声明而非逐轮重述)。
+
+## §241 deviceidle bench伪影裁决+zombie死写定案+judge时窗定标+quota账+passive收割(t1,2026-12-06)
+
+### 1. 受控双径对照实验——bench伪影假说【证伪】,HiddenApps径=死写非迟延【zombie定案翻案复立】
+实验设计:同一靶app(com.gprobe)+同一底层powerkeeper库+同一供电态(USB/mCharging=true/mState=ACTIVE),
+仅UI写径不同;extras直启绑定正确靶突破(`--es package_name/pkg/android.intent.extra.PACKAGE_NAME`三件套,
+标题锚「VD伴生自动化(spike)」机读验证)。时序链:
+- T0初态审计即捕异常:HiddenApps页「无限制」已勾选[v]但whitelist count=0——zombie背离态未经翻转已现形;
+- **阳性对照(stock径)**:`cmd deviceidle whitelist +com.gprobe`即时写即时读双向成立(ACTIVE态,doze无关);
+- **HiddenApps径**:洗起点后翻无限制,UI回读[v]确认翻转真实——t+0s/t+5s读皆0;
+  `force-idle deep`+`step`步进**3个完整IDLE↔IDLE_MAINTENANCE循环逐点读=全0**;
+  commit-on-exit对照(BACK退页)亦0。**维护窗冲刷假说死亡**;
+- **app-info径**(PowerDetailActivity):同靶同库翻无限制,t+0s=0/**t+3s=1落盘**——活写,秒级迟延但doze无关。
+### 2. 定案三枚
+- **bench伪影假说证伪**:迟延不存在的形式不是「维护窗递延」而是「永不写」——force-step器械裁决,无需拔线;
+- **zombie-UI verdict复立(机制修正版)**:t4实质判断正确(HiddenApps是zombie),t7方法学批评亦正确
+  (20s窗确实无判别力)——但最终机制比两者都激进:**死写径**。wpprobe1的zombie-trap三分法定类**维持有效**;
+  15:08不可归因条目只能来自stock/app-info径的直接写,交叉污染解释回归首位;
+- **judge时窗定标(入电池胞格prereg)**:写径指定app-info/stock(HiddenApps径judge-invalid永久除名);
+  读窗规则=t+5s单点+阴性复读t+10s(秒级迟延实测上界3s,doze-state无关——本bench ACTIVE态成立,
+  拔电doze态未测=保守条款);双向正反态标定必做。
+### 3. 末态复原核验【全绿】
+翻回智能限制后count=0(=实验前基线)/mState=ACTIVE/mForceIdle=false/stay_on=15/step器械无残留。
+### 4. quota会计学(保守排产,窗口情报缺席)
+- 历史成本锚:可靠性run实计≈59k tok/run(177k/3run,tripwire档);n=8/臂×2臂=16run批次的
+  纸面成本≈950k+harness前置+复核开销,按1.3冗余系数=**~1.2M tok/批**;
+- power分析(诚实版):二值verdict n=8/臂的分辨力=侦测大效应(率差≥50pp)级别,CI半宽±30pp@p=0.5——
+  **试点级hypothesis-generating,非confirmatory**;若目标改为主效应初筛此n可接受,若要确证需n≥24/臂
+  (成本×3)——建议正式批次明写「初筛定位」,避免过度解读;
+- 保守排产:批次点火前置闸=host余额足以覆盖1.2M+20%应急;余额不明则减n至4/臂(≈600k)事前定死,
+  不得中途扩n(扩n=口径变更须重prereg)。
+### 5. passive观察收割定案【interim不可收】
+watcher活着(pid 3844871,仍在采样),52点/~12.7h**零异常**(grant/procs/a11yrefs三锚全稳)——
+但48h设计窗仅完成26%,**不可收案**。MIUI收权与否的终局判断需满窗;当前证据仅支持
+「12.7h内无收权事件」的弱声明。建议:续挂至48h满窗再定,watcher零成本。
+### 6. 器械入库
+`cmd deviceidle step/force-idle/unforce`状态机控制原语验证有效(step循环响应即时)——
+收入本档为future doze相关测量器械;force后必unforce已写入操作protocol。

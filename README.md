@@ -189,7 +189,7 @@ app-start/app-stop/app-current/usage-access/usage-stats/bench/stream`——
 
 ## 实测数据（真机，同口径）
 
-> **里程碑(2025-12-06,spike级)——后台自动化产品形态实证阳性**:xm 真机(Mi11 Ultra/MIUI)上,伴生 a11y 服务在 **screen_brightness=0(屏黑)+唤醒态** 下完成真实多步任务:语义感知(自读节点树,DUMP 能力)→语义驱动(find-by-text→center-tap)→蓝牙开关 round-trip×2 全绿,机器 oracle(`settings get global bluetooth_on`)逐步验证、亮度 0 贯穿全程、末态自动复原。同波裁决:MIUI 电池省电策略 UI↔stock `deviceidle` 白名单**映射阳性且双向可逆**(机器 checked 态+dumpsys 双锚定)。证据链:`spike/e2e/RESULTS-M17-u2suite.md` §230/§232,驱动器:`spike/vd-a11y/uia11y.py`。已知边界:亮度 0 跨 wake 事件会被 MIUI 回写,连续会话内可靠;sleep/wake 触发 keyguard 会造成 a11y active-window 静默错位,需 `wm dismiss-keyguard` 纪律。
+> **里程碑(2025-12-06,spike级)——后台自动化产品形态实证阳性**:xm 真机(Mi11 Ultra/MIUI)上,伴生 a11y 服务在 **screen_brightness=0(屏黑)+唤醒态** 下完成真实多步任务:语义感知(自读节点树,DUMP 能力)→语义驱动(find-by-text→center-tap)→蓝牙开关 round-trip×2 全绿,机器 oracle(`settings get global bluetooth_on`)逐步验证、亮度 0 贯穿全程、末态自动复原。同波裁决:MIUI 电池省电策略 UI↔stock `deviceidle` 白名单**映射阳性且双向可逆**(机器 checked 态+dumpsys 双锚定)。证据链:`spike/e2e/RESULTS-M17-u2suite.md` §230/§232,驱动器:`spike/vd-a11y/uia11y.py`。已知边界:亮度 0 跨 wake 事件会被 MIUI 回写,连续会话内可靠;sleep/wake 触发 keyguard 会造成 a11y active-window 静默错位,需 `wm dismiss-keyguard` 纪律。 **锁屏态边界(平台级非缺陷)**:屏幕超时/锁屏后 systemui 钥匙防盗层接管窗口,a11y 感知+注入双死(xm 实测:超时触发 Dozing 后 DUMP 零节点+TAP 全灭,§239)——这不是产品缺陷而是 Android 平台安全模型的正常工作方式:锁屏即拒绝自动化,与 EMUI 锁屏注入免疫同构。产品形态因此定位为「唤醒态无头自动化」:依赖 stay_on(USB常插)或前置 wake_unlock 纪律,不承诺也不尝试穿透锁屏。
 
 | 口径 | pilotdroid | uiautomator2 | 来源 |
 |---|---|---|---|
