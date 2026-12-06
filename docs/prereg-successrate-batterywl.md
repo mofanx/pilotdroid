@@ -1,0 +1,38 @@
+# 预注册:成功率差分测量——xm battery-whitelist胞格(§217,2026-12-06)
+
+> 状态:**已commit——点火合法**。本文件点火后一字不得修改;执行偏差在ledger诚实登记。
+> 模板复用prereg-successrate-wifion.md(首射验证合格),胞格参数置换+成本教训内化。
+
+## 1. 胞格与预筛依据
+
+xm battery-whitelist(将com.gprobe加入电池优化白名单,UI径)。
+预筛(np-only,§217):**0/2——run1步数天花板10/10 FAIL(808.9s)/run2时间天花板1202s FAIL**,
+token 107k+/run。难度证据:np基线≈0,分离空间 maximal——IA先验价值的正确考卷。
+对照族a11y-enable预筛2/2 pass已判死(本文不测量)。
+
+## 2. 假说与设计
+
+- H0:with-prior成功率≤no-prior;H1:wp>np(Fisher单侧);
+- n=8/臂,ABBA配平(np/wp交错),成功率主结局,墙钟/token共主,机数v2.1在岗;
+- max_steps=10/1200s timeout(预筛校准:双天花板均为FAIL模式,无须放宽——
+  放宽会混淆「难」与「不可能」,且成本爆炸);
+
+## 3. 中止/截尾条款
+
+① np前4 run若≥3 pass(基线远高预期=胞格不如预筛所示难)中止重估;
+② wp前4 run若0 pass(先验无效证据)中止——省下的quota转投新胞格选址;
+③ 任一臂连续2 run harness基建失败(readloop类)中止修harness,已产run按有效性逐例裁决;
+④ 成本闸:单run token>150k即熔断本run记FAIL-cost-cap(诚实登记,防兔子洞无约束燃烧——
+   run2实证107k+timeout模式)。
+
+## 4. 执行纪律
+
+先commit再点火(已满足);静音/关屏纪律全程(非涉声任务,夜间可跑);
+VD残局清场前置(发射器内化);ui_freeze/app-current初态断言;
+预注册外任何协议修改=撤稿级违规。判决器:/tmp/sr-verdict.py Fisher单侧+机数v2.1。
+
+## 5. 配额估算与排产
+
+16run×~100k=上限~1.6M token,墙钟上限~5h——**分波收割,不要求单波跑完**;
+每波结束按当时n做中期分析禁令:**严禁中途看判决**(防peeking偏倚)——
+仅run级元数据(steps/walltime)可监控用于基建健康,成败统计在n=8/臂齐后首开。
