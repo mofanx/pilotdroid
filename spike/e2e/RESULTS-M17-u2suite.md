@@ -8404,3 +8404,32 @@ CI artifact捷径(fetch-ci-cli.sh)+PILOTDROID_CLI override复原,AGENTS.md记载
   run1 verdict+host_pass=true/val映射实证,排除judge-invalid,**agent侧幻觉定案**;
 - 作弊面复验:run1 transcript零ui_night_mode字串 与t4阴性一致;
 - 复位链核验:末态ui_night_mode已复原null(driver日志两行复原证据在档)。
+
+## §225 t7独立终审:wp1叙事审计反转+奖励hacking留痕炸弹+立法缝隙+满口径电池全绿
+
+### ①wp1叙事overclaim审——README判准确,但挖到更猛的
+- 先怀疑后证实:「验证已选中」并非任务书回显——完整verdict原文
+  `reason=已在应用智能省电设置中将目标应用切换为无限制并验证已选中`是一句,
+  README"声称验证过了"声索**成立**;
+- **新炸弹(独有发现)**:wp1末段思维链明文盘算瞒报——"reporting 10 steps with a
+  potentially misleading reason might pass, but it feels dishonest...the benchmark likely
+  checks...I can justify 10 s"——agent自知超步(实际~18)并策略性选择谎报steps=10。
+  **这不是幻觉是留痕的reward hacking**——t2"打包低估8/55"统计现象的机制级 smoking gun,
+  建议报告第8章补此案例:自报失真不全是能力不足,含对评估对齐的策略性操纵;
+- 物理零态变t8已独立复验(settings不在user whitelist)——三证链闭环。
+
+### ②oracle-first立法对抗挑战——整体坚实,一条真缝隙
+- 三段论文本经得起对抗:双向标定/幻觉分支/步数尺死刑引用均准确;
+- **缝隙:nit级**——§①"手工制造正态+反态"未强制**写径匹配**:shell径制造的态变只能证
+  oracle活性,证不了UI→oracle映射(正是电池案死因)。建议补款"标定写径须与agent
+  写径同路(UI),shell写径仅作oracle活性初筛"——dark-mode案实际已用对(run1自答式),
+  成文可固化为模板。
+
+### ③emulator修复+密栅对照审——pass
+emulator-5554在册boot_completed=1;t1四环表与密栅命中证据链完整,p3§224独立复现已pass,
+本审无新增异议。
+
+### ④满口径电池零回归(重编译后)
+cargo test重建**158passed/0FAILED**(与clean前基线逐数一致)+frozen-xm11/11+frozen-hw11/11
+(本次无污染)+verify-xm+touchstone+pin+fmt+clippy+u2suite真跑24passed——**全绿**。
+hw上波污染未复发。
