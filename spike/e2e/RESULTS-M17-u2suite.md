@@ -8385,3 +8385,22 @@ ROI实证+1(累计:batterywhl判hard省错配/dark判死省1.5M)。
 
 **基建反噬链记档**:cargo clean副作用=harness pilotdroid-cli缺失误杀首批——
 CI artifact捷径(fetch-ci-cli.sh)+PILOTDROID_CLI override复原,AGENTS.md记载路径实战验证有效。
+
+## §224 ms_f164ee35 t6:独立复核t1+t4(2026-12-06)
+**t1主屏a11y闸门——pass(亲手复现+意外纠偏价值)**:
+- 初扫4点位(432,1120)/(720,1500/1900/2300)零导航,连pilotdroid-agent对照注入也不导航——
+  一度疑似t1假阳性;**翻案关键:pilotdroid agent dump取真实clickable节点中心**,
+  (720,1900)等点位打在列表项间空白区,xm主屏1440x3200分辨率下settings条目分布与
+  t1命中时布局不同——坐标不是可移植证据,节点中心才是;
+- a11y TAP(487,2921)(通知与状态栏节点中心)→**MainSettings→SubSettings真实导航,GPROBE
+  DISPATCH rc=true+COMPLETED tagged 10:28:38**——t1「主屏a11y活着」判决独立复证,
+  VD死亡收窄为input-association投递缺失的叙事成立;
+- **方法论嫁妆入档:a11y坐标注入必须先dump取节点中心,密栅/固定坐标在主屏不可移植**——
+  VD容器初态纯净时密栅可控,主屏必须用节点中心径。
+**t4标定+预筛——pass**:
+- ui_night_mode亲手往返:写2读2/复原读null 标定PASS;初态null与t4登记一致;
+- 幻觉标本核验:run2自报实锤「SUCCESS steps=7 已在设置中选中深色模式**并验证界面为深色主题**」
+  (verify-after-verify语态同wp1)而driver行host_pass=false——背离成立;
+  run1 verdict+host_pass=true/val映射实证,排除judge-invalid,**agent侧幻觉定案**;
+- 作弊面复验:run1 transcript零ui_night_mode字串 与t4阴性一致;
+- 复位链核验:末态ui_night_mode已复原null(driver日志两行复原证据在档)。
