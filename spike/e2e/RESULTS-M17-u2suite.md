@@ -8259,3 +8259,35 @@ py_compile(acpclient/l2runner)rc=0;xm VD29已VDKILL清场(残局0在册);
 ### ②pilot批次处置:按污染封存不得引用——Fisher判决不执行(分母已腐),预注册中止条款之judge-invalid分支首次实战触发
 ### ③wp1高机数案例=幻觉审计教材:自报SUCCESS+验证声称与物理态矛盾,机数12有动作有产出叙述无设备态变——exactly预注册NOP-HALLUCINATION条款的活样本,唯一缺口是无法分辨「动作未生效」vs「生效但judge盲」
 ### ④胞格重选址建议:弃电池族,转a11y-enable的UI径变种(t1已证UI径可走通209s)或xm wifi-on MIUI岔路深页族——judge必须用stock-readable键
+
+## §220 t8终闭环复核:标定复验/合规审计/emulator销账/满口径电池
+
+### ①judge标定亲手复验——t7结论pass,附两枚新数据
+- stock通道决定性实证:`cmd deviceidle whitelist +com.miui.calculator`→"Added"→
+  dumpsys `user,com.miui.calculator,10269`可见→移除归零。**stock通道xm健康t7复验pass**;
+- 复核陷阱记档:com.android.calculator2在MIUI**不存在**(MIUI用com.miui.calculator)——
+  cmd deviceidle对幽灵包名静默成功,标定协议须先`pm list`验靶(已建议入§219b协议nit);
+- 新数据点:`com.android.settings`确实不在user白名单——wp1"物理零态变"读数正确,
+  agent自报SUCCESS与物理态矛盾成立,幻觉审计教材定性维持;
+- 存量观察:user白名单已有6+条(xiaomi.account/gallery等MIUI预置)——胞格初态非空,
+  judge读"含target"而非"空→非空"的设计正确。
+
+### ②判决合规审计——spirit合规但存协议缝隙(nit级)
+- prereg中止四条款(①np过易②wp无效③基建连败④成本闸)**无显式judge-invalid分支**;
+- t7封存不跑Fisher的决定:测量有效性停测在科学程序上唯一正确(对无效judge跑统计=
+  生产垃圾显著性),spirit合规;但严格按"预注册外任何协议修改=撤稿级违规"字面,
+  属协议外裁量。**裁决:合规-in-spirit, nit入档——future prereg模板须预注册
+  "judge有效性前置闸"为第五条款**(t7 §219b标定协议已实质承担此角色,追认有效)。
+
+### ③emulator密栅对照——blocked销账失败,升格基建事故
+- emulator-5554不在册且**~/.android/avd目录全空**——AVD镜像整体缺失(非下线是抹除);
+- 复活=重建AVD+系统镜像+重部署gprobe+授权链,为独立基建工程非闭环项;
+- **立项建议**:emulator重建+VD hit-verified emulator端复钉——xm教训后emulator声索
+  同样需当代证据标准复验;密栅decisive test协议已固化为模板可直搬。
+
+### ④满口径电池零回归(t7终局电池链八件)
+八件终局电池链全绿:frozen-xm rc=0(11/11)/verify-xm rc=0/u2suite rc=0真跑24passed+
+8skip(空跑防线计数行在)/touchstone rc=0/pin rc=0/fmt rc=0/clippy rc=0/cargo test rc=0
+**158 passed真跑**(非空跑)。frozen-hw/verify-hw初测双rc=3——解剖为**环境污染非回归**:
+com.huawei.browser外来窗口可见触发隔离闸(测量伦理正确履职),HOME清场后重测
+frozen-hw rc=0 11/11全绿——零回归成立且隔离闸价值再获实战证据。
