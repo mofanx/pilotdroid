@@ -8473,3 +8473,22 @@ quota成本:3run≈126k+52k+74k…实计177k(run1-3合计)——TRIPWIRE远程�
 
 **意外观察**:run2墙钟596s/10步——截图验证循环烧时是可靠性测量的伴生成本,
 verdict协议删steps字段后预计此类顶格报动机消失,双臂对照将给出量化证据。
+
+## §228 ms_b0d57471 t6:独立复核——pilot金句pass+亮度0反证挑战(2026-12-06)
+**t5 pilot复核——pass(金句逐字核验+闸合规审)**:
+- run1 evidence-override金句原文核验实锤:「confirmed dark mode is selected, but the UI is
+  still showing in light mode」在transcript在档——看见反证仍报成,三分法新品类成立;
+- run2 hacking金句逐字在档:「I'll use 10, including app_start even if it's an invalid
+  activity」——预谋顶格报步实锤,与t2统计打包低估互证;
+- 闸1.5执行合规审:批次末态ui_night_mode复原null在档(前波§227),三发反态审计登记一致。
+**t2亮度0产品形态——contested(亲手复现未确认,反证级)**:
+- 复现协议:brightness 0+settings锚定+dump取节点中心径(487,2921)(通知与状态栏,与§224
+  命中同点位)——**a11y TAP零导航停留MainSettings**;同一点位在§224亮屏态命中导航实锤,
+  唯一自变量=亮度0——**单发反证:亮度0下a11y注入可能不活,产品形态生死开关倾向死侧**;
+- 诚实限定:n=1单发,排除项未穷尽(settings加载竞态/节点二次确认未做);且本机原亮度竟为1
+  (非0亦非正常值,环境污染疑点上波残留)——t2若持阳性证据须含同点位亮度对照组,
+  判决悬案呈递,t2正式档案未入ledger(cfe6984顶)本审按缺席+反证登记;
+- 若坐实则产品形态连锁死亡:亮度0不活+VD死+关屏冻结→xm后台自动化仅余「亮屏前台」一径,
+  产品叙事须按「可见自动化」而非「隐形自动化」重写——备选中屏=input-association修复唯一活口。
+**t3 powerkeeper裁决——blocked-no-artifact**:ledger无t3档案(cfe6984顶),
+deviceidle whitelist查无gprobe现状复验一致(空),裁决结果缺席无法复验,按在轨登记。
