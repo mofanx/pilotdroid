@@ -8755,3 +8755,41 @@ H1迁移假说**即使描述性层面也不可分离**。v2立法虽有「限描
 ### ⑤电池零回归——pass
 rust零变更by construction(git diff crates/空)+fmt PASS+clippy PASS(0.58s零warning)
 +cargo test **158 passed/0 failed**全绿逐数一致。
+
+## §239 屏幕超时配方 decisive test 定案+t2缺席档案(t8,2026-12-06)
+
+### 1. 超时时点边界断裂——decisive test 实证【死亡分支定案】
+- **混杂先捕获**:decisive test 首试+148s 不触发——查因命中
+  `stay_on_while_plugged_in=15`+USB供电→`mStayOn=true`:**本 bench 全部历史实验
+  一直隐式运行在 stay-on 之下,自然超时从不发生**。此发现本身即 runbook 级:
+  隐式依赖本次起显式建制化。
+- 置 stay_on=0 后重做:T0=15:27:44 零输入等待,15:27:56 采样即捕
+  `Wakefulness=Dozing`(timeout=120s 自末次真实输入 15:24:32 起计,时序吻合)。
+- **Dozing 下主屏 a11y 感知+注入双死**:DUMP total=0 节点;tree_pkg=
+  `com.android.systemui`(mDreamingLockscreen=true,无安全锁设备 keyguard/dream
+  层仍接管窗口);TAP-text MISS;一致性闸 consistent=False **正确拒止**——
+  仪器闸在此场景证明自身价值。
+- **亮度回写污染活捉**:timeout 触发瞬间 bright 0→120 被 MIUI 回写——
+  跨 screen-state 迁移皆触发,不限跨 wake(纪律条款相应扩写)。
+- **恢复路径实证 pass**:KEYCODE_WAKEUP+`wm dismiss-keyguard`+重启前台→
+  gate consistent=True+TAP 命中。disc_wake_unlock 前置工序价值获实测背书——
+  但恢复≠免死,断裂期间的 run 已污染,配方目标是防断裂不是事后修。
+
+### 2. 配方裁决(孰优实测对比,详见 docs/screen-timeout-runbook.md)
+- **首选:stay_on_while_plugged_in=15**(USB常插天然免疫,零进程零维护,
+  本 bench 隐式依赖显式化);备选:timeout拉大(只延不消);淘汰:wakelock
+  (持锁进程复杂度不配收益)。
+- 新纪律:run 前置必查 stay_on=15+USB供电;亮度0形态每次 screen-state
+  迁移后须重设+读回验证;无USB供电场景用timeout备选+「run时长<timeout」硬约束。
+
+### 3. t2(deviceidle时序标定)缺席档案补齐
+- /tmp 无 t2 时序标定产物:/tmp/t2-battery.log(Dec5 00:23)/t2-machinecount.py
+  (Dec5 13:25)/t2-npm-test-final.log(Dec5 14:24)经逐个核验皆属**别波次同名
+  子任务遗物**(机数计数/电池/npm测试),与 deviceidle 标定无关。
+- 定案:t2 时序标定(t+1/5/30s 三点读径)**从未被执行**,非数据遗失。
+- 后果链:zombie-UI 迟延机制 UNRESOLVED(§238)+时窗标定缺席=同一块拼图的两面;
+  电池胞格 judge 时窗条款仍为**存亡级未标定项**,wpprobe1 的 20s 读窗有效性
+  严格未知。下波选址若复活电池胞格,时窗标定=点火第一前置闸,无旁路。
+
+### 4. 末态复原核验
+stay_on=15(原值)/bright=0/timeout=120000 全部复原,watcher 已清理。
