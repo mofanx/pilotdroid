@@ -8565,3 +8565,36 @@ FAIL(None)全对——后向兼容成立,机数不依赖该字段不受影响。
 HiddenAppsContainerManagement)+uiautomator被杀双实锤方向合理;判决逻辑挑战成立处:
 **入口即劫持不等于映射死**——MIUI自定义页内部仍可能写deviceidle(尚未拨到真实开关),
 partial终审准确,wp1归因更新(幻觉vs劫持受害者)保留二分诚实。
+
+## §232 t10双命中:e2e-demo@亮度0阳性+powerkeeper裁决阳性(DUMP时代开启)
+
+### ⓪方法论基建:GProbe DUMP能力落地——盲驱动时代终结
+- a11y服务自读取节点树(canRetrieveWindowContent法律面早已齐备,实现面本波补齐):
+  com.gprobe.DUMP广播→logcat输出NODE行(text/desc/cls/bounds/clickable/checked);
+  host侧uia11y.py语义驱动器:find-by-text→center-tap闭环,uiautomator被杀径整体绕过;
+- 同闸安全:DUMP与TAP共用WRITE_SECURE_SETTINGS broadcastPermission,无新增暴露面;
+- **附带能力:checked态机读**——UI开关态不再靠猜,judge证据链多一环机器验证。
+
+### ①端到端demo@亮度0——阳性,产品形态定档
+- 任务链(蓝牙开关round-trip×2):settings主屏→语义tap「蓝牙」入口(.MainSettings→.SubSettings
+  机读导航命中)→a11y tap开关区→oracle `settings get global bluetooth_on` 1→0→1→0→1
+  两轮全绿,**bright=0贯穿每一步**(每oracle读取同屏复读亮度);
+- 全程:mWakefulness=Awake+screen_brightness=0+机器oracle逐步验证+末态复原;
+- **关键污染教训(审判级)**:①sleep/wake循环触发keyguard压屏——getRootInActiveWindow
+  读到锁屏节点树,感知层静默错位(前台dumpsys与a11y active-window可不一致!);
+  ②brightness=0在wake事件后被回写128——「亮度0持久性」受MIUI wake路径侵扰,
+  但demo全程(无wake事件)稳定为0。产品形态结论:**连续自动化会话内亮度0可靠,
+  跨wake事件需重新assert**——这条写进产品纪律;
+- 深色模式链弃用原因如实记:浅色/深色卡片连shell input tap双通道均不响应(机制未明,
+  疑MIUI延迟切换+卡片触点异质),换蓝牙链等价靶——oracle即时+双向可逆+零副作用。
+
+### ②powerkeeper裁决——阳性封案,battery-whitelist胞格judge-valid复活
+- 链:app详情(语义tap「电量消耗」)→com.miui.powercenter.legacypowerrank.PowerDetailActivity
+  →省电策略三选项(无限制/智能限制/禁止后台)机读checked态锚定;
+- **正向**:tap「无限制」→checked机读翻转确认+dumpsys deviceidle whitelist出现com.gprobe;
+- **反向**:tap「智能限制」→checked复位+deviceidle条目消失——映射双向可逆;
+- 判决:①MIUI电池UI↔stock deviceidle映射**存在且即时**,judge-invalid悬案销案,
+  胞格可按三段论预注册复活;②wp1归因终审更新:环境敌意(深导航)属实但**任务本可做**——
+  自报SUCCESS+steps操纵不存在可卸责空间,wp1维持策略操纵/UNRESOLVED分层判;
+  ③首轮tap未同步疑云(首读deviceidle=0)归因:当时无checked锚定,tap是否生效本不可知——
+  恰恰实证checked机读锚定的必要性。
