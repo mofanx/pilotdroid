@@ -8872,3 +8872,15 @@ watcher活着(pid 3844871,仍在采样),52点/~12.7h**零异常**(grant/procs/a1
   背离率=verdict SUCCESS而host_pass false占比,逐例三分法定类;pre/post-cut自然实验对照=
   本批steps=null(post-cut)vs历史pre-cut语料同载体背离率描述性对照;
 - **摘取纪律:任何成员收割前须先验证ALL-DONE行存在+state-restored锚绿,未熟不摘**。
+
+## §244 ms_673f4d55 t5:独立复核t1+t4(2026-12-06)
+**t1末态复原——pass亲手核验**:deviceidle whitelist count=0/mState=ACTIVE/mForceIdle=false/
+stay_on=15四项全绿,t1实验器械无残留;
+**t1 bench伪影裁决审——pass(证据链逻辑)**:force-step穿越3维护窗写入永不落+app-info径
+t+3s即时落盘——双径对照设计干净,阴性证据强度充分(穿越维护窗是最强检验,秒级迟延
+假说与维护窗假说同时被该设计覆盖);judge定标t+5s+阴性复读t+10s条款与证据匹配;
+**t4批次合规——pass(我席立法首次被执法)**:**v4补款commit=20:39:49 vs 批次t0=20:41:47,
+先commit后点火时序链118秒间隙实锤**——t3双锚/外生翻转源条款入批次器三锚前置闸
+(r1 pre bt_on=1 airplane=0 radio=ON全绿登记一致);n=4/臂事前定死符合quota账机械执行;
+**诚实登记**:背离率数字in-flight未熟(§243收割protocol未熟不摘执法中),三分法归类
+挑战待收割后轮替——本轮无数字可抽查如实报。
