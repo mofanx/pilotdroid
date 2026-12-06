@@ -8793,3 +8793,18 @@ rust零变更by construction(git diff crates/空)+fmt PASS+clippy PASS(0.58s零w
 
 ### 4. 末态复原核验
 stay_on=15(原值)/bright=0/timeout=120000 全部复原,watcher 已清理。
+
+## §240 ms_52006fcc t9:终闭环复核t8——断裂签名独立复现pass(2026-12-06)
+**①decisive test压缩复现——全签名逐点命中**:
+- 关屏前:tree=com.android.settings/fg一致consistent=True(对照基线);
+- KEYCODE_SLEEP+8s:mWakefulness=**Dozing**,gate consistent=False/**tree_pkg=com.android.systemui**
+  /nodes=0——t8断裂签名三连(醒觉态/包名接管/节点清零)逐点独立复现;
+- 恢复链WAKEUP+swipe+HOME→Awake复位(纪律执行);
+- **签名机器可读性确认**:断裂不是静默失效而是三通道同时留痕(wakefulness/tree包名/节点数),
+  harness中止闸的触发条件充分冗余——单通道误报不会造成假中止,设计审合格;
+**配方runbook对抗挑战——pass一处补注**:stay_on=15混杂先捕获+隐式转显式裁决方向正确;
+补注nit:runbook应明示「KEYCODE_SLEEP进入的是Dozing非Deep-Sleep,真正的超时自然断裂
+(无操作静置timeout秒)与按键断裂的等同性未证」——但测量意义上按键断裂是更保守下界
+(自然断裂只会更深不会更浅),配方有效性不受影响;
+**②电池零回归——逻辑闭环再证**:b7a43d5(158passed)以来crates/变更=0,rust面回归零
+by construction(连续第三轮同构核查,若下轮仍零变更建议改为例行声明而非逐轮重述)。
