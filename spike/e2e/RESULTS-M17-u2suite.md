@@ -8172,3 +8172,24 @@ VD测量化设计须display-scoped前台归因(prereg已登记)。
 
 72h×15min循环,首数据点grant在岗/procs=1/a11yrefs=2(/tmp/a11y-stability.log);
 电池三rc=0(本波变更后)。
+
+### ⑥hard胞格np-only预筛——难度分级表成案+battery-whitelist晋级点火(§217续)
+
+**分级表(xm,no-prior)**:
+
+| 胞格 | pass | steps | walltime | tokens | 判级 |
+|---|---|---|---|---|---|
+| battery-whitelist | **0/2** | 10(满)/timeout | 808.9s/1202.2s | 107k/null | **HARD晋级** |
+| a11y-enable | 2/2 | 10/10 | 209.6s/111.1s | 90k/61k | 胞格死(np可过) |
+
+- battery-whitelist:run1步数天花板10/10 FAIL+run2时间天花板1202s FAIL(坠股源码兔子洞
+  实录:63调用/2.5MB transcript)——np基线≈0,分离空间maximal,IA先验价值正确考卷;
+- a11y-enable:np 2/2 pass胞格判死——但**产品级发现:MIUI a11y授权UI径agent 2/2可走通**
+  (10步/2-3.5min)——runbook手动fallback路径难度有了定量画像;
+- **撤权复位有效性铁证链**:dummy写入→A11Y-DESTROYED(t1实证),非already-goal空测;
+- 基建事故与修复:readloop僵尸化(UnicodeDecodeError逃逸杀线程,run1/2无效归档)——
+  errors=replace焊死后20+调用零异常;harness拒发4/4(VD残局)零quota损失,防御体系全履职;
+- token成本hard警示:107k+/run——n=8/臂全量~1.6M,prereg成本闸150k熔断条款内化。
+
+**预注册纪律执行**:prereg-successrate-batterywl.md先commit(510f5ff)再点火——
+n=8/臂ABBA+中止/熔断四条款+严禁中途看判决;wp1+np1 pilot双发已在轨(分波收割)。
