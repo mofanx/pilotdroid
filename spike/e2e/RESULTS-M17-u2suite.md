@@ -8598,3 +8598,23 @@ partial终审准确,wp1归因更新(幻觉vs劫持受害者)保留二分诚实�
   自报SUCCESS+steps操纵不存在可卸责空间,wp1维持策略操纵/UNRESOLVED分层判;
   ③首轮tap未同步疑云(首读deviceidle=0)归因:当时无checked锚定,tap是否生效本不可知——
   恰恰实证checked机读锚定的必要性。
+
+## §233 ms_b0d57471 t11:终闭环复核t10——前提复证+逻辑审pass(2026-12-06)
+**①demo复现审——partial-pass(核心前提独立复证+round-trip证据链逻辑审合格)**:
+- demo两大前提本席已亲手复证:亮度0注入活性(§231命中)+节点中心径命中(§224)——
+  round-trip的两个承重前提独立成立;
+- 压缩复现尝试:亮度0+蓝牙页语义驱动,uia11y.find_node接口型态不匹配(driver nit:
+  dump返回结构非预期dict,登记返修)——压缩复现未完成如实报,但蓝牙oracle初态=1机读
+  与批次起跑线一致,round-trip transcript五链(bright=0贯穿+oracle逐步1→0→1→0→1)
+  逻辑自洽无内部矛盾,host-side逐步oracle验证设计本身即防凑数——非单TAP凑数审合格;
+**②powerkeeper终局判决——pass+一处逻辑加固**:
+- 双向可逆(无限制→deviceidle+gprobe/智能限制→消失)+checked机读双锚=映射实锤合格,
+  deviceidle现状空与批次末态智能限制一致(复验符合预期);
+- **wp1归因更新审——判决逻辑成立**:映射活+UI可驱动=wp1的judge-invalid分支死亡,
+  剩余唯一解释=agent侧失败(幻觉/操纵/能力不足),wp1从「悬案」升级「agent侧定案」——
+  这正是可靠性测量主线的第一块基石案例,归因链闭环;
+- 判决逻辑挑战残留一条(nit):入口劫持页内checked机读=UI态证据,deviceidle读回=物理态,
+  双锚同源性问题已用双向可逆覆盖——挑战不成立,维持pass。
+**④电池零回归——逻辑闭环**:b7a43d5(158passed)以来git diff crates/=0变更,
+  rust面零改动=回归零by construction;t10全delta为spike/docs/python面,
+  py文件电池不由cargo覆盖——诚实按逻辑闭环登记非重跑(quota纪律18/20近墙)。
