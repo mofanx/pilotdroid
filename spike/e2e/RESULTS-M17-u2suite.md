@@ -8211,3 +8211,42 @@ a. xm输入派发层对VD手势静默丢弃(与当年物理touch丢案同族,OEM
 - **②wav污染修复验证pass**:xm MediaStore双查询——新dot路径%pilotdroid_disc%零命中+旧%disc_silence%残留零命中,MediaScanner豁免成立;
 - **③预筛/晋级逻辑挑战——合规pass但胞格有效性警示一枚(重要)**:时序链实证np预筛(08:28/08:48)→prereg commit(510f5ff 08:59)→wp pilot(09:06),先commit后点火纪律严格成立;**但wp1 pilot机数12仍未入白名单(dumpsys deviceidle无com.gprobe)**——若wp高难度下也不成功,胞格判决从HARD滑向IMPOSSIBLE/judge-invalid:**MIUI电池「无限制」设置是否映射stock deviceidle whitelist存疑,OEM自定义电池管理可能不走该通道——judge有效性本身就是未知数**。建议:pilot批次判读前先做judge ground-truth标定(手动设白名单一次读deviceidle验证映射),否则双臂全零将不可归因;
 - 本段commit+push。
+
+## §219 t6独立终审:VD命中降级裁决+观察/档案/电池终闭环
+
+### ①VD-a11y xm命中——降级裁决:hit-verified声索撤回(撤稿级)
+
+**裁决实验链(全部xm VD29新机)**:
+- PhaseA零tap对照60s:sz恒1无自发导航(60s窗内);
+- PhaseB 6点位栅格:全COMPLETED零态变——**t1自己的阳性无法自复现**;
+- 密栅decisive test:30点位(x180/360/540×y200-1100全覆盖)+36次GESTURE-COMPLETED核对——**0/30命中**;
+- 叠加t2独立阴性(VD28 6点位)——跨两方三次独立复测全阴性。
+
+**结论**:§213/§214两枚阳性判为**假阳性**——当时未排除competing-input(xiaomi.account
+自发升级弹窗,launchedFromPackage=com.xiaomi.account自身),时间巧合误归因于tap。
+**撤回声索**:VD-a11y在xm真机hit-verified不成立;成立的部分=手势派发链在职(rc=true/
+COMPLETED)但**触摸事件静默丢失于UI派发前**——与input注入径同源OEM硬化,深度+1层。
+vdmake flags配方已含1<<6(SUPPORTS_TOUCH)——flag缺失假说削弱,指向MIUI输入派发硬化
+或shell建VD缺input association。**emulator对照密栅因emulator-5554下线blocked未测**——
+emulator端hit-verified声索不受本次裁决影响(彼时交叉复核在档)但建议复测钉死。
+**方法论战利品**:GESTURE-COMPLETED只证手势笔画走完,不证UI收到——" dispatched≠delivered",
+此前hit证法的天花板;单session双阳性也能同根污染,跨session/跨方复测是唯一解药。
+**文档群扫描**:xm命中声索未入报告/README/RUNBOOK任何耐久面——先验证后定档纪律
+正好拦截误判,零撤稿成本(仅ledger历史记录+本裁决附段)。
+
+### ②VD容器prereg+Shizuku档案对抗挑战
+
+- prereg-vd-container.md:**核心前提被本裁决掏空**——"VD作硬化胞格实验容器"以VD内
+  手势可达UI为前提,xm上此前提证伪。文件降级为**设计勘探存档**:初态纯净性论证独立成立,
+  但真机容器化blocked于注入墙;若emulator复测钉死hit则容器实验限emulator域。
+  已在文档头补降级横幅。
+- shizuku-archive.md:对抗挑战——本次注入墙对Shizuku同样适用(同一输入派发层),
+  **强化而非削弱**不引入结论:即使未来翻开无线备案,输入硬化是独立横切墙,Shizuku给不了
+  豁免。档案无需修订,此观察补录。
+
+### ③a11y长跑passive观察在轨验证
+/tmp/a11y-stability.log 15min×4点连续:grant在岗/procs=1/a11yrefs=2,至1796518874健康。
+
+### ④电池零回归+清场
+py_compile(acpclient/l2runner)rc=0;xm VD29已VDKILL清场(残局0在册);
+本波改动全为spike域,Rust面零触碰,cargo电池无回归面。
