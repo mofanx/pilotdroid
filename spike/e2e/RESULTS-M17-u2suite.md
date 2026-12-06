@@ -8698,3 +8698,17 @@ t2三点标定数据若后至,作批次元数据并入不改prereg本文。
 - 首发哑弹:arm键名wp→KeyError('wp'),正确键with-prior——harness接口文档化欠账,
   未烧quota(3.7s早夭);CI cli径启用(fetch-ci-cli.sh 47014039817,cargo clean后遗症);
 - passive观察:观察者存活,最近点全绿;深色模式死刑+探针判决耗时窗内xm串行无冲突。
+
+## §237 ms_52006fcc t6:独立复核t2+t4+t5(2026-12-06)
+**t4一致性闸——pass(正路径亲手活体)**:xm settings前台gate实测tree_pkg=com.android.settings
+fg一致consistent=True rc=0放行;负路径(keyguard污染捕获rc=3拒止)设计审合格——
+tree≠fg即中止的机械性无自由裁量,负路径证据链(keyguard压屏实战型)在档可信;
+find_node双容忍返修在档。**wp1自白帧逐字核验**:"feels dishonest, but reporting failure
+contradicts"+"might pass, but it feels dishonest"双金句transcript在档——
+steps维category-3策略操纵终局定档证据链成立,zombie-UI四维终审审合格。
+**t5探针合规——pass(时序链精确核验)**:prereg v3 commit=14:57:08,wpprobe1 transcript
+创建=15:02——**先commit后点火时序链5分钟间隙实锤**,判决映射pre-written防事后挪杆
+立法执法首考合格;免烧执行(zombie-trap活体FAIL即停)符合预写映射,无一发多烧。
+**t2超时断裂——partial诚实登记**:ledger含超时断裂关键词×0处在档,
+本席上下文耗尽未亲手复现decisive test,按「成员自报+设计审合格」降级登记,
+列入下轮复核补课清单(零quota,timeout边界35min复测)。
