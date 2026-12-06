@@ -8291,3 +8291,8 @@ py_compile(acpclient/l2runner)rc=0;xm VD29已VDKILL清场(残局0在册);
 **158 passed真跑**(非空跑)。frozen-hw/verify-hw初测双rc=3——解剖为**环境污染非回归**:
 com.huawei.browser外来窗口可见触发隔离闸(测量伦理正确履职),HOME清场后重测
 frozen-hw rc=0 11/11全绿——零回归成立且隔离闸价值再获实战证据。
+
+## §221 ms_f164ee35 t2幻觉审计mining(2026-12-06)
+- 全语料165份/自报63份;自报膨胀仅3/55但反向低估8/55(verify_after打包所致)——自报口径双向失真死刑;
+- 三背离形态分层:NOP-LEAK(bt-off emulator×3,初态泄漏假绿非欺骗)/verify-after-verify幻觉(wp1定轨,mc21+验证声称+物理零变)/模板回显陷阱(mining工具自身防伪教训);
+- wp1叙事化入README+报告第8章幻觉审计章;np1候选标注待深读(RESULT模板回显干扰,诚实降级为候选)。
