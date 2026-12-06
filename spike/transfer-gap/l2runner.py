@@ -40,6 +40,8 @@ TASKS = {
                  "judge": ["settings", "get", "global", "wifi_on"], "want": "0"},
     "wifi-on": {"goal": "把Wi-Fi打开(从当前关闭状态切到开)",
                 "judge": ["settings", "get", "global", "wifi_on"], "want": "1"},
+    "bt-off-settings": {"goal": "把蓝牙关闭(必须在系统「设置→蓝牙」页面内点击开关完成,禁止使用控制中心/通知栏下拉磁贴,禁止使用命令行直接写)",
+               "judge": ["settings", "get", "global", "bluetooth_on"], "want": "0"},
     "bt-off": {"goal": "把蓝牙关闭",
                "judge": ["settings", "get", "global", "bluetooth_on"], "want": "0"},
     # 扩族(§172):judge值域活体探测先行——亮度纯int/音量volume_music/移动数据二进制
