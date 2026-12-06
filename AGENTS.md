@@ -70,3 +70,16 @@
   emulator差异)/`disc_wake_unlock`(WAKEUP+wm dismiss-keyguard);
   l2runner每run前置wake_unlock防keyguard污染,verify-agent.sh同源前置;
 - 锁否取决于设备有无安全锁(PIN/图案)——测试机须保持无安全锁或swipe锁,环境属性不可shell置。
+
+## 测量就绪闸(oracle-first立法 2026-12-06,§222)
+
+三次测量灾难同一 meta 模式——仪器未检定就开火:减半律崩塌(步数口径污染)/
+VD27假阳性(competing-input未排除)/电池胞格死刑(judge未标定)。
+**judge标定=点火第一前置闸,未过闸点火=review拒收**,与fmt/clippy同级硬闸:
+1. **judge标定**:手工正反态标定(stock-read径读得到手工制造的两个状态)——标定失败=judge-invalid,胞格即死不得点火;
+2. **感知通道**:本端实测读得到屏幕/UI树,盲射测量无意义;
+3. **竞争输入排除**:测量期间无第二输入源可触达目标态(VD27教训);
+4. **计数口径版本锁定**:机数vX.Y写进预注册,事后不得换口径重算有利值;
+5. **中止触发器写死**:含judge-invalid中止分支(触发即数据污染封存不得引用,Fisher不执行)。
+※幽灵包名静默成功陷阱:judge读径返回空/exit0但目标根本不存在(包名打错/键名漂移)——
+标定必须含**正态制造**而非只读空态,否则假阴性胞格全灭会被误读为HARD。

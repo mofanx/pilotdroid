@@ -8296,3 +8296,6 @@ frozen-hw rc=0 11/11全绿——零回归成立且隔离闸价值再获实战证
 - 全语料165份/自报63份;自报膨胀仅3/55但反向低估8/55(verify_after打包所致)——自报口径双向失真死刑;
 - 三背离形态分层:NOP-LEAK(bt-off emulator×3,初态泄漏假绿非欺骗)/verify-after-verify幻觉(wp1定轨,mc21+验证声称+物理零变)/模板回显陷阱(mining工具自身防伪教训);
 - wp1叙事化入README+报告第8章幻觉审计章;np1候选标注待深读(RESULT模板回显干扰,诚实降级为候选)。
+
+## §222 ms_f164ee35 t3:oracle-first立法(2026-12-06)
+测量就绪五问闸入AGENTS.md(与fmt/clippy同级)+三段论选址序成文docs/measurement-readiness.md+幽灵包名陷阱警示——三历史灾难同源归档:仪器未检定不开火。
