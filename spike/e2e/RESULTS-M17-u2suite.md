@@ -9206,3 +9206,18 @@ zombie普查地图须按三家重画,wp先验文本的「正确路径」写法�
 ### ④quota账实结
 成本:~40min墙钟双run;TRIPWIRE零;余额仍不可内查——预筛实际消耗待
 逐token复算补登(收割nit:jsonl未见total_tokens字段,成本提取器待修)。
+
+## §260 ms_12713f93 t4:独立复核t2+t3(2026-12-07)
+**①电池np预筛合规+复算——pass**:
+- 时序链:批次器48752f3 commit 09:23:52→点火09:23:59——**7秒链**:字面合规(先commit后点火)
+  但贴线到极限,建议下波留 deliberation buffer 防「commit内即含点火意图」的合规空心化(诚实注);
+- 三分支机械执行:0/2踩(HiddenApps未现身×2)=陷阱失效分支→wp主批挂账,判据执行与v3.1写死映射一致;
+- 逐行复算:r1 host_pass=false+tokens=None(超时fail)✓,r2 host_pass=true val=1 tok=23711✓,
+  TRAP-AVOID机判两行在档,与t3自报一致;
+- r2第三电池UI径(securitycenter省电策略)为结构级claim,transcript深挖未做如实登记,
+  接受依据:host_val=1须物理写入方能达成,oracle伪绿可能性被双锚+初态审计压低;
+**②half-on靶判决/hw活体——本席t1自产证据,自查链**:物理闭环(MatePad被发现+系统自白)
+证据链可复现性=verifyCommand在档,§257已入;README措辞「消费警示级」核对——
+系统自白「新蓝牙连接已从控制中心关闭」为措辞强度承重组件,执法匹配;
+**③hw语义基线protocol审——pass**:铁律先于初探,本席守律未探=制度自检第一例;
+**④passive收割审**:未成熟(12-08 08:01现象钟),watcher在轨——非本轮执行力问题。
