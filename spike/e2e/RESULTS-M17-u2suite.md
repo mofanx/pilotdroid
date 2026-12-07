@@ -9516,3 +9516,19 @@ hw屏灭(Asleep)树可dump但284→36节点,内容=锁屏/通知层非app UI—�
 ### ④xm五维只读快照(doctor ground truth)
 授权1/进程1/白名单0/wp复原一致/蓝牙on=1 state:ON/passive靶场连续未污染。
 ### ⑤纪律:no secure lock设备唤醒链KEYCODE_WAKEUP+wm dismiss-keyguard已复原。
+
+## §276 产品化首夜t1构建簇:doctor+loop双闭环(2026-12-07)
+
+### ①doctor v0五检查落地,xm只读PASS
+授权/进程/白名单(absent信息项)/bt-halfon(state=ON)/echo(skipped)五维与
+ground truth逐位一致——oracle全标定窗口利用成功,exit0。
+**新发现未决**:watcher报halfon=true同时doctor读state=ON——两读径不一致,
+halfon检测器判读矩阵未立(现状=启发式+caveat入档,禁当判决用)。
+### ②product_loop v0闭环,正负路径双实证
+- hw真实链SUCCESS:am start蓝牙设置→mResumedActivity oracle→bt物理态未污染oracle双过;
+- **首战FAIL即立功**:首发oracle失配根因=topResumedActivity是AOSP方言,EMUI读径
+  mResumedActivity——**测量闸1(judge标定)在产品侧首次实战复现,oracle未标定
+  即开火的产品实例**,fail-evidence链完整可用;
+- FAIL路径实证:注定失配spec正确FAIL+早停+证据链。
+### ③架构事实入档:EMUI/AOSP dumpsys方言差异(前台读径)是跨OEM适配的第一类成员,
+doctor/loop的oracle库须per-OEM标定——与语义基线铁律同构。
