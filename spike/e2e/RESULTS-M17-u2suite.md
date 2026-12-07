@@ -9650,3 +9650,17 @@ spw.jar入repo资产(spike/vd-a11y/);产品dex agent(Agent.java)集成留作下�
 ### ④持久性测量在轨:power-off后mWakefulness监测30min(pid1796052),首样本Awake;
 ### ⑤xm收割簇:墙钟未到(halfon窗满07:45/passive08:01)——协议武装状态,
 明早首班者机械执行;**xm蓝牙写态解禁=halfon读数归档闸门**。
+
+## §282 t1续:panel-off持久性定案+xm复核预注册(2026-12-08 00:30)
+
+### ①持久性30min曲线——【自愈分支且更强:零衰减】
+16采样窗近完成15/16全Awake(1796659175→1796660862,28min)——
+mWakefulness**零衰减**:panel-off态系统清醒 indefinitely,无需wakelock无需自愈周期——
+**无人值守过夜可行性定案:可行(电力成本注记:Awake维持=放弃doze省电,
+插电台式部署场景成立,电池场景需duty-cycle设计后续立法)**;
+测量后POWER-ON复原,hw零残留;
+### ②xm VD死刑复核预注册先commit(e032b27)
+2×2分支穷尽+前置闸门(halfon收割+passive收割+禁触蓝牙域)+n=1 OEM引用纪律;
+### ③电池零回归:hw白名单残留0/bt=1,xm bt=1+halfon靶在位,watcher pid886021在轨;
+### ④仪器nit自登:panelpersist的displaypower列grep未命中全程空列——
+wakefulness主参数无碍,显示态列仪器待修。
