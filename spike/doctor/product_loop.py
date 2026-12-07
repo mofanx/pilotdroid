@@ -25,23 +25,45 @@ def act_step(serial, act):
         cmd = f"am broadcast -a com.gprobe.TAP --ei did 0 --ef x {act['x']} --ef y {act['y']} --ei dur 60"
         out, rc = sh(serial, cmd)
         return {"kind": kind, "x": act["x"], "y": act["y"], "rc": rc}
+    if kind == "tap_text":
+        # uia11y精确文本定位注入(精确匹配防子串碰撞伪影;多义=报错不猜测)
+        sys.path.insert(0, "/home/yan/.openclaw/workspace-devin/pilotdroid/spike/vd-a11y")
+        import uia11y
+        nodes, total, _pkg = uia11y.dump(serial)
+        exact = [n for n in nodes if (n["text"] or "") == act["text"] or (n["desc"] or "") == act["text"]]
+        if len(exact) != 1:
+            return {"kind": kind, "err": f"exact-match={len(exact)}(需唯一)text={act['text']}", "fatal": True}
+        n = exact[0]
+        cmd = f"am broadcast -a com.gprobe.TAP --ei did 0 --ef x {n['cx']} --ef y {n['cy']} --ei dur 60"
+        out, rc = sh(serial, cmd)
+        return {"kind": kind, "text": act["text"], "x": n["cx"], "y": n["cy"], "rc": rc}
     if kind == "wait":
         time.sleep(act.get("sec", 1.5))
         return {"kind": kind}
     return {"kind": kind, "err": "unknown act type"}
 
-def oracle_verify(serial, oracle):
-    out, rc = sh(serial, oracle["cmd"])
+def oracle_verify(serial, oracle, tries=4, settle=1.5):
+    """readback重试内核(l2runner_readback_verify同源)——物理态迁移有延迟,
+    单次read在transition窗口内会假FAIL(judge时窗教训的产品侧复现)"""
     expect = oracle["expect"]
-    hit = bool(re.search(expect, out))
+    out, rc = "", 1
+    for t in range(tries):
+        out, rc = sh(serial, oracle["cmd"])
+        if re.search(expect, out):
+            return {"cmd": oracle["cmd"], "expect": expect, "actual": out[:200],
+                    "pass": True, "what": oracle.get("what", oracle["cmd"]), "tries_used": t + 1}
+        time.sleep(settle)
     return {"cmd": oracle["cmd"], "expect": expect, "actual": out[:200],
-            "pass": hit, "what": oracle.get("what", oracle["cmd"])}
+            "pass": False, "what": oracle.get("what", oracle["cmd"]), "tries_used": tries}
 
 def run(serial, spec, report_path=None):
     report = {"serial": serial, "task": spec["name"], "ts": int(time.time()), "steps": []}
     allpass = True
     for i, step in enumerate(spec["steps"]):
         entry = {"i": i, "act": act_step(serial, step["act"])}
+        if entry["act"].get("fatal"):
+            allpass = False
+            entry["fail_reason"] = "act层致命:" + entry["act"]["err"]
         if "oracle" in step:
             ov = oracle_verify(serial, step["oracle"])
             entry["oracle"] = ov

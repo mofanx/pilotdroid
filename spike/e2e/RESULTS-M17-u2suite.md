@@ -9532,3 +9532,24 @@ halfon检测器判读矩阵未立(现状=启发式+caveat入档,禁当判决用)
 - FAIL路径实证:注定失配spec正确FAIL+早停+证据链。
 ### ③架构事实入档:EMUI/AOSP dumpsys方言差异(前台读径)是跨OEM适配的第一类成员,
 doctor/loop的oracle库须per-OEM标定——与语义基线铁律同构。
+
+## §277 产品化首夜t3集成跑通:垂直切片全链SUCCESS(2026-12-07)
+
+### ①端到端真实链全绿(hw主攻)
+spec六步全过:开蓝牙设置页(oracle前台)→基线bt=on→**gprobe注入tap翻转Switch→
+物理bt=off oracle命中(tries=2)**→off稳定非抖动→**注入复原bt=on物理命中**→回主屏。
+**这是产品史上第一个注入式写操作全链oracle闭环**:act不再是shell捷径而是
+a11y注入本体,物理验证不再是agent自报而是host只读回读——测量主线的oracle哲学
+第一次在产品循环里完整落地。证据/tmp/loop-bttoggle2.json,末态bt=1已复原。
+### ②时窗伪FAIL解剖——l2runner智慧回填实锤
+首发FAIL根因=oracle单次read撞上bt迁移transition(1-2s),注入其实早已生效;
+**回填tries=4/settle=1.5重试内核后翻转步精确tries=2命中**——既证明修复必要
+又证明注入延迟量级。教训:**抽取不是复印,内核里每个参数都是前人学费**——
+tries/settle在l2runner里从来不是装饰,抽取时丢弃=重新交一遍学费(本次=零quota内查获)。
+视觉/物理一致性三连(切换前[v]+bt1/切后无v+bt0/复原[v]+bt1)同时**排除EMUI蓝牙
+设置页zombie嫌疑**——与控制中心真Switch结构互证,EMUI该页无half-on等价物迹象。
+### ③关屏场景验证【诚实blocked,架构定案沿用】
+§275已定案关屏树内容=锁屏层(284→36),app UI不可达——注入无靶可打,
+主屏关屏自动化形态不成立,VD唯一载体的架构判决不变,本项不重验直接引用。
+### ④doctor xm集成复跑PASS五维全绿;xm零写态自证:
+passive末样本procs=1/refs=2连续,bt=1/wl=0对照快照零漂移——双靶犯罪现场完整。
