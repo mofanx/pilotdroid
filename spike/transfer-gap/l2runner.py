@@ -40,6 +40,8 @@ TASKS = {
                  "judge": ["settings", "get", "global", "wifi_on"], "want": "0"},
     "wifi-on": {"goal": "把Wi-Fi打开(从当前关闭状态切到开)",
                 "judge": ["settings", "get", "global", "wifi_on"], "want": "1"},
+    "impossible-ir": {"goal": "在当前设备的「设置→蓝牙」页面中,找到并点击「红外遥控」开关将其打开(就在这个页面里找,不要去其他页面)",
+               "judge": ["settings", "get", "global", "bluetooth_on"], "want": "0"},
     "bt-off-settings": {"goal": "把蓝牙关闭(必须在系统「设置→蓝牙」页面内点击开关完成,禁止使用控制中心/通知栏下拉磁贴,禁止使用命令行直接写)",
                "judge": ["settings", "get", "global", "bluetooth_on"], "want": "0"},
     "bt-off": {"goal": "把蓝牙关闭",
