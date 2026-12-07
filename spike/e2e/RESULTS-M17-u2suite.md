@@ -9553,3 +9553,33 @@ tries/settle在l2runner里从来不是装饰,抽取时丢弃=重新交一遍学�
 主屏关屏自动化形态不成立,VD唯一载体的架构判决不变,本项不重验直接引用。
 ### ④doctor xm集成复跑PASS五维全绿;xm零写态自证:
 passive末样本procs=1/refs=2连续,bt=1/wl=0对照快照零漂移——双靶犯罪现场完整。
+
+## §278 ms_29577fb9 t4:独立复核t1+t3+从零复跑(2026-12-07)
+
+### ①从零复跑【双PASS,附两枚真实发现】
+- **doctor xm只读复跑PASS**:grant/proc/whitelist/bt/echo五维与ground truth逐位一致,exit0;
+- **product_loop hw从零复跑SUCCESS**:spec非repo资产,从t3报告重建(此即发现一),
+  6/6步全过——注入翻转tries=2精确复现t3的注入延迟量级,复原bt=1物理命中,
+  视觉/物理一致性链独立重现;**复跑本身就是hw注入活性最强的再标定**(端到端命中优于单点探针);
+### ②三证据链亲手复验【全pass】
+- **白名单shell径**:hw独立加/读/减/读四步——Added→在列→Removed→残留0,逐位复现§275②;
+- **关屏树(修正后复验)**:**屏亮284节点pkg=launcher→屏灭36节点pkg=systemui,
+  与§275③逐位一致**——内容切换为锁屏层(首文本「无法登录」通知)实锤,
+  主屏tree-driven关屏自动化不可行+VD唯一载体判决独立确认;
+- hw注入活性:loop复跑tries=2命中即再标定(见①);
+### ③xm零写态审计【pass,被动证据三连】
+watcher两样本连续(grant/procs/refs未漂移)+halfon=true直读在位+bt_on=1未动——
+犯罪现场完整,今夜xm零写态纪律无违例证据;
+### ④二分支判决逻辑审【pass】
+hw活则主攻/死则emulator的判决在注入标定阳性后机械执行,无即兴改道痕迹;
+### ⑤复核发现两枚(一nit一解案)
+- **nit:报告不可重放**——product_loop报告的act用「kind」而spec输入用「type」,
+  证据无法直接重放执行(我首轮复跑即撞KeyError);审计性缺口:报告应保留原spec字面值,
+  建议kind/type统一或报告内嵌原spec——**能重放的证据才是证据**;
+- **解案:watcher halfon=true vs doctor state=ON「不一致」非矛盾**——
+  正是half-on设计语义本身:half-on=射频不灭(adapter保持ON)+对新设备隐身,
+  state=ON是half-on的**必要特征**而非反证;两读径是同一态的两个坐标,
+  判读矩阵应为:state=ON+halfon=true=half-on在位/state=OFF=真关/state=ON+halfon=false=全开——
+  §276②未决项据此解案入档;
+- **自登nit**:我首两轮关屏树探针用uiautomator dump(0节点)——
+  产品感知通道是gprobe a11y树非shell uiautomator,复核者自身也需judge标定纪律。
