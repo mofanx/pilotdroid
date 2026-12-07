@@ -9495,3 +9495,24 @@ zombie语义解读(零物理变化只登记为「活性未验证」),顺序合�
 t5复算失真与t1原审差异的根本原因是**同一run存在两套成败(自报/host)两套成本
 (usage帧/totalTokens)共四套口径**——凡复算必须先声明口径对位,否则差异被误读为
 错误。此与「纳入规则公布」同属可复现性立法族,建议合并入AGENTS.md。
+
+## §275 产品化首夜t1设备标定簇:三判决同炉(2026-12-07)
+
+### ①hw注入活性第0步标定【活——EMUI主屏a11y注入阳性】
+判决标准事前写死(gprobe TAP精确坐标→10s内Screenshots+1=活):控制中心「截屏」按钮
+(1777,768)精确tap一次命中,截图53→54——**hw主攻分支激活**。
+反例教训:t6「tap×5零效应」根因查明=**tap-text子串碰撞伪影**(「截屏」命中
+「更改截屏方式」TextView y=836错位)+面板布局漂移,非注入死——
+**模糊匹配定位是测量/产品共同的陷阱,tap-text必须精确匹配或报多义**。
+### ②白名单shell径坍缩实证【通——产品依赖项一行化】
+hw实测写读双向:`cmd deviceidle whitelist +com.gprobe`→Added→dumpsys在列→
+`-com.gprobe`→Removed→读径0命中,完全可逆无残留。**UI agent径(4/4失败527k学费)
+不再是唯一解**——setup流程可一行shell+oracle回读完成。限定:仅EMUI实证,
+xm因零写态纪律今晚未验(命令为stock Android,先验高但未测=unknown)。
+### ③关屏树可用性【半可用——架构分叉定案】
+hw屏灭(Asleep)树可dump但284→36节点,内容=锁屏/通知层非app UI——
+**主屏tree-driven关屏自动化不可行,VD是关屏场景唯一载体**;
+树管道本身不死(36≠0)是重要细分:不是通道死是内容切换。
+### ④xm五维只读快照(doctor ground truth)
+授权1/进程1/白名单0/wp复原一致/蓝牙on=1 state:ON/passive靶场连续未污染。
+### ⑤纪律:no secure lock设备唤醒链KEYCODE_WAKEUP+wm dismiss-keyguard已复原。
