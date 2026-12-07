@@ -9143,3 +9143,19 @@ bt_on/halfon双字段逐行在册;跃迁截获状态:半开事件未再发生,ha
   余额须≥980k(2×490k)——**门槛相当苛刻,电池胞格很可能被迫减n或免烧,如实登记**。
 ### ④满口径电池零回归【全绿】
 cargo passed=158/0,fmt pass,clippy零error。
+
+## §257 ms_12713f93 t1:hw活体闭环物理实证+系统内自白铁证(2026-12-07)
+**功能活物理闭环——proxy判决升级物理实锤**:
+- xm置half-on(halfon=true/scanMode=CONNECTABLE)后开蓝牙设置:
+  **可用设备列表物理发现「yanwuning的MatePad Pro」,Discovering=true**——
+  射频收发全功能在「关」态下物理实证,scanMode proxy判决闭环;
+**系统内自白铁证(叙事升级)**:xm设置页明文「允许新连接——新蓝牙连接已从『控制中心』关闭」——
+  **MIUI自己在深页承认磁贴关≠关**,深页开关仍蓝(bt_on=1一致);
+  zombie非bug非灰区,是OEM系统内文档化的刻意设计,措辞强度获系统级背书;
+- hw侧对照观察:MatePad扫描中xm(half-on)**未现身可用设备**——对新设备隐身+对已配对可连,
+  half-on功能语义完整画像:「隐于新,通于旧」;
+**末态复原**:halfon=false双机HOME归位;
+**立法入档**:测量闸第7条现象钟/仪器钟分家(AGENTS.md)+passive收割protocol+
+  锚定单臂化v3(np/wp既有数据合法免烧,B臂n=4补测省2/3quota)+hw语义基线铁律;
+**hw zombie初探未执行**(语义基线未标定,守自家铁律)——下波按protocol先标定;
+**跃迁靶**:自造half-on已复原,截获器在轨待下一事件,如实登记。
