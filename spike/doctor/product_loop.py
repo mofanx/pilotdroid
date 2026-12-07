@@ -29,6 +29,12 @@ def act_step(serial, act):
         cmd = f"am broadcast -a com.gprobe.TAP --ei did 0 --ef x {x} --ef y {y} --ei dur 60"
         out, rc = sh(serial, cmd)
         return {"kind": kind, "x": act["x"], "y": act["y"], "rc": rc}
+    if kind == "power":
+        # panel-off/on原语(ms_d41d0b63):spw.jar dex探针SurfaceControl反射,
+        # panel灭而mWakefulness保Awake——与POWER键(Asleep+锁屏层)本质不同,见product-form-layering.md
+        mode = act.get("mode", "off")
+        out, rc = sh(serial, f"CLASSPATH=/data/local/tmp/spw.jar app_process /data/local/tmp SpikePower {mode}")
+        return {"kind": kind, "mode": mode, "out": out[:120], "rc": rc}
     if kind == "tap_text":
         # uia11y精确文本定位注入(精确匹配防子串碰撞伪影;多义=报错不猜测)
         sys.path.insert(0, "/home/yan/.openclaw/workspace-devin/pilotdroid/spike/vd-a11y")

@@ -9624,3 +9624,29 @@ scrcpy --turn-screen-off真关屏态(hw实证,判决标准读前写死):
 **用户是物理世界的最终witness**——本次证伪链起点是用户的scrcpy使用经验,
 纯内部复核网漏掉了「仪器选错」这类错误(因为三次内部复验都复现了同样的错误测量)。
 仪器选择错误的防护不能靠复算只能靠质疑设计本身——「重验请挑战前提」应入复核文化。
+
+## §281 ms_d41d0b63 t1:panel-off零依赖复刻成功+文书立法(2026-12-07深夜)
+
+### ①agent power命令——scrcpy机制零依赖复刻实证【hw三信号全绿】
+SpikePower dex探针(1.6KB,javac+d8手链):SurfaceControl.getPhysicalDisplayIds→
+getPhysicalDisplayToken→setDisplayPowerMode反射链在EMUI完整解析(PROBE-OK);
+**三信号同测(干净复测,靶=launcher→Termux(421,1146))**:
+- 信号1:power-off后**mWakefulness=Awake**——panel灭而系统清醒,
+  与POWER键径(Asleep+锁屏层36节点)本质断裂,产品核心属性到手;
+- 信号2:树**nodes=284 pkg=launcher完整**——POWER键径的1/8 vs panel-off径全量;
+- 信号3:注入tap→**com.termux/.app.TermuxActivity前台**——panel-off态注入活;
+- POWER-ON复原invoke-ok,全程零残留;**scrcpy依赖零引入**——
+  scrcpy从产品依赖降级为「机制参考」,通用化红线守住;
+### ②power act类型接入product_loop
+spike-only闭环:loop spec现可声明{"type":"power","mode":"off|on"}步,
+spw.jar入repo资产(spike/vd-a11y/);产品dex agent(Agent.java)集成留作下一波
+(需proto/CLI联动,spike-only约束下本波以探针+loop闭环为交付形态如实登记);
+### ③文书立法两件先commit(4f0bxxx)
+- product-form-layering.md:autonomous/tethered分层明牌+**状态名词操作化立法**——
+  屏幕状态词必须附[方法×mWakefulness×nodes×注入活性]二元组,缺=review拒收,
+  防第六次同族病(「关屏」五次歧义灾谱系入档);
+- prereg-mvp-acceptance-v1.md:MVP验收判决映射写死(3/3PASS/2/3PARTIAL不得重跑凑数/
+  oracle缺失=构念塌缩/人工介入降级/复原强制/成本必填);
+### ④持久性测量在轨:power-off后mWakefulness监测30min(pid1796052),首样本Awake;
+### ⑤xm收割簇:墙钟未到(halfon窗满07:45/passive08:01)——协议武装状态,
+明早首班者机械执行;**xm蓝牙写态解禁=halfon读数归档闸门**。
