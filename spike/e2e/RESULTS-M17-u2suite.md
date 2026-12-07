@@ -9664,3 +9664,31 @@ mWakefulness**零衰减**:panel-off态系统清醒 indefinitely,无需wakelock�
 ### ③电池零回归:hw白名单残留0/bt=1,xm bt=1+halfon靶在位,watcher pid886021在轨;
 ### ④仪器nit自登:panelpersist的displaypower列grep未命中全程空列——
 wakefulness主参数无碍,显示态列仪器待修。
+
+## §283 ms_d41d0b63 t4:独立复核——panel-off物理腿judge未标定命中(2026-12-08 00:40)
+
+### 〇复核范围诚实声明
+t2/t3产出此刻不存在(双收割墙钟07:45/08:01未到,xm簇全线挂轨)——
+收割矩阵应用/顺序闸门/xm同构/loop首跑复跑**无法复核,非怠惰是对象缺失**;
+本档转为对t1(本席昨夜产出)的深挖复核+持久性数据终审。
+
+### ①重大命中:panel-off「三信号全绿」存在judge标定盲区——物理腿不可分辨NOP
+复核挑战:t1三信号(Awake+树284+注入活)**全部无法区分「panel真灭」与「invoke空转」**——
+若setDisplayPowerMode invoke-ok但物理无效,三信号会原样全绿(睡眠规避+树完整+注入活
+在no-op世界同样成立)。**这正是我们自己立的NOP-LEAK闸所防的构念**:
+judge不能分辨成功与空转=胞格无效直至标定;
+- 远程物理读径穷尽实证:sysfs backlight读空(权限)/current_now Permission denied/
+  dumpsys display state=ON系逻辑态(panel灭后仍ON,正是scrcpy机制设计使然)/
+  SurfaceFlinger仅有弱相关线索(mHWCVsyncPendingState=Disable,idle歧义);
+- **结论:panel-off的物理腿远程不可判,唯一标定径=人眼/拍摄**;
+### ②判决降级(执法非翻案)
+- 「panel-off三信号」更名为**「awake-persistence三信号」**——
+  Awake保活+树完整+注入活三者为真实且有价值的能力证据(不受①影响);
+- **panel物理灭暂判UNCALIBRATED**——产品叙事在视觉标定前不得声称「无感/无光」,
+  只可声称「睡眠规避自动化」(后者已证);措辞执法即刻生效于后续文档;
+- 若人眼标定确认panel灭:恢复panel-off表述且这才是完整胜利;
+  若panel实未灭:invoke-ok空转=EMUI静默吞API,则awake-persistence仍是独立能力
+  (睡眠规避本身即产品价值,scrcpy式「无感」则需另谋物理灭屏径);
+### ③持久性16/16终审:全Awake零衰减(1796659175→1796660982完整30min)——
+但按①注记:测量的是**wakefulness持久性**非panel持久性,判决词已修正;
+### ④顺证:hw backlight sysfs存在panel0-backlight但shell读空——EMUI权限墙在档。
