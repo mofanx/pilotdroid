@@ -9583,3 +9583,21 @@ hw活则主攻/死则emulator的判决在注入标定阳性后机械执行,无�
   §276②未决项据此解案入档;
 - **自登nit**:我首两轮关屏树探针用uiautomator dump(0节点)——
   产品感知通道是gprobe a11y树非shell uiautomator,复核者自身也需judge标定纪律。
+
+## §279 t5复核终审:shell拼接hit实修+抽取第三课(2026-12-07)
+
+### ①代码审【1hit实修+2nit实修,正负路径全实证】
+- **hit:doctor.py `grep "+pkg`裸拼接违反shell拼接硬规则W3**——pkg来自--pkg CLI入参
+  =外部输入未过校验层(自产自捕,复核制度对本成员同样有效);实装`_valid_pkg`
+  正则校验层(u2shim._check_pkg同族),正路径com.gprobe过/负路径`bad;pkg`拒双实证;
+- nit1:loop坐标act['x']/act['y']未数值强转(spec JSON可注非数字token)——实装int强转
+  +非数值fatal早停;nit2:doctor校验失败裸ValueError traceback非结构化报告(v0容忍在档);
+### ②抽取第三课【环境前置也是内核——本次复核最大产出】
+回归中loop突发FAIL,解剖链:设备超时入睡(Asleep)→mResumedActivity空→oracle全空→
+假FAIL——**与代码编辑无关,是睡眠态环境依赖性暴露**;l2runner的`_wake_unlock`
+前置纪律在抽取时同样被丢弃(继tries/settle后第三例),实装wake_unlock act type+
+spec前置,**睡眠冷启动6/6 SUCCESS终验**。抽取教训立法候选:凡l2runner抽取,
+前置纪律/时窗参数/校验层三项为内核不可分割部,丢弃任一项=重新交学费。
+### ③文档准确性:t4从零复跑PASS在案,README claim与实证一致;loop链bt复原
+完整性全程审计零泄漏(静息bt=1)。
+### ④电池158/0+fmt全绿。xm零写态审计无违例(全程hw/emulator操作,xm仅只读)。

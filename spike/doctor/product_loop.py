@@ -22,7 +22,11 @@ def act_step(serial, act):
         out, rc = sh(serial, act["cmd"])
         return {"kind": kind, "cmd": act["cmd"], "out": out[:200], "rc": rc}
     if kind == "tap":
-        cmd = f"am broadcast -a com.gprobe.TAP --ei did 0 --ef x {act['x']} --ef y {act['y']} --ei dur 60"
+        try:
+            x, y = int(act["x"]), int(act["y"])  # 数值强转=shell拼接硬规则合规(坐标必须数字)
+        except (TypeError, ValueError):
+            return {"kind": kind, "err": f"坐标非数值:x={act.get('x')!r} y={act.get('y')!r}", "fatal": True}
+        cmd = f"am broadcast -a com.gprobe.TAP --ei did 0 --ef x {x} --ef y {y} --ei dur 60"
         out, rc = sh(serial, cmd)
         return {"kind": kind, "x": act["x"], "y": act["y"], "rc": rc}
     if kind == "tap_text":
@@ -37,6 +41,13 @@ def act_step(serial, act):
         cmd = f"am broadcast -a com.gprobe.TAP --ei did 0 --ef x {n['cx']} --ef y {n['cy']} --ei dur 60"
         out, rc = sh(serial, cmd)
         return {"kind": kind, "text": act["text"], "x": n["cx"], "y": n["cy"], "rc": rc}
+    if kind == "wake_unlock":
+        # 前置纪律(l2runner_wake_unlock同源):设备睡着时oracle读径全空——
+        # 唤醒链是测量/产品共同前置,缺它=一切oracle假FAIL
+        sh(serial, "input keyevent KEYCODE_WAKEUP")
+        sh(serial, "wm dismiss-keyguard")
+        time.sleep(1.5)
+        return {"kind": kind}
     if kind == "wait":
         time.sleep(act.get("sec", 1.5))
         return {"kind": kind}

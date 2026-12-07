@@ -20,8 +20,16 @@ def check_grant(serial, pkg):
     hit = pkg in out
     return {"check": "grant", "pass": hit, "evidence": out[:120] if hit else f"{pkg}不在enabled_services"}
 
+_PKG_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$")
+
+def _valid_pkg(pkg):
+    """shell拼接硬规则W3合规:pkg入shell前必须过校验层(u2shim._check_pkg同族)"""
+    if not _PKG_RE.match(pkg):
+        raise ValueError(f"invalid pkg token: {pkg!r}")
+    return pkg
+
 def check_proc(serial, pkg):
-    out = sh(serial, "ps -A 2>/dev/null | grep " + pkg)
+    out = sh(serial, "ps -A 2>/dev/null | grep " + _valid_pkg(pkg))
     hit = pkg in out and "ERR" not in out
     return {"check": "proc", "pass": hit, "evidence": (out.splitlines() or ["无进程"])[0][:100]}
 
