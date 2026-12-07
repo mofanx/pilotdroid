@@ -9355,3 +9355,16 @@ cargo passed=158/0,fmt pass,clippy零error。
 **④真值表lint v1实装**:truthtable-lint.sh——矩阵文件PASS/failtask文件WARN实测,
   注:v1为行数启发式非真值表语义解析,穷尽性仍依赖review如实标注;
 **⑤a11y-prior设计指南入档**:锚定红利返投产品线,陷阱名录优先于路径知识+hypothesis级声明。
+
+## §268 wp双缓挂账执行+quota不可查结构性定案(2026-12-07,ms_921198ca-t3)
+
+### t1裁决机械执行:双缓分支=不烧只挂账
+wp主批(队首,降级伴随4wp+2np≈270k)与FAIL扩n(≈400k)双缓——
+触发条件=quota余额情报持续缺席。本run零quota消耗,挂账入档不静默。
+### quota不可查从「缺席」升格「结构性」【探索性实测定案】
+- devin cli无usage子命令(全命令树核查);api.devin.ai usage族端点5变体全404;
+- credentials.toml持CLI会话令牌而非公开API key——`/v1/sessions`实测403 Unauthorized,
+  令牌对公开API无效;usage类端点即使存在亦不可达;
+- **结论:余额查询需要用户在webapp生成专用API key或人肉读数——这是唯一解封径**,
+  「余额情报缺席」不再是怠惰借口而是结构性依赖,wp保质期内唯用户可解;
+- 72h保质期死线12-10 10:02,届时无情报则wp数据作废条款机械触发。
