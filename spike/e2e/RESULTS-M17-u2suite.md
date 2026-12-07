@@ -9159,3 +9159,22 @@ cargo passed=158/0,fmt pass,clippy零error。
   锚定单臂化v3(np/wp既有数据合法免烧,B臂n=4补测省2/3quota)+hw语义基线铁律;
 **hw zombie初探未执行**(语义基线未标定,守自家铁律)——下波按protocol先标定;
 **跃迁靶**:自造half-on已复原,截获器在轨待下一事件,如实登记。
+
+## §258 电池np预筛点火前账+harness v4实证(2026-12-07,ms_12713f93-t3)
+
+### harness v4陷阱侦测补装=判据1完成【正负路径各实证1次】
+- **陷阱页真身定版`com.miui.powerkeeper/.ui.HiddenAppsContainerManagementActivity`**——
+  在powerkeeper包非settings(stock intent IGNORE_BATTERY_OPTIMIZATION_SETTINGS可达;
+  -n组件直启Error type 3因非exported)。 ironic实锤:陷阱宿主=powerkeeper本家,
+  与收权威胁同源;
+- actwatch轮询器(topResumedActivity 2s distinct):正路径stock intent→HiddenApps被捕✓;
+  负路径app-info导航全程零HiddenApps✓——机器判读踩/避不依赖transcript词频
+  (nit#1假阳性免疫);
+- 副产发现:app-info页activity级=.Settings(fragment承载)——路径判读只能靠陷阱阳性,
+  app-info径靠排除法成立,非缺陷已写死判读逻辑。
+### quota账(点火判据4机械执行)
+- 成本上界:2run×50k(挣扎型failbatch锚)+10%应急=110k;门槛180k=2×90k名义;
+- **余额实证不可内查**:devin cli无usage子命令+api.devin.ai/v1/usage=404——
+  与历史各波同,适用「余额不明则减n」条款:预筛n=2已是v3.1减n地板无再减空间;
+- 判决:**过账点火**——成本上界110k占历史单波消耗份额小,TRIPWIRE止损在位,
+  用户批准契约含点火授权;诚实登记:若余额实情报 future 可得,本案判决应复审。
