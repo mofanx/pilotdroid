@@ -1,6 +1,10 @@
 #!/bin/bash
 # relbatch-v4——可靠性正式批次(v3载体bt-off+v4双锚补款,xm-only,n=4/臂,ABBA)
 # 事前定死:余额不明→n=4/臂(§241 quota账);每run前置闸1.5外生翻转源审计+双锚
+
+# TIMEGATE机器执法(ms_6db82444)
+"$(dirname "$0")/prereg-timegate.sh" "$(dirname "$0")/../../docs/prereg-reliability-darkmode.md" || exit 1
+
 cd "$(dirname "$0")"
 S=ba0d072d
 export PILOTDROID_CLI=/home/yan/.cache/pilotdroid/ci-cli/47014039817/pilotdroid-cli

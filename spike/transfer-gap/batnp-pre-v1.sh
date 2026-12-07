@@ -1,6 +1,10 @@
 #!/bin/bash
 # batnp-pre-v1——电池胞格np预筛(v3.1判据2,n=2 np-only,xm)点火批次器
 # 判据1已满足:actwatch正负路径实证(§258);judge时窗t+5s+阴性复读t+10s
+
+# TIMEGATE机器执法(ms_6db82444)
+"$(dirname "$0")/prereg-timegate.sh" "$(dirname "$0")/../../docs/prereg-batterywl-v3.md" || exit 1
+
 cd "$(dirname "$0")"
 S=ba0d072d
 export PILOTDROID_CLI=/home/yan/.cache/pilotdroid/ci-cli/47014039817/pilotdroid-cli
