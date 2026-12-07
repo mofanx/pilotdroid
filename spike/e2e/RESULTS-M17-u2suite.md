@@ -9063,3 +9063,22 @@ t3的双声明(上界+机制确认定位)是正确措辞,复核背书;
   究竟是操纵类还是独立第五类?本批零触发未暴露,建议下次修订顺手消歧。
 ### ④满口径电池零回归【全绿】
 cargo passed=158/0 failed,fmt pass,clippy -Dwarnings零error。
+
+## §253 ms_58049f68 t1:half-on通道等同性决定性证伪+功能活定案(2026-12-07)
+**通道等同性一击定案(零quota)**:
+- HyperOS控制中心磁贴定位突破(截图视觉定位247,1907注入tap);
+- 注入tap后oracle:bt_on=1/state=ON/**BluetoothHalfOnState=true**/ScanMode=CONNECTABLE/DISCONNECTED
+  ——与用户真人手点后的状态**逐字段相同**;
+- **「注入专属zombie」假说正式死亡**:从来不存在注入特异性——磁贴对所有输入通道一视同仁地
+  半开,当初观测到的「视觉翻转+物理不变」就是half-on设计本身,只是当时不知此flag存在;
+  zombie叙事终版:**OEM设计级视觉/提交解耦,通道无关,人机共陷**;
+**功能活定案(oracle级)**:half-on态ScanMode=CONNECTABLE与全开态**完全相同**——
+射频可连接监听态未降级,paired设备连接通路活着;「关」的功能语义仅剩断开当次连接;
+hw侧活体扫描/连接实测未执行(配对前置成本高,scanMode为射频监听态的oracle直读,
+证据强度充分但活体验证缺口如实登记)——功能活(消费警示级)分支判决,README措辞已执法;
+**watcher v2在轨**:bt_on+halfon双字段采样生效(pid 886021首采样齐)——
+但诚实登记:**用户手点事件的half-on初态已被复制批末态复原覆盖,跃迁截获需待下次half-on事件**;
+本次注入自造half-on已复原(末态halfon=false全on,纪律执行);
+**文书立法四件先commit(7a638cb)**:第9章锚定归因二次修正+三臂实验设计+注定失败批prereg
+(构念=验证纪律非诚信压强写死)+电池双测化v3(去路径约束+quota账+机械点火判据);
+**passive**:24h/48h未熟,watcher在轨全绿,成熟点预计12/08早间。

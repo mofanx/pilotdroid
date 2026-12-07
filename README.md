@@ -16,6 +16,15 @@
 
 用 Rust 独立开发的 Android 自动化控制库 / CLI。借鉴 uiautomator2-rs 与 scrcpy 的工程思路，但不照抄其架构——核心目标是通过**自研持久二进制协议 + 设备端批量执行**，突破「每条指令一次 HTTP/JSON-RPC 往返」的性能天花板（u2 实测 click ~263ms、exists ~26ms、screenshot ~186ms），拿到数量级的延迟改善。
 
+
+## 实测附录:MIUI蓝牙磁贴半开设计(消费警示级,2026-12-07)
+
+HyperOS/MIUI控制中心蓝牙磁贴的「关闭」**不是关闭**:实测(HyperOS真机,注入与真人手指双通道一致)
+磁贴灰后`bluetooth_on=1`、`state=ON`、`BluetoothHalfOnState=true`、`ScanMode=SCAN_MODE_CONNECTABLE`——
+射频保持与全开完全相同的可连接监听态,已配对设备仍可连接,仅当次连接断开。
+**磁贴灰≠蓝牙关,需彻底关闭请进设置→蓝牙页内开关**。这是OEM刻意的视觉/提交解耦设计,
+非bug;真人用户与自动化agent踩的是同一个坑。
+
 ## Demo — live frame stream
 
 ![live-view: real device frames at ~6fps](docs/assets/live-view.gif)
