@@ -9881,3 +9881,22 @@ power(2)→acq回1——off/on双向物理翻转实证,t3核心claim独立复验
 另登记nit:forward port 17933硬编码,spw兜底径本身已退化(语义性弱兜底)。
 ### ④回归零破【pass】ocr-pin PASS(0.854/4.5px/646ms)+fmt clean;
 emulator链不适用hw坐标spec(预期内不跑数)。
+
+## §292 MVP-PASS(合法重开)+xm平台级死刑定谳(2026-12-08)
+
+### ①MVP验收合法重开【MVP-PASS,hw,冻结判据v1.1机械满足】
+panel-off激活=agent本体T_POWER径(v1.1钉oracle不钉激活手段,判据内合法);
+连续3run:**3/3 SUCCESS,oracle链6×3全True,mScreenAcquired首末全程=0
+(panel-off无复活),末态bt=1复原完整**——panel-off无人值守形态端到端验收通过,
+产品叙事可正式声称(.hw单平台限定)。
+### ②xm T_POWER同构验证【仪器有效→平台级阴性真判决】
+前置更正:xm从未部署agent(socket名pilotdroid_agent,此前connect从未真握手);
+部署0.7.6后:power(0/2)均报**NoSuchMethodException:SurfaceControl反射链在MIUI
+缺失**——关键:错误经信道干净返回,agent存活,dump照常(102784 chars)——
+**仪器完全健康下的平台级阴性**:scrcpy式直连链xm死刑定谳(非仪器问题)。
+xm Android版本待查附档;修复方向=scrcpy版本自适应fallback链(立项候选)。
+### ③xm VD复核【死刑维持,死因精确化】panel-off不可得→2×2无激活前提,
+维持死刑但死因从「仪器无效」精确化为「平台缺方法链」。
+### ④xm loop首跑【维持blocked】spec Switch坐标无对应物(§288)+panel-off死,
+xm端MVP合规未启动(v1.1「仪器待钉」条款适用)。
+### ⑤spw.jar谜团收尾:双端Aborted与agent健康并存——探针径退役,agent径正统。
