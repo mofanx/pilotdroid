@@ -10009,3 +10009,17 @@ oracle链6×3全True,powerMode首末全程=Off(panel-off零复活),末态bt=1复
 xm端#4「仪器待钉」条款正式销账——真oracle=SurfaceFlinger powerMode三态(§296定鉴)。
 **MVP验收双平台闭环:hw(§292前批)+xm(本批)各3/3,panel-off无人值守形态
 从此是双平台验收级产品能力**。无补跑无修补无重跑,一次直通。
+
+## §300 t6独立复核t5:xm MVP-PASS亲手复跑确认+终闭环(2026-12-08午)
+
+### ①从零复跑【SUCCESS——判据v1.1全要素亲手对质】
+power(0)入panel-off(pm=Off确认)→spec-bttoggle-xm完整复跑:result SUCCESS,
+oracle链6/6全True(tries 1/1/2/1/2/1内核正常,step0为act步无oracle属spec原设计);
+**pm末读=Off全程零复活——含wake_unlock步(WAKEUP键不复活panel-off,
+这是无人值守形态的关键耐久信号,首次实测)**;末态bt=1;power(2)救屏On复原完整。
+判据机械应用审:冻结spec一字未动,oracle=host物理回读非agent自报,合规。
+### ②AGENTS.md 6.5条立法文本审【pass】:死刑级词根触发+排除清单义务+
+「清单为空最多判单路径阴性」+两次前科引证全在册,操作化完备。
+### ③过夜实证点火最终就绪:脚本syntax-ok+uptime戳+电源实证在档(§295),
+睡眠窗前一行命令即可点火;nohup后台模式建议(防shell会话断连)。
+### ④电池零回归:xm/hw白名单残留双0,bt=1,watcher连续在轨(1796737100)。
