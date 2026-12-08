@@ -9779,3 +9779,23 @@ EMUI实证,doctor/power族oracle库应收编(xm同构待收割后验)。
 - 消费警示叙事定稿:不是永久欺骗也不是立即生效,而是**「刚好长约一整夜(11h),
   长到用户无法归因」**——晨起重开()错觉的来源。
 xm蓝牙写态解禁闸门:halfon归档完成=**解禁生效**。
+
+## §288 xm解封连锁首批:VD复核仪器无效判决+方言双发现(2026-12-08)
+
+### ①VD死刑复核A径【预注册分支:仪器无效不作判决——合规落地】
+前置双闸过(halfon/passive归档);spw.jar xm推送成功但`SpikePower off/probe`
+双双Aborted,logcat残片`No pending exception expected: java.lang.Cla…`——
+**反射链EMUI特异性,MIUI上类/方法缺失致JNI级崩溃**。按预注册第三分支:
+不作任何能力推论——xm panel-off生死仍开放,**SpikePower需MIUI适配层
+(类名/方法签名变体探测)后重测**,scrcpy对照B径未启动(A未决前无对照义务)。
+### ②xm方言两发现(oracle库第二批成员)
+- 前台读径:xm=`topResumedActivity=`(AOSP方言)vs EMUI=`mResumedActivity`——
+  两大方言正式立案,oracle库需dialect探测层;
+- **MIUI蓝牙设置页无a11y暴露的Switch控件**(dump仅TextView×3)——
+  与EMUI真Switch结构根本不同:xm端loop链不能用Switch坐标径,
+  要么自定义控件坐标实测要么判「该页a11y不可操作」——**这是MIUI/EMUI
+  可访问性语义差异的第一个硬数据,产品含义:a11y-first自动化在MIUI
+  设置域的可达性低于EMUI,坐标依赖度更高**。
+### ③xm端loop首跑【blocked——spec需MIUI适配,诚实挂账不凑数】
+bttoggle spec的Switch坐标(2455,310)在xm无对应物,直接跑=注定假FAIL污染证据链;
+适配需先完成蓝牙页可操作项测绘(下波零quota)。
