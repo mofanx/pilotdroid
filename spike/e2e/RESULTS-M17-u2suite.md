@@ -9935,3 +9935,28 @@ power(2)复原agent全程存活;hw零回归(acq 0↔1,树317757chars)。**MIUI�
 hw=mScreenAcquired,xm=Brightness-1.0。
 ### ④挂账:xm端MVP补验收(冻结判据3/3)未跑——修复刚落地,下波首要;
 probe segfault需观察agent长时稳定性(过夜实证顺带监测)。
+
+## §295 errata+立法+host防护(2026-12-08午,p3/t2)
+
+### 【ERRATA】§292「xm panel-off平台级死刑定谳」正式撤销
+原判词「Android14 MIUI反射链签名缺失,平台级阴性」**错误**,更正为:**能力存在,
+我方方法链搭错代**。两路证据:①scrcpy启动姿势与agent app_process字节级同构
+(同为shell uid app_process,无特殊豁免通道)而scrcpy在xm关屏实证成功——平台能力
+客观存在;②ProbeClasses枚举出同为hidden API的setDisplayPowerMode——枚举通道未受
+hidden-api过滤,getPhysicalDisplayIds缺席=方法链版本漂移而非权限拦截。
+教训引证入册:这是本项目第二次「我方阴性探针结论被用户阳性亲历推翻」
+(第一次:scrcpy关屏树萎缩=状态定义错;第二次:xm死刑=方法链错代)。
+
+### 【立法】阳性证据权重原则入测量闸语汇
+**用户/外部阳性亲历 > 我方阴性探针**:阳性只需一次成功即证存,阴性须排除所有
+实现缺口才能证无——不对称性决定先验权重。「仪器健康」仅证探针未崩,
+**不证探针路径正确**——凡阴性死刑级判决,判词必须附「实现缺口排除清单」
+(已排除哪些替代路径/版本变体/签名漂移),清单为空=不得下死刑,最多判「单路径阴性」。
+此条与judge标定同级,入AGENTS.md候选。
+
+### 过夜发射器host存活防护实装(验收项③)
+- uptime戳入样本:每行追加host /proc/uptime秒数——收割时样本缺口对照uptime
+  连续性即可区分「设备态翻转」vs「host休眠/重启」,堵死pseudo-event产线;
+- 电源策略实证确认:GNOME sleep-inactive-ac-type='nothing'——host无auto-suspend,
+  风险本就近零;systemd-inhibit自包装作纵深防御(非交互polkit不可得,失败无害降级);
+- syntax-ok,今晚睡前窗点火就绪:一行命令 `nohup spike/doctor/paneloff-overnight.sh &`。
