@@ -9715,3 +9715,25 @@ no-op假说被物理oracle**证伪**:invoke-ok在hw真实产生硬件灭屏—�
 **无人值守过夜可行性从「wakefulness单腿」升级为「双oracle双腿」**;
 ### ④oracle入档:readsf径=dumpsys SurfaceFlinger的mScreenAcquired/mHWVsyncAvailable——
 EMUI实证,doctor/power族oracle库应收编(xm同构待收割后验)。
+
+## §285 t5复核终审:分层立法审+MVP预注册对抗挑战(2026-12-07)
+
+### ①分层立法+状态名词操作化【pass+1nit】
+两层形态(autonomous/tethered)定义操作化、禁令明写(不得以tethered冒充autonomous证据)、
+二元组闸门与judge标定同级——文本质量高;
+**nit**:对照表「powerkey-off|KEYCODE_SLEEP」与参照实验不符——§275原始实验用的是
+**KEYCODE_POWER**(grep实证:ledger中POWER×1/SLEEP×3混写)。行为近似等价但
+操作化立法的本意就是方法名精确——立法文书自身首行即违例,建议表改POWER或
+补注两键等价性实证。另:「树nodes=284」为hw基线,跨端引用须带设备限定(已标,合规)。
+### ②MVP验收预注册对抗挑战【partial——3hit,机械可执行性有洞】
+- **hit1(最重):验收对象链spec未冻结入仓**——「同一真实settings任务链」指代物
+  /tmp/spec-bttoggle.json是易失物,/tmp清理=验收本身不可执行更不可复现。
+  已实修:冻结入spike/doctor/spec-bttoggle.json;
+- **hit2:真值表洞「无效run补跑」语义未定义**——#5「未复原=run无效重计」与
+  #1「不得重跑凑数」张力未解:run因未复原无效后,补跑第4次算不算凑数?
+  三分支覆盖不全(无效run的处置映射缺失),建议补款:无效run可补跑但上限1次,
+  补跑run标记入报告;
+- **hit3:panel-off连续性oracle未钉**——#4要求「全程panel-off」但**验证仪器未指定**,
+  t4已标定mScreenAcquired差分法却未引用——验收文书违反自家judge标定闸精神,
+  建议补:每run首尾+每步oracle同采mScreenAcquired,漂移=run无效。
+### ③电池158/0+fmt全绿。
