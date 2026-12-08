@@ -9993,3 +9993,11 @@ inhibit非交互必败复验确认(Access denied实测)——降级路径设计�
 **实修真bug×2**:spw死径兜底静默调用已退役探针(8h空跑风险)→fail-fast;
 python fail-fast不停bash(heredoc退出码未检)→加ABORT守卫。**今晚点火就绪终确认**。
 ### ③满口径回归【pass】cargo test --workspace全绿(74+4+33,0 failed)+fmt clean+ocr-pin PASS。
+
+## §298 xm spec方言适配预注册(跑前冻结,2026-12-08)
+
+冻结spec-bttoggle.xm变体,跑前commit——适配仅两项,其余逐位不动:
+①坐标(2455,310)→**(720,677)**:原坐标xm(1440宽)物理越界;新坐标=MIUI蓝牙行
+可点ViewGroup实测翻转双向实证(bt1→0→1);②oracle grep mResumedActivity→
+**ResumedActivity**(方言泛化:mResumedActivity/topResumedActivity双兼容,expect子串不变)。
+适配属仪器方言不是判据松动:v1.1判据(3/3+oracle+复原+panel-off)一字未动。
