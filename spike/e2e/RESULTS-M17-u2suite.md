@@ -9863,3 +9863,21 @@ t4按v1.1-hit3机械降级3run=判据应用正确,不修补不重跑纪律兑现
 ### ⑤产品叙事执法复核:t4「panel-off降级为历史证据」措辞**偏重**——
 本体径今日实证(§287+本档对质)panel-off是当前能力,spw探针径才是异常源;
 正确措辞:panel-off本体径当前可用,验收证据待补跑——t4措辞按此修正引用。
+
+## §291 t6独立复核终闭环(2026-12-08)
+
+### ①冻结终核【pass】v1.1末触=4838684(11:54)→收割/验收execution全在其后,
+零改动确认;**穷尽性挑战**:四象限数学穷尽成立(二元×二元),但**观测性维度
+未穷尽**——bt_on读径失败/空读未入表(passive grant=[]同族陷阱的镜像位),
+halfon复发(消失后重现)语义未覆盖。本批未触发=non-blocking nit,matrix v3候选。
+### ②SpikePower本体审+三信号亲手复验【pass】
+power():mode白名单(0|2)+类型闸+反射链零shell拼接(W3不适用——无shell面),
+displays计数透明;**亲手复验**:power(0)→acq 1→0且mWakefulness=Awake,
+power(2)→acq回1——off/on双向物理翻转实证,t3核心claim独立复验pass。
+**推论**:spw.jar探针退化与agent本体健康并存——t5「时序/瞬态」判决获旁证,
+验收重开(agent径panel-off)判据内合法成立。
+### ③过夜发射器【就绪-含实修】查获fallback真bug:`'$SER'`引号泄漏入python字面串
+→adb收带引号serial必失败(若触发兜底必哑火,过夜里无声FAIL);已修+diff最小化;
+另登记nit:forward port 17933硬编码,spw兜底径本身已退化(语义性弱兜底)。
+### ④回归零破【pass】ocr-pin PASS(0.854/4.5px/646ms)+fmt clean;
+emulator链不适用hw坐标spec(预期内不跑数)。

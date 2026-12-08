@@ -14,7 +14,7 @@ try:
 except Exception as e:
     print("agent径失败,spw兜底:",e)
     import subprocess
-    subprocess.run(["adb","-s","'$SER'","shell","CLASSPATH=/data/local/tmp/spw.jar app_process /data/local/tmp SpikePower off"])
+    subprocess.run(["adb","-s","$SER","shell","CLASSPATH=/data/local/tmp/spw.jar app_process /data/local/tmp SpikePower off"])
 PYEOF
 echo "panel-off已入,监测${HRS}h(${SAMPLES}样本)启动"
 for i in $(seq 1 $SAMPLES); do
