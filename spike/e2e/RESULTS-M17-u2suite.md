@@ -9900,3 +9900,19 @@ xm Android版本待查附档;修复方向=scrcpy版本自适应fallback链(立�
 ### ④xm loop首跑【维持blocked】spec Switch坐标无对应物(§288)+panel-off死,
 xm端MVP合规未启动(v1.1「仪器待钉」条款适用)。
 ### ⑤spw.jar谜团收尾:双端Aborted与agent健康并存——探针径退役,agent径正统。
+
+## §293 收割日t8:独立复核t7+终闭环(2026-12-08午)
+
+### ①xm死刑复核——【判决修正:死缓非死刑,遗书变遗书+一线生机】
+独立复验:power(0)干净NoSuchMethodException返回+agent健康(0.7.6/caps8191)——
+t7「仪器健康平台阴性」复验pass;**但变体探针挑战命中**:
+xm `setDisplayPowerMode(IBinder,int)`**存在**!缺失的只是token获取链
+(getPhysicalDisplayIds/Token)——死刑判决前提「反射链签名缺失」**部分错误**:
+杀手在,缺的只是子弹。xm panel-off生死重开=**token替代获取径研究问题**
+(createDisplay/DisplayManagerGlobal/其他持token API 51个public static方法在册待排),
+scrcpy fallback链立项与token径并轨——**这是t7最重要的复核增量**;
+### ②MVP从零复跑【SUCCESS——t7验收独立确认】
+spec-bttoggle.json完整复跑:7步oracle除step0(act步无oracle)全True,
+tries内核正常(2/1/2分布),bt=1复原完整——MVP-PASS独立确认;
+### ③过夜发射器:脚本在轨就绪,睡前窗点火即可(非阻塞项);
+### ④电池零回归:hw白名单残留0,xm bt=1,watcher连续在轨。
