@@ -9799,3 +9799,22 @@ xm蓝牙写态解禁闸门:halfon归档完成=**解禁生效**。
 ### ③xm端loop首跑【blocked——spec需MIUI适配,诚实挂账不凑数】
 bttoggle spec的Switch坐标(2455,310)在xm无对应物,直接跑=注定假FAIL污染证据链;
 适配需先完成蓝牙页可操作项测绘(下波零quota)。
+
+## §287 收割日t3:SpikePower并入agent本体——panel-off正式原语诞生(2026-12-08午前)
+
+### ①本体实装【全链绿】
+T_POWER=0x00A0+CAP_POWER=bit12入Agent.java(AGENT_VER 0.7.5→0.7.6)+
+proto lib.rs opcode/caps双端同步+agent_client.power()——
+javac编译过+cargo test 37/37(含codec 33)+fmt全绿;
+**部署hw实证:caps=8191(bit12置位),socket协议power(0)响应ok:true**;
+### ②三信号同测(本体径,物理oracle标定版)
+power(0)经socket→mWakefulness=**Awake**+mScreenAcquired=**0**(物理灭屏实锤,§284 oracle)+
+树**283节点launcher完整**+注入活(Termux前台)——power(2)复原acquired=1零残留;
+**与探针径差异:探针是体外手术,本体是器官——panel-off从实验技巧转正为产品原语**;
+### ③product_loop集成(W3合规)
+power act升级:agent本体优先(端口可配)+spw.jar兜底双径——
+mode硬白名单{off,on}映射常量,外部输入零拼接,非法mode=fatal早停;
+### ④过夜实证发射器就绪(paneloff-overnight.sh)
+一键入panel-off+8h双oracle监测(mScreenAcquired+mWakefulness×15min)——今晚睡前启动;
+### ⑤nit自登:首测client power方法误用self.T(模块级T字典)——已修,
+集成验证第一轮失败是client bug非agent bug,负路径如实留痕。

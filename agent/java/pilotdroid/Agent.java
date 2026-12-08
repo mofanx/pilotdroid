@@ -42,7 +42,7 @@ import java.util.Set;
 public final class Agent {
     private static final String SOCKET_NAME = "pilotdroid_agent";
     private static final String MEDIA_SOCKET = "pilotdroid_agent_media";
-    private static final String AGENT_VER = "0.7.5";
+    private static final String AGENT_VER = "0.7.6";
     private static final int PROTO_VER = 0;
 
     // capability bitmap — normative spec is pilotdroid-proto `caps` (bit-for-bit)
@@ -50,7 +50,7 @@ public final class Agent {
             CAP_QUERY = 8, CAP_BATCH = 16, CAP_STREAM = 32, CAP_TEXT = 64,
             CAP_MPTR = 128, CAP_WATCH = 256,
             CAP_WATCH_ASYNC = 512, CAP_APP_INFO = 1024,
-            CAP_USAGE = 2048;
+            CAP_USAGE = 2048, CAP_POWER = 4096;
 
     // opcodes
     private static final int T_HELLO = 0x0001, T_HELLO_ACK = 0x0002,
@@ -60,7 +60,8 @@ public final class Agent {
             T_STREAM = 0x0050, T_FRAME = 0x0001, T_WATCH_HIT = 0x0002,
             T_TEXT = 0x0060, T_WATCH = 0x0070, T_WATCH_ARM = 0x0071,
             T_WATCH_DISARM = 0x0072, T_APP_INFO = 0x0080,
-            T_USAGE_STATS = 0x0090, T_USAGE_ACCESS = 0x0091, T_STOP = 0x00F0;
+            T_USAGE_STATS = 0x0090, T_USAGE_ACCESS = 0x0091,
+            T_POWER = 0x00A0, T_STOP = 0x00F0;
     private static final int CH_MEDIA = 1;
     private static final int F_RESP = 0x0001, F_MORE = 0x0002,
             F_ERR = 0x0004, F_NOACK = 0x0008;
@@ -317,6 +318,7 @@ public final class Agent {
                     case T_APP_INFO:    rtype = T_APP_INFO;    payload = appInfo();       break;
                     case T_USAGE_STATS: rtype = T_USAGE_STATS; payload = usageStats(req);   break;
                     case T_USAGE_ACCESS:rtype = T_USAGE_ACCESS;payload = usageAccess();     break;
+                    case T_POWER:   rtype = T_POWER;         payload = power(req);        break;
                     case T_STOP:    rtype = T_STOP;
                         payload = map("bye", true); stop = true;                          break;
                     default:
@@ -384,7 +386,7 @@ public final class Agent {
             m.put("display", disp);
             m.put("caps", CAP_INJECT | CAP_DUMP | CAP_SHOT | CAP_QUERY | CAP_BATCH
                     | CAP_STREAM | CAP_TEXT | CAP_MPTR | CAP_WATCH
-                    | CAP_WATCH_ASYNC | CAP_APP_INFO | CAP_USAGE);
+                    | CAP_WATCH_ASYNC | CAP_APP_INFO | CAP_USAGE | CAP_POWER);
             m.put("inject", injector.backend()); // "im" | "uia" | "im+uia-fallback"
             return m;
         }
@@ -2119,6 +2121,25 @@ public final class Agent {
             }
             return out;
         }
+    }
+
+    // T_POWER (§287): panel-off/on原语——SurfaceControl.setDisplayPowerMode反射,
+    // scrcpy同机制零依赖复刻(SpikePower探针转正)。panel灭而mWakefulness保Awake,
+    // 与KEYCODE_POWER(Asleep+锁屏层)本质不同,见docs/product-form-layering.md。
+    // mode: 0=POWER_MODE_OFF 2=POWER_MODE_NORMAL;物理oracle=mScreenAcquired(§284)。
+    private static Object power(Object req) throws Exception {
+        if (!(req instanceof Map)) throw new OpError("BADREQ", "power needs {mode}");
+        Object mv = ((Map<?, ?>) req).get("mode");
+        if (!(mv instanceof Number)) throw new OpError("BADREQ", "mode missing");
+        int mode = ((Number) mv).intValue();
+        if (mode != 0 && mode != 2) throw new OpError("BADREQ", "mode must be 0(off)|2(on)");
+        Class<?> sc = Class.forName("android.view.SurfaceControl");
+        long[] ids = (long[]) sc.getDeclaredMethod("getPhysicalDisplayIds").invoke(null);
+        if (ids == null || ids.length == 0) throw new OpError("NODISP", "no physical displays");
+        Object token = sc.getDeclaredMethod("getPhysicalDisplayToken", long.class).invoke(null, ids[0]);
+        sc.getDeclaredMethod("setDisplayPowerMode", android.os.IBinder.class, int.class)
+                .invoke(null, token, mode);
+        return map("ok", true, "mode", mode, "displays", ids.length);
     }
 
     private static Map<String, Object> map(Object... kv) {

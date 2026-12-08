@@ -30,11 +30,24 @@ def act_step(serial, act):
         out, rc = sh(serial, cmd)
         return {"kind": kind, "x": act["x"], "y": act["y"], "rc": rc}
     if kind == "power":
-        # panel-off/on原语(ms_d41d0b63):spw.jar dex探针SurfaceControl反射,
-        # panel灭而mWakefulness保Awake——与POWER键(Asleep+锁屏层)本质不同,见product-form-layering.md
+        # panel-off/on正式原语(agent≥0.7.6本体T_POWER,§287):agent socket优先,
+        # spw.jar探针兜底;panel灭而mWakefulness保Awake,物理oracle=mScreenAcquired。
+        # W3校验:mode硬白名单{off,on}映射常量0/2,外部输入零拼接。
         mode = act.get("mode", "off")
-        out, rc = sh(serial, f"CLASSPATH=/data/local/tmp/spw.jar app_process /data/local/tmp SpikePower {mode}")
-        return {"kind": kind, "mode": mode, "out": out[:120], "rc": rc}
+        if mode not in ("off", "on"):
+            return {"kind": kind, "mode": mode, "fatal": True, "out": "BADREQ:mode must be off|on", "rc": 1}
+        mn = 0 if mode == "off" else 2
+        try:
+            import sys as _s
+            _s.path.insert(0, act.get("_agent_scripts", "/home/yan/.openclaw/workspace-devin/pilotdroid/agent/scripts"))
+            from agent_client import Agent
+            port = int(act.get("agent_port", 17933))
+            c = Agent(port=port); c.connect()
+            r = c.power(mn).get("payload", {})
+            return {"kind": kind, "mode": mode, "via": "agent-body", "out": str(r)[:120], "rc": 0 if r.get("ok") else 1}
+        except Exception as e:
+            out, rc = sh(serial, "CLASSPATH=/data/local/tmp/spw.jar app_process /data/local/tmp SpikePower " + ("off" if mn == 0 else "on"))
+            return {"kind": kind, "mode": mode, "via": "spw-fallback", "out": out[:120], "rc": rc, "note": str(e)[:60]}
     if kind == "tap_text":
         # uia11y精确文本定位注入(精确匹配防子串碰撞伪影;多义=报错不猜测)
         sys.path.insert(0, "/home/yan/.openclaw/workspace-devin/pilotdroid/spike/vd-a11y")

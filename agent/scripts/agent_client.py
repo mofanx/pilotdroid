@@ -23,7 +23,7 @@ T = dict(HELLO=0x0001, HELLO_ACK=0x0002, PING=0x0003, PONG=0x0004,
          STREAM_CTRL=0x0050, FRAME=0x0001, WATCH_HIT=0x0002,
          TEXT=0x0060, WATCH=0x0070, WATCH_ARM=0x0071,
          WATCH_DISARM=0x0072, APP_INFO=0x0080, USAGE_STATS=0x0090,
-         USAGE_ACCESS=0x0091, AGENT_STOP=0x00F0)
+         USAGE_ACCESS=0x0091, POWER=0x00A0, AGENT_STOP=0x00F0)
 
 
 class Agent:
@@ -202,6 +202,11 @@ class Agent:
         if packages:
             payload["packages"] = list(packages)
         return self.call(T["USAGE_STATS"], payload)
+
+    def power(self, mode):
+        """panel power-mode原语(agent≥0.7.6):mode 0=off/2=on——
+        panel灭而mWakefulness保Awake,物理oracle=mScreenAcquired(§284)"""
+        return self.call(T["POWER"], {"mode": mode})
 
     def usage_access(self):
         """USAGE_ACCESS probe: is UsageStatsManager reachable as shell."""

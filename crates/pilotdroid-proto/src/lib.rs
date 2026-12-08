@@ -69,6 +69,10 @@ pub enum OpCode {
     AppInfo = 0x0080,
     UsageStats = 0x0090,
     UsageAccess = 0x0091,
+    /// `POWER` (CAP_POWER, agent ≥0.7.6): panel power-mode control —
+    /// SurfaceControl.setDisplayPowerMode reflection (scrcpy mechanism,
+    /// zero-dependency). mode 0=off/2=on; physical oracle = mScreenAcquired.
+    Power = 0x00A0,
     AgentStop = 0x00F0,
 }
 
@@ -96,6 +100,7 @@ impl TryFrom<u16> for OpCode {
             0x0080 => Self::AppInfo,
             0x0090 => Self::UsageStats,
             0x0091 => Self::UsageAccess,
+            0x00A0 => Self::Power,
             0x00F0 => Self::AgentStop,
             other => return Err(ProtocolError::InvalidType(other)),
         })
@@ -246,6 +251,7 @@ mod tests {
         // Wire codes are part of the protocol spec; guard against accidental renumbering.
         assert_eq!(OpCode::Batch as u16, 0x0040);
         assert_eq!(OpCode::AgentStop as u16, 0x00F0);
+        assert_eq!(OpCode::Power as u16, 0x00A0);
         assert_eq!(OpCode::try_from(0x0060).unwrap(), OpCode::Text);
     }
 }
@@ -902,4 +908,7 @@ pub mod caps {
     /// `USAGE_STATS`/`USAGE_ACCESS` opcodes served (UsageStatsManager
     /// bridge — diagnostics surface, not automation).
     pub const USAGE: u32 = 1 << 11;
+
+    /// `POWER` opcode supported: panel power-mode (agent ≥0.7.6).
+    pub const POWER: u32 = 1 << 12;
 }
