@@ -9737,3 +9737,20 @@ EMUI实证,doctor/power族oracle库应收编(xm同构待收割后验)。
   t4已标定mScreenAcquired差分法却未引用——验收文书违反自家judge标定闸精神,
   建议补:每run首尾+每步oracle同采mScreenAcquired,漂移=run无效。
 ### ③电池158/0+fmt全绿。
+
+## §286 收割日t1:收割前置文书三件套(2026-12-08上午)
+
+### ①halfon四象限补款先commit(prereg-halfon-harvest-v2.md)
+第四结局(自愈回全开)写死入矩阵:bt_on×halfon四象限穷尽+翻转时刻定位规则
+(±15min采样粒度)+触发机制三分支全hypothesis级+用户干预不可证伪项保留+
+「11h16m=单点测量非分布」引用纪律——收割执行闸门解除;
+### ②判据冻结终核【pass附注记】
+- spec-bttoggle.json:冻结commit 2784657(08:49)后零改动——hit1修复即冻结点,合规;
+- prereg-mvp-acceptance-v1.md:自创建(00:00)零改动——但hit2/hit3实修尚未入文书,
+  **冻结的是带洞版本**;已以v1.1补款实修(无效run补跑上限1次标记制+
+  mScreenAcquired oracle钉入每run首末+每步),跑前补冻合规——
+  TIMEGATE精神:补款先于任何验收跑,无数据在后;
+### ③墙钟owner+fallback链立法(wallclock-ownership.md)
+双收割逾期案例为首例引证:显式owner+fallback链+在场义务窗30min+
+成熟点切片判决强制——登记不追责;
+### ④收割执行链现在全线解锁:矩阵v2穷尽+MVP判据v1.1机械可执行+owner制立。
