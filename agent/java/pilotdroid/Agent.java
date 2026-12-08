@@ -42,7 +42,7 @@ import java.util.Set;
 public final class Agent {
     private static final String SOCKET_NAME = "pilotdroid_agent";
     private static final String MEDIA_SOCKET = "pilotdroid_agent_media";
-    private static final String AGENT_VER = "0.7.6";
+    private static final String AGENT_VER = "0.7.7";
     private static final int PROTO_VER = 0;
 
     // capability bitmap — normative spec is pilotdroid-proto `caps` (bit-for-bit)
@@ -2134,9 +2134,34 @@ public final class Agent {
         int mode = ((Number) mv).intValue();
         if (mode != 0 && mode != 2) throw new OpError("BADREQ", "mode must be 0(off)|2(on)");
         Class<?> sc = Class.forName("android.view.SurfaceControl");
-        long[] ids = (long[]) sc.getDeclaredMethod("getPhysicalDisplayIds").invoke(null);
-        if (ids == null || ids.length == 0) throw new OpError("NODISP", "no physical displays");
-        Object token = sc.getDeclaredMethod("getPhysicalDisplayToken", long.class).invoke(null, ids[0]);
+        long[] ids = null;
+        Object token = null;
+        try {
+            ids = (long[]) sc.getDeclaredMethod("getPhysicalDisplayIds").invoke(null);
+            if (ids != null && ids.length > 0)
+                token = sc.getDeclaredMethod("getPhysicalDisplayToken", long.class).invoke(null, ids[0]);
+        } catch (NoSuchMethodException legacyMissing) {
+            // API34+ (eg MIUI Android 14) strips the legacy getters — fall back to the
+            // system-server DisplayControl class loaded through the ClassLoaderFactory
+            // hack (same chain scrcpy 3.x uses).
+            Class<?> clf = Class.forName("com.android.internal.os.ClassLoaderFactory");
+            java.lang.reflect.Method create = clf.getDeclaredMethod("createClassLoader",
+                    String.class, String.class, String.class, ClassLoader.class,
+                    int.class, boolean.class, String.class);
+            String cp = android.system.Os.getenv("SYSTEMSERVERCLASSPATH");
+            ClassLoader cl = (ClassLoader) create.invoke(null, cp, null, null,
+                    ClassLoader.getSystemClassLoader(), 0, true, null);
+            Class<?> dc = cl.loadClass("com.android.server.display.DisplayControl");
+            java.lang.reflect.Method load = Runtime.class.getDeclaredMethod("loadLibrary0",
+                    Class.class, String.class);
+            load.setAccessible(true);
+            load.invoke(Runtime.getRuntime(), dc, "android_servers");
+            ids = (long[]) dc.getMethod("getPhysicalDisplayIds").invoke(null);
+            if (ids != null && ids.length > 0)
+                token = dc.getMethod("getPhysicalDisplayToken", long.class).invoke(null, ids[0]);
+        }
+        if (ids == null || ids.length == 0 || token == null)
+            throw new OpError("NODISP", "no physical displays");
         sc.getDeclaredMethod("setDisplayPowerMode", android.os.IBinder.class, int.class)
                 .invoke(null, token, mode);
         return map("ok", true, "mode", mode, "displays", ids.length);

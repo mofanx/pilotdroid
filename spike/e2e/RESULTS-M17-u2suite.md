@@ -9916,3 +9916,22 @@ spec-bttoggle.json完整复跑:7步oracle除step0(act步无oracle)全True,
 tries内核正常(2/1/2分布),bt=1复原完整——MVP-PASS独立确认;
 ### ③过夜发射器:脚本在轨就绪,睡前窗点火即可(非阻塞项);
 ### ④电池零回归:hw白名单残留0,xm bt=1,watcher连续在轨。
+
+## §294 xm panel-off复活:DisplayControl真链修复+双端同构达成(2026-12-08)
+
+### ①死刑errata终审:用户阳性证据再次正确——死因精确链全解剖
+枚举探针三分支定位:xm(Android14)**Java层token getter被拔**(API34+行为非MIUI阉割),
+但`setDisplayPowerMode`在位;scrcpy 3.3.4源码解剖:`SDK_INT>=API34 && !hasGetPhysicalDisplayIdsMethod`
+→走**com.android.server.display.DisplayControl**(services.jar系统内部类,
+ClassLoaderFactory+loadLibrary0(android_servers)纯反射加载,零native编译)。
+### ②修复实证【双端三信号全绿,agent 0.7.7】
+probe首验:xm ids=[4630946736638489730,4630946457913958275](双屏,首id与dumpsys
+uniqueId互证)+token+POWERMODE双向applied(探针退出时cosmetic segfault登记)。
+agent集成fallback链后:xm power(0)→**Brightness=-1.0 panel灭+Awake+树36448chars存活**,
+power(2)复原agent全程存活;hw零回归(acq 0↔1,树317757chars)。**MIUI同构矩阵第二数据点达成**。
+### ③oracle方言库重大更正:mState=ON在真panel-off下不变(hw交叉标定)——
+**mState是逻辑态非物理oracle,此前xm所有mState读数作废**;xm物理oracle=
+`dumpsys display Display Brightness=-1.0`(panel灭)/正数(亮)。方言库:
+hw=mScreenAcquired,xm=Brightness-1.0。
+### ④挂账:xm端MVP补验收(冻结判据3/3)未跑——修复刚落地,下波首要;
+probe segfault需观察agent长时稳定性(过夜实证顺带监测)。
