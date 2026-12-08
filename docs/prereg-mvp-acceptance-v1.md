@@ -17,3 +17,13 @@ product_loop端到端链(双端:hw EMUI+xm MIUI),panel-off无人值守场景。
 ## 排除条款
 - xm端验收以halfon收割完成+蓝牙写态解禁为前置闸门;
 - 关屏词二元组立法适用本文书全部状态描述。
+
+## v1.1补款(2026-12-08,收割日前置——hit2/hit3实修,跑前冻结)
+- **hit2补款(无效run语义)**:run因未复原/仪器异常无效时,可补跑上限1次/位置,
+  补跑run须在报告标记「补」字,补跑仍失败=该位置记FAIL不得再补;
+  「不得重跑凑数」条款适用范围=oracle已过但想刷更好看的数据,与无效补跑无涉;
+- **hit3补款(panel-off oracle钉入)**:#4「全程panel-off」验证仪器=
+  mScreenAcquired差分法(dumpsys SurfaceFlinger,§284标定):
+  每run首/末+每步oracle同采mScreenAcquired,期望值0;
+  任一点=1(屏幕复活)则该run panel-off条目不通过,run降级「辅助run」;
+  xm端若该oracle无同构读径,以xm同构验证结果另行钉死,未钉前xm端#4标注「仪器待钉」。
