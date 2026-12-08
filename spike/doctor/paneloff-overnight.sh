@@ -18,10 +18,10 @@ try:
     c=Agent(port=17933); c.connect()
     print("overnight power-off:",c.power(0).get('payload'))
 except Exception as e:
-    print("agent径失败,spw兜底:",e)
-    import subprocess
-    subprocess.run(["adb","-s","$SER","shell","CLASSPATH=/data/local/tmp/spw.jar app_process /data/local/tmp SpikePower off"])
+    print("FATAL: agent径panel-off激活失败,abort——spw兜底径已退役(§294),静默跑8h=白等",e)
+    sys.exit(1)
 PYEOF
+[ $? -ne 0 ] && { echo "ABORT: panel-off未激活,不启动空监测"; exit 1; }
 echo "panel-off已入,监测${HRS}h(${SAMPLES}样本)启动"
 for i in $(seq 1 $SAMPLES); do
   A=$(adb -s $SER shell 'dumpsys SurfaceFlinger 2>/dev/null | grep -oE "mScreenAcquired=[01]" | head -1' 2>/dev/null | grep -oE '[01]$')

@@ -9978,3 +9978,18 @@ dumpsys display的DPC电源policy同样不追踪——SurfaceControl power mode�
 背屏powerMode恒On不受影响(物理合理,登记)。
 ### ④hw零回归pass:acq 0↔1双向正确(hw legacy径本不受bug影响,0.7.8同步部署);
 oracle方言库xm条目重写:powerMode/isPoweredOn为panel-off唯一定鉴径。
+
+## §297 t4独立复核终闭环(2026-12-08午)
+
+### ①errata+立法文本对抗挑战【pass-with-nit】
+措辞准确性复核pass——「实现缺口排除清单」条款设计正确命中§292病灶;
+**nit×2**:「死刑级判决」无操作化定义(何种判决算死刑级留解释空间,建议=v3候选:
+凡含「平台级/永久/不可能」词根的判决);**立法至今只躺在ledger,AGENTS.md未入册**——
+执法文书缺位=下次还会犯,建议下波首件文书工。
+### ②host防护实装审【partial→实修后pass】
+uptime戳格式pass(wallclock-uptime差分可分离suspend,数据充分);
+inhibit非交互必败复验确认(Access denied实测)——降级路径设计正确,纵深防御实为
+装饰,真正防线=sleep-inactive-ac-type=nothing(独立复验在位);
+**实修真bug×2**:spw死径兜底静默调用已退役探针(8h空跑风险)→fail-fast;
+python fail-fast不停bash(heredoc退出码未检)→加ABORT守卫。**今晚点火就绪终确认**。
+### ③满口径回归【pass】cargo test --workspace全绿(74+4+33,0 failed)+fmt clean+ocr-pin PASS。
