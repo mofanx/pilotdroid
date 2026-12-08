@@ -9960,3 +9960,21 @@ hidden-api过滤,getPhysicalDisplayIds缺席=方法链版本漂移而非权限�
 - 电源策略实证确认:GNOME sleep-inactive-ac-type='nothing'——host无auto-suspend,
   风险本就近零;systemd-inhibit自包装作纵深防御(非交互polkit不可得,失败无害降级);
 - syntax-ok,今晚睡前窗点火就绪:一行命令 `nohup spike/doctor/paneloff-overnight.sh &`。
+
+## §296 t3独立复核:复活实锤但藏一次性bug——0.7.8修复+真oracle定鉴(2026-12-08午)
+
+### ①复核复算:t1三分支定位pass(枚举数据+scrcpy链对质一致),但验收缺口命中
+### ②【真bug捕获+实修】0.7.7 fallback一次性陷阱:fallback径每次调用新建ClassLoader
++loadLibrary0——同一native lib不可绑两个loader,**进程内首调成功/再调必败ITE**。
+决定性复现:重启agent后power(0)第1调ok,第2/3调连发ITE;非首进程则全灭。
+**产品级严重性:panel-off后power(2)救屏也会败——xm屏可能卡灭态**(t3实测复现,
+救屏需重启agent消费首调)。实修0.7.8:displayControlClass()静态缓存Class对象
+(lib随loader常驻),双端部署,**连发5调power(0/2交替)全ok**。
+### ③【oracle伪证二次更正】t1亮度证据链伪:xm为**双物理屏设备**(1440x3200主屏
++126x294背屏,Mi11Ultra形态),`Display Brightness=-1.0`属背屏**常量**,三态零变化;
+dumpsys display的DPC电源policy同样不追踪——SurfaceControl power mode在DPC之下。
+**xm真oracle定鉴:SurfaceFlinger `powerMode=On/Off`(主屏)+`isPoweredOn=1/0`——
+三态追踪完美(On→Off→On),panel-off复活由伪证升级为铁证**。
+背屏powerMode恒On不受影响(物理合理,登记)。
+### ④hw零回归pass:acq 0↔1双向正确(hw legacy径本不受bug影响,0.7.8同步部署);
+oracle方言库xm条目重写:powerMode/isPoweredOn为panel-off唯一定鉴径。

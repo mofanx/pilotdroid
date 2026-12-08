@@ -42,7 +42,7 @@ import java.util.Set;
 public final class Agent {
     private static final String SOCKET_NAME = "pilotdroid_agent";
     private static final String MEDIA_SOCKET = "pilotdroid_agent_media";
-    private static final String AGENT_VER = "0.7.7";
+    private static final String AGENT_VER = "0.7.8";
     private static final int PROTO_VER = 0;
 
     // capability bitmap — normative spec is pilotdroid-proto `caps` (bit-for-bit)
@@ -2127,6 +2127,25 @@ public final class Agent {
     // scrcpy同机制零依赖复刻(SpikePower探针转正)。panel灭而mWakefulness保Awake,
     // 与KEYCODE_POWER(Asleep+锁屏层)本质不同,见docs/product-form-layering.md。
     // mode: 0=POWER_MODE_OFF 2=POWER_MODE_NORMAL;物理oracle=mScreenAcquired(§284)。
+    private static Class<?> displayControlCl;
+    private static synchronized Class<?> displayControlClass() throws Exception {
+        if (displayControlCl != null) return displayControlCl;
+        Class<?> clf = Class.forName("com.android.internal.os.ClassLoaderFactory");
+        java.lang.reflect.Method create = clf.getDeclaredMethod("createClassLoader",
+                String.class, String.class, String.class, ClassLoader.class,
+                int.class, boolean.class, String.class);
+        String cp = android.system.Os.getenv("SYSTEMSERVERCLASSPATH");
+        ClassLoader cl = (ClassLoader) create.invoke(null, cp, null, null,
+                ClassLoader.getSystemClassLoader(), 0, true, null);
+        Class<?> dc = cl.loadClass("com.android.server.display.DisplayControl");
+        java.lang.reflect.Method load = Runtime.class.getDeclaredMethod("loadLibrary0",
+                Class.class, String.class);
+        load.setAccessible(true);
+        load.invoke(Runtime.getRuntime(), dc, "android_servers");
+        displayControlCl = dc;
+        return dc;
+    }
+
     private static Object power(Object req) throws Exception {
         if (!(req instanceof Map)) throw new OpError("BADREQ", "power needs {mode}");
         Object mv = ((Map<?, ?>) req).get("mode");
@@ -2143,19 +2162,11 @@ public final class Agent {
         } catch (NoSuchMethodException legacyMissing) {
             // API34+ (eg MIUI Android 14) strips the legacy getters — fall back to the
             // system-server DisplayControl class loaded through the ClassLoaderFactory
-            // hack (same chain scrcpy 3.x uses).
-            Class<?> clf = Class.forName("com.android.internal.os.ClassLoaderFactory");
-            java.lang.reflect.Method create = clf.getDeclaredMethod("createClassLoader",
-                    String.class, String.class, String.class, ClassLoader.class,
-                    int.class, boolean.class, String.class);
-            String cp = android.system.Os.getenv("SYSTEMSERVERCLASSPATH");
-            ClassLoader cl = (ClassLoader) create.invoke(null, cp, null, null,
-                    ClassLoader.getSystemClassLoader(), 0, true, null);
-            Class<?> dc = cl.loadClass("com.android.server.display.DisplayControl");
-            java.lang.reflect.Method load = Runtime.class.getDeclaredMethod("loadLibrary0",
-                    Class.class, String.class);
-            load.setAccessible(true);
-            load.invoke(Runtime.getRuntime(), dc, "android_servers");
+            // hack (same chain scrcpy 3.x uses). The Class object MUST be cached:
+            // each call otherwise spawns a fresh classloader and loadLibrary0 fails
+            // with the native lib already bound to the first loader — making the
+            // fallback one-shot per process (t3 review catch).
+            Class<?> dc = displayControlClass();
             ids = (long[]) dc.getMethod("getPhysicalDisplayIds").invoke(null);
             if (ids != null && ids.length > 0)
                 token = dc.getMethod("getPhysicalDisplayToken", long.class).invoke(null, ids[0]);
