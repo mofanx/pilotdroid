@@ -10001,3 +10001,11 @@ python fail-fast不停bash(heredoc退出码未检)→加ABORT守卫。**今晚�
 可点ViewGroup实测翻转双向实证(bt1→0→1);②oracle grep mResumedActivity→
 **ResumedActivity**(方言泛化:mResumedActivity/topResumedActivity双兼容,expect子串不变)。
 适配属仪器方言不是判据松动:v1.1判据(3/3+oracle+复原+panel-off)一字未动。
+
+## §299 xm端MVP补验收【MVP-PASS双平台达成】(2026-12-08午)
+
+冻结判据v1.1+xm方言spec(跑前冻结ab2a553)机械执行:连续3run **3/3 SUCCESS,
+oracle链6×3全True,powerMode首末全程=Off(panel-off零复活),末态bt=1复原完整**。
+xm端#4「仪器待钉」条款正式销账——真oracle=SurfaceFlinger powerMode三态(§296定鉴)。
+**MVP验收双平台闭环:hw(§292前批)+xm(本批)各3/3,panel-off无人值守形态
+从此是双平台验收级产品能力**。无补跑无修补无重跑,一次直通。
