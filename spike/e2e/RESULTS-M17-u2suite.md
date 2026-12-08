@@ -9692,3 +9692,26 @@ judge不能分辨成功与空转=胞格无效直至标定;
 ### ③持久性16/16终审:全Awake零衰减(1796659175→1796660982完整30min)——
 但按①注记:测量的是**wakefulness持久性**非panel持久性,判决词已修正;
 ### ④顺证:hw backlight sysfs存在panel0-backlight但shell读空——EMUI权限墙在档。
+
+## §284 t4续:panel-off物理oracle标定成功——人眼非必需(2026-12-08 00:55)
+
+### ①差分法oracle发现(响应用户「更准确的方式」指令)
+用户对:肉眼难分锁屏/关屏——放弃视觉径,改系统化差分:
+power on/off两态全量dumpsys对拍,SurfaceFlinger层命中硬件级翻转字段;
+**panel-off物理oracle三坐标(2×2完备标定)**:
+| 态 | mScreenAcquired | mHWVsyncAvailable | vsync | mWakefulness |
+|---|---|---|---|---|
+| lit-awake | 1 | 1 | 硬件 | Awake |
+| **panel-off** | **0** | **0** | **synthetic** | **Awake** |
+| POWER-sleep | 0 | — | — | Asleep |
+正路径翻转实证(on→acquired=1复原)+对照系分离(sleep同为0但Asleep)——
+**acquired=0+Awake组合为panel-off唯一签名,no-op世界不可能产生**;
+### ②t1判决复原(执法程序走完)
+no-op假说被物理oracle**证伪**:invoke-ok在hw真实产生硬件灭屏——
+§283的UNCALIBRATED解除,**panel-off三信号判决恢复且升级为物理标定版**;
+教训留档:judge标定闸这次抓到的是真盲区,降级-标定-复原程序本身就是制度胜利;
+### ③panel-off连续性确证:5/5样本(8min)acquired=0+Awake持续在位——
+物理灭屏态无自发复原/无衰减,叠加§282 wakefulness零衰减30min——
+**无人值守过夜可行性从「wakefulness单腿」升级为「双oracle双腿」**;
+### ④oracle入档:readsf径=dumpsys SurfaceFlinger的mScreenAcquired/mHWVsyncAvailable——
+EMUI实证,doctor/power族oracle库应收编(xm同构待收割后验)。
