@@ -9818,3 +9818,21 @@ mode硬白名单{off,on}映射常量,外部输入零拼接,非法mode=fatal早�
 一键入panel-off+8h双oracle监测(mScreenAcquired+mWakefulness×15min)——今晚睡前启动;
 ### ⑤nit自登:首测client power方法误用self.T(模块级T字典)——已修,
 集成验证第一轮失败是client bug非agent bug,负路径如实留痕。
+
+## §289 MVP验收首跑【验收未完成:panel-off仪器异常,链本体3/3作辅助证据】(2026-12-08)
+
+### 机械执行实录(冻结判据,不修补不重跑)
+panel-off激活步骤:spw.jar在hw `SpikePower off`→**Aborted**(与xm同症状——
+反射链不仅MIUI不兼容,hw上亦失效,§281/t1期间曾实证可用,**仪器退化或
+jar版本漂移待查,本任务按纪律不修补**);mScreenAcquired全程=1(屏未灭)。
+连续3跑:链本体**3/3 SUCCESS**(oracle全过/tries内核正常/末态bt=1复原完整),
+但v1.1-hit3:acq=1=panel-off条目不通过——**3run全部降级「辅助run」不计入验收次数**。
+### 机械判决
+有效run计数=0/3——**MVP验收「未完成」**(非PASS非FAIL:链本体无FAIL证据,
+panel-off形态无有效证据);仪器异常立案:SpikePower双端Aborted,
+t1「hw点亮实证」与今日Aborted矛盾——**版本/环境漂移待t3证据链对质**。
+xm端:spec不适用在档(§288)+#4仪器待钉条款适用——xm验收未启动合规。
+### 诚实结论
+链oracle核验体系本身经受住实战(3/3全绿+复原完整),但「panel-off无人值守」
+形态的验收证据为零——**产品叙事此刻只能声称亮屏/唤醒态自动化,panel-off
+仍是hw单点历史证据非当前能力**。修复SpikePower或转agent T_POWER径后重开验收。
