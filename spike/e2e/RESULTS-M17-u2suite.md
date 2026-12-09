@@ -10586,3 +10586,15 @@ L3的panel-off可执行性循环依赖以dry-run实证校准闭环(今夜R1已�
 owner=p2在册+fallback首个在场成员+protocol v3冻结——三触点立法合规;
 在轨核验:R1全绿panel=OFF,主进程存活,下一轮≈00:07。
 ### ④电池零回归:hw bt enabled=true/xm同族基线一致,白名单双端0(t4在档)。
+
+## §324 t6双修复簇:静音闸failing-safe+lint执行器+会计学v4(2026-12-10 00:30)
+
+①静音闸实修:`nightdogfood.v2.sh`新档(v1原地编辑会腐蚀在轨批次收尾段
+——bash字节偏移续读陷阱,v2绕行=零扰动)——failing-safe:探测失败=禁夜/
+ratio>20%=禁夜(宁Abort不压底,防压底工序自噪),PD_NIGHT_ALLOW_SOUND豁免,
+bash -n语法pass;②night_tier根因修复:立法空转根因=无执行器——
+`spec-lint.py`机械闸落地(缺字段/非法值/L1混入=exit1拒收),spec补结构化
+字段后lint PASS——立法+执行器闭环;③副产品会计学v4:iid假设申报双轨制
+(trial乐观口径与夜簇保守口径并列强制,禁只报有利口径;同夜多失败按一簇计)
++失败三门分账铁律(产品账=dogfooding出货本体/基建账=trial作废/测量无效账=
+封存,判门程序写死不判门=review拒收)。
