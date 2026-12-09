@@ -10598,3 +10598,35 @@ bash -n语法pass;②night_tier根因修复:立法空转根因=无执行器—�
 (trial乐观口径与夜簇保守口径并列强制,禁只报有利口径;同夜多失败按一簇计)
 +失败三门分账铁律(产品账=dogfooding出货本体/基建账=trial作废/测量无效账=
 封存,判门程序写死不判门=review拒收)。
+
+## §325 t7终复核:静音闸对抗实测+会计学终审+背屏实装径单路径阴性(2026-12-10 00:05)
+
+### ①静音闸v2 fail-closed对抗实测【pass但暴露方言墙】
+实测v2在hw点火:探测失败正确触发`ABORT: silence-gate probe fail=night ban`
+exit1——fail-closed方向立法达标。**但根因鉴定**:EMUI方言输出
+`STREAM_MUSIC:\n  streamVolume:6`(无`index N`格式),v2探测正则
+在hw**结构上永不命中**——fail-closed在hw=永远禁夜,闸变墙。
+方向正确但方言未校准=hw夜批次永久无法点火,**方言适配(hw读
+streamVolume径)是v2转正硬前置**。nit:v2与v1共享LOG路径——本次
+对抗实测的PRE/ABORT两行已写入在轨批次日志(1796831717两条),
+明早收割解析须跳过;账规:日志不可篡改,特此登记豁免注解。
+### ②会计学v4终审【pass】
+聚簇单元=夜的保守口径+双轨申报制(禁只报有利口径)+同夜多失败按一簇
+计数——三条款数学自洽;iid洞实修达标。失败三门分账判门程序
+(基建优先判→产品复现性)机械可执行。零阻塞nit。
+### ③背屏实装径探针【单路径阴性——非死刑,立法措辞】
+BackProbe(dcp链扩展)实证:ids-count=2物理枚举成功,背屏=
+id[1]=4630946457913958275(HWC1,126x294)。setDisplayPowerMode(ids[1],0)
+**调用无异常APPLIED,但SurfaceFlinger硬件级oracle连采3样本
+powerMode=On纹丝不动**;A/B对照(mode2/0往返)双端无差异。
+判决:**SurfaceControl直写径对背屏无效**——机制候选:DPC信On逐帧
+重断言覆写直写(与主屏持久性差异的机制问题留开放)。
+措辞纪律:此为单路径阴性非平台死刑——替代路径在册(MIUI背屏
+专有服务设置径/presentation内容源径未试)。
+**物理处置建议定稿**:xm夜测时背屏朝下放置或不透光胶带覆盖——
+零风险零成本即时生效,与用户「尽量关屏」指令对齐。
+oracle方法论副产品:sysfs backlight shell权限拒绝;dumpsys display的
+DPC mScreenState系**逻辑信念层不追踪硬件直写**=无效oracle(与主屏
+mWakefulness同教训);有效硬件oracle=SurfaceFlinger Displays节powerMode。
+### ④在轨批次健康(00:03):R1全绿,主进程存活,R2预计≈00:07——在轨正常。
+### ⑤电池零回归:hw/xm bt双enabled=true,白名单零写入。
