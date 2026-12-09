@@ -107,3 +107,46 @@ doze场景本就不存在于该生态位——doze实验服务的生态位是「
 | 入doze(mState转IDLE)后powerMode转On | doze是杀手,转折时延入报告——编排需AlarmManager保活(生死劫spike结论联动) |
 | 臂A全程mState=ACTIVE | 仿真拔电保真度不足——降级真拔电臂重跑 |
 | 守护log缺口>30min | 守护自身存活性不足——设备端守护设计需加固(CPU挂起猜想佐证) |
+
+## 【补款v5,2026-12-09 t7:判决映射两真洞修复+t6生死劫架构联动】
+
+### ①清醒态复活补映射行(数据焚毁炉堵死)
+原表无映射态:臂A设备清醒(mState=ACTIVE)期间powerMode转On——
+doze从未进入但panel照样复活,四行映射无一覆盖=数据无判可落。
+**补行(插入判决映射v4首行,优先级最高——先查清醒复活再谈doze)**:
+| 观测 | 判决 |
+|---|---|
+| mState=ACTIVE期间powerMode转On(清醒态复活) | **doze无罪反证**:杀手另有其人(系统扫描/wakelock自养/背屏机制)——复活时刻上下文(前后各行idleState/wakefulness+守护log相邻样本)必须入报告,doze假设降级为次要候选 |
+全覆盖自检:powerMode∈{Off,On}×mState∈{ACTIVE,过渡,IDLE}+READFAIL+守护缺口——
+任意观测组合必有行可落,无映射态清零。
+
+### ②行3 mStayOn因果分流(因果单跳修复)
+原行「臂A全程mState=ACTIVE→仿真拔电保真度不足」为单跳归因——
+但mStayOn=true(stay_on_while_plugged_in≠0,xm实测=15)时设备本就不睡,
+与拔电仿真保真度无关,混淆死刑。**分流重写**:
+| 观测 | 判决 |
+|---|---|
+| 臂A全程mState=ACTIVE | **先分流再归因**:读`settings get global stay_on_while_plugged_in`——(a)≠0且生效=mStayOn生态位污染(配置抑制sleep),实验前须`settings put`置0或声明排除该配置用户群;(b)=0仍ACTIVE=仿真拔电保真度不足——降级真拔电臂重跑。不分流直判=因果单跳方法病 |
+
+### ③t6生死劫架构联动修订(AlarmManager死刑传导)
+t6判决(§314):framework径死(systemMain冒名者exit137双机)+wakelock径全灭
+(Permission denied)——**AlarmManager/wakelock保活路线死刑定案**,
+R2 timerfd成Q3唤醒头号种子。映射行2原判词「编排需AlarmManager保活」作废,
+**修订**:「doze是杀手」结局的架构含义=设备端daemon必须内建
+**timerfd-R2唤醒策略**(非AlarmManager非wakelock),daemon设计要求传导至
+autonomous-orchestration-design:v1协议daemon骨架需补「唤醒源=timerfd」
+设计约束登记(实装属后续任务,本文档仅登记传导义务)。
+**前置注意**:USB adb自阻睡(SuspendBlockers=4,t6结构性发现)意味Q1象限
+USB连接本身抑制suspend——臂B(Q1)数据不证doze相关问题,仅作panel-off
+持久性对照;doze一切结论只能出自臂A(Q3无线)——无线臂升格**唯一有效臂**。
+
+### ④机械可执行性终审(每行oracle/读径/判读三问)
+| 行 | oracle何物 | 读径何在 | 判读何规 |
+|---|---|---|---|
+| 清醒复活行 | powerMode转On×mState=ACTIVE同刻 | 守护log同刻双列 | On出现且mState≠IDLE族即命中,首行优先查 |
+| 核心阳性行 | mState=IDLE在位×powerMode连续Off | 守护log mState列+powerMode列 | ≥1次IDLE样本且窗口内零On |
+| doze杀手行 | mState转IDLE后powerMode转On | 同log时序相邻样本 | IDLE首现时刻与On首现时刻±30min内重合 |
+| 全程ACTIVE行 | mState恒ACTIVE | log mState列+settings分流读径 | 先读stay_on置否再归因(分流写死) |
+| 守护缺口行 | 相邻样本ts差 | log ts列 | gap>1800s即命中,缺口本身=CPU挂起佐证 |
+五行三问齐备,机械可执行性过审。READFAIL情形由守护本地落盘天然免疫
+(adb死数据照记),残留风险=守护自身死亡=行5覆盖。

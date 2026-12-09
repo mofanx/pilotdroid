@@ -10398,3 +10398,15 @@ R1 binder直调未证伪但工程量大;R3被动架构在USB象限意外成立(�
 ### ④末态复原完成实证
 unforce+battery reset+wakeup三件套执行:mState=ACTIVE/充电status=2/
 Awake全复原,hw回归中性态零污染遗留。
+
+## §316 t7 doze v5判决映射补款簇(host-only,2026-12-09夜)
+
+①清醒态复活补行(数据焚毁炉堵死):mState=ACTIVE期间powerMode转On=
+doze无罪反证,首行优先查——powerMode×mState全覆盖无映射态清零;
+②全程ACTIVE行mStayOn因果分流:先读stay_on_while_plugged_in置否再归因
+(a=生态位污染/b=仿真保真度不足),因果单跳方法病修复;
+③t6生死劫架构传导:AlarmManager/wakelock死刑→行2判词作废,
+daemon唤醒源=timerfd-R2设计约束登记传导;USB自阻睡(SuspendBlockers=4)
+→臂B降级纯持久性对照,doze结论唯臂A(Q3无线)可出;
+④五行oracle/读径/判读三问终审过审,READFAIL由守护落盘天然免疫。
+电池零回归:白名单双端0,bt=1,watcher连续。
