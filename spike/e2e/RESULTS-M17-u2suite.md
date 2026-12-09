@@ -10127,3 +10127,18 @@ ts-uptime差分逐位一致(900=900,host零休眠)/主进程活——实验健�
 - 中止一键:`kill $(cat /tmp/paneloff-owner-hw.pid)`
 ### ③墙钟挂轨登记
 xm收割16:50/hw收割20:12——protocol按t1补款冻结文本机械执行,owner我+fallback首个在场者。
+
+## §305 t3编排下沉实装:协议v1冻结+daemon骨架13/13(纯host,2026-12-09午)
+
+### ①任务协议v1冻结(docs/task-protocol-v1.md)
+opcode 0x00B0块(SUBMIT/STATUS/REPORT/CANCEL+EVENT预留);spec同构product_loop
++schedule扩展;**重入语义立法补nit:同id重复submit=CONFLICT先cancel**;
+双引擎判据一致性红线明写(§301预警履约);ring log 512条+落盘tasklog/
+死亡后已完成轮不丢——「连接自治非进程不死」诚实声明入协议本体。
+### ②daemon骨架(agent/java/pilotdroid/task/TaskDaemon.java,可编译可单测)
+StepExecutor/Clock双抽象——部署接线点清晰(agent注入径/fake单测);
+调度状态机(IDLE/RUNNING/DONE/ABORTED)+ring log+落盘hook。
+单测13/13:重入CONFLICT/调度到期语义/max_runs收敛/ring容量/fail_step
+记录/truncated标志/cancel NOTFOUND全绿;**fail-fast-break语义经off-by-one
+测试故障反向实证**(oracle不过即break不跑后续step——与host版逐位一致)。
+xm零写态严守:全程未触设备,部署验证待16:50收割后。
