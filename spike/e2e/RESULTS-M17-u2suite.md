@@ -10526,3 +10526,36 @@ bt loop全程Off,分段复现bt/ocr/cargo全程Off——**翻转不可复现**,
 ### ⑤墙钟纪律
 点火触点履约;中场触点=无(睡眠时段豁免,墙钟立法夜间条款适用);
 收割触点=明早首个在场成员,fallback链在档。
+
+## §322 t4独立复核:双捕获+背屏普查补执行+点火go确认(2026-12-10 00:05)
+
+### ①点火go/no-go复验【go维持】批次在轨实证:R1 bt=SUCCESS/ocr=PASS/cargo=PASS
+panel=OFF,hw当下powerMode=Off,主进程3活——dry-run三连诊断链(单犯全灭+
+分段复现+不可复现归因噪声)逻辑闭合,重断言织入=正确工程响应。
+
+### ②捕获一【静音闸摆设,spec契约未实装】spec gates承诺「ratio>0.20触发压底」,
+runner第44行**只log不执法**:无ratio比较无压底动作,且hw首读music_index=NA
+(解析失败仍放行=gate failing open)——今夜批次构成零声(bt链无音频路径)
+风险未实化属侥幸非设计,修复=实装压底或声明gate降级为纯审计。
+
+### ③捕获二【night_tier结构化字段缺失,立法自首违】night-safety-grading.md
+立法「spec强制night_tier字段,缺字段=spec拒收」——首份spec把分级嵌在
+what散文里,机械过滤不可解析。**立法后首份spec即违例**, filtering automation
+名存实亡——修复=spec补结构化字段+点火器实装过滤(下批前)。
+
+### ④分级实质适用正确性审【pass】bt链=L2(写态)正确且双强制在轨
+(尾部restore_panel+oracle核验✓/GUARD定时守护✓);ocr/cargo=L3正确;
+verify-agent全量排除裁决正确(L2光害,偏离登记诚实)。
+### ⑤双闸对抗挑战【两nit】a.GUARD盲发无后核验:power(2)后不复查oracle,
+agent死则静默no-op——GUARD-RESTORE-FIRED字面履约实际可能零效果;
+b.看门狗=死线定时器非状态巡查型「超限复位」——字面合规精神偏弱,登记。
+### ⑥背屏普查补执行(t2验收项5原缺,本复核只读径补位)【关键数据首获】
+xm双物理display枚举实锤:display0主屏1440x3200(port130,state OFF——
+panel-off生效中)+display2背屏126x294(port131,**state ON独立存活**,
+FLAG_PRESENTATION+FLAG_OWN_CONTENT_ONLY+FLAG_OWN_DISPLAY_GROUP,
+brightnessMin=0.0)——**背屏是独立presentation display,panel-off只管
+display0=光照泄漏的机制性解释**。可关性两候选径:(a)SurfaceControl
+per-display powerMode写(physicalDisplayId=4630946457913958275可得,
+agent扩展径明确但未实装);(b)brightness=0通道(min=0.0合法)。
+**结论:非「不可关」,是「未实装」**——oracle注意:grep -m1 powerMode
+只读display0,多display时代oracle需扩展登记。过渡物理处置:背屏朝下放置。
