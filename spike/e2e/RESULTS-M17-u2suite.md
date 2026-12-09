@@ -10338,3 +10338,35 @@ a. xm白名单user,gprobe异常在位(reboot后现形,归因未明)——已执�
 b. 守护启动陷阱:纯setsid无noalt首胎死亡率不定+ps -A grep格式方言——
 dup进程教训:daemon验证必须以ppid=1+落盘样本为准,不信ps计数。
 ### ⑤电池零回归:处置后白名单双端0,bt=1,watcher连续。
+
+## §314 AlarmManager生死劫spike判决:支B确认+救援路径图(2026-12-09 21:50,t6)
+
+### ①判决:framework闹钟径死——支B确认变体(预注册0c1a4af先行)
+**systemMain冒名者处决**:shell app_process走ActivityThread.systemMain()
+获取Context,被异步SIGKILL(exit137)——emulator死于step2前/hw(Android12)
+死于step3后,时差符合异步reaper特征(attach-as-system后AMS发现冒名
+uid处决,非调用同步死)。探针步进日志全链在/tmp/alarmprobe/佐证。
+含义:**shell daemon无任何framework Context**——闹钟/wakelock的
+javaframework径**全族死刑**(非单一方法死,是Context获取径死)。
+### ②wakelock成本量化径同步死亡
+PowerManager需Context(随framework族死);内核捷径
+`/sys/power/wake_lock` shell直写**Permission denied双机同灭**——
+「持锁防睡」备份径亦死。支B两候选只余其一:轮询降级或下列救援径。
+### ③救援路径图(一筛证据在档)
+- **径R1 binder直调IAlarmManager**:service在场实证(`service check alarm`=found),
+  shell→system_server binder通道开,但AIDL签名反射组装+exact权限校验是工程量,
+  可行性未定级【未证伪未证实】;
+- **径R2 timerfd CLOCK_BOOTTIME_ALARM原生径**:/dev/rtc0在场——
+  内核级闹钟正是AlarmManager底层机制,绕开整个framework死族,
+  代价=小体积native helper(NDK编译),**理论最净但今晚未实测**;
+- **径R3 维护窗被动架构(零唤醒机制)**:【在轨实测中】hw强制深IDLE
+  (mState=IDLE确认)下shell进程5s心跳探针DozeProbe落盘15min——
+  若心跳间隙结构显示维护窗内恢复跳动,则「容忍维护窗粒度的任务零成本存活」
+  成立,Q3架构的最小解可能不需要任何唤醒机制。
+### ④末态复原挂账(测量伦理)
+hw当前处于**force-idle强制态**——探针收割(≈22:05)必须同刻执行
+`dumpsys deviceidle unforce`,owner=p2在册,违例=测量伦理事故。
+### ⑤架构含义预登记
+daemon唤醒机制选型延迟至R2/R3判决;过渡期任务spec设计应含
+doze容忍字段(支C预案)——维护窗节律(~小时级)内可延迟的任务
+不构成架构阻塞,精确分钟级任务才是。
