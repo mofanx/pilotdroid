@@ -10179,3 +10179,17 @@ confound判别程序机械可执行性基本达标——nit×2:「通常<30min�
 - 进程隔离确认:hw副本独立PID+独立log+port按serial分址(17933/17934)正确。
 ### ③电池零回归:双端白名单0+bt=1+watcher连续在轨。
 ### ④用户真任务征询在册待答(a-e五候选,§301)。
+
+## §308 t6 doze预注册补款:oracle标定写死+反直觉定鉴(2026-12-09午)
+
+### 行2真洞实修(t4复核命中闭环)
+emulator正态制造标定:force-idle后mState ACTIVE→IDLE实测翻转——
+oracle读径(`dumpsys deviceidle mState`)有效性+正态制造合规;
+判读表写死(ACTIVE/过渡/IDLE三态族)。
+**反直觉定鉴(防错读立法):mWakefulness在深doze下仍=Awake——
+wakefulness轨不能作doze oracle**;§304判别程序语义不冲突但防混更正。
+双臂判决映射补三行(全程ACTIVE=生态位无效/入doze后Off=核心阳性/
+时刻重合=doze是杀手);USB生态位前置决策写死(拔线vs充电态限定词,未决策不点火)。
+### 机械可执行性自审:每行oracle三问(是什么/怎么读/读到什么算什么)逐行过——
+臂A/B定义、刺激臂(cmd notification post有shell读径)、点火闸两条、
+判决映射八行全部可机械执行;方言风险行(xm/hw mState基线点火前必读)已立。

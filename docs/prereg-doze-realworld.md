@@ -31,3 +31,33 @@ autonomous叙事落地前最关键的效度空白。
 1. 臂A点火前必证:拔掉唤醒源清单=空(任务循环停/手工操作禁);
 2. oracle采样间隔15min同现批次(可比性);
 3.  silent纪律:无涉声步骤;关屏不锁屏纪律:VD-scoped不适用(主屏panel-off是本实验对象本身,豁免登记)。
+
+## 【补款v2,2026-12-09 t6:行2真洞实修——doze进入oracle标定后写死】
+
+### doze进入oracle(emulator标定证据在档)
+**读径**:`adb shell dumpsys deviceidle | grep -m1 mState`
+**判读**:mState=ACTIVE=未入doze;mState∈{IDLE_PENDING,SENSING,LOCATING}=
+过渡中;mState∈{IDLE,IDLE_MAINTENANCE}=**深doze在位**(正态);
+mLightState轨读light doze(浅睡,可选第二信号)。
+**标定证据(emulator正态制造,2026-12-09)**:
+`dumpsys deviceidle force-idle`(shell权限可及)后mState: ACTIVE→IDLE
+实测翻转——读径有效性+状态机可达性双验证,正态制造合规。
+**反直觉定鉴(标定的意外收获,防错读)**:`mWakefulness`在force-idle
+深doze下**仍=Awake**——wakefulness轨**不能**作doze oracle!
+(§304判别程序若用wakefulness判doze属读错径,特此更正——
+该程序本意是判wakefeeding非doze,语义不冲突但措辞防混。)
+**方言风险声明**:emulator标定结论外推xm/hw需点火前各读一发
+mState基线(ACTIVE应可读)——读不到=该设备方言待钉,不点火。
+
+### 双臂判决映射补行(原表追加)
+| 观测 | 判决 |
+|---|---|
+| 臂A全程mState=ACTIVE | doze从未进入=实验生态位错误(查USB/充电抑制)——数据无效,先修生态位再重跑 |
+| 臂A入doze后panel-off仍Off | **核心阳性**:自然节律下panel-off存活——autonomous叙事最强证据 |
+| 臂A入doze时刻与panel复活时刻重合(±30min) | doze是panel-off杀手——编排下沉需周期touch或场景限定 |
+
+### USB生态位前置决策(点火闸行)
+臂A目标是自然休眠——但USB连接(充电)抑制deep idle。
+点火前决策二选一:①wireless adb(adb tcpip)拔线跑——最真实但
+adb wifi稳定性成新变量;②USB保持+声明「充电态生态位」——
+结论限定词加一等。**未决策不点火**。
