@@ -10370,3 +10370,31 @@ hw当前处于**force-idle强制态**——探针收割(≈22:05)必须同刻执
 daemon唤醒机制选型延迟至R2/R3判决;过渡期任务spec设计应含
 doze容忍字段(支C预案)——维护窗节律(~小时级)内可延迟的任务
 不构成架构阻塞,精确分钟级任务才是。
+
+## §315 R3维护窗探针收割+结构性发现:USB测量doze=方法论无效(2026-12-09 22:00)
+
+### ①探针数据(108心跳/9min严苛态)
+强制深IDLE(mState=IDLE)+Asleep+mStayOn=false+仿真拔电(status=4)四重
+严苛叠加下,shell进程心跳**108次全程5003ms内零间隙**——表面像
+「doze不杀shell」,真相:`Suspend Blockers: size=4`全程在持,
+**设备内核从未suspend**——探针测到的是「无suspend时shell当然活」,
+对真suspend行为**零信息量**。
+### ②结构性发现(本spike最深产出,方法论级)
+**USB adb连接本身就是阻睡者**(suspend blocker主嫌疑,内核wakeup_sources
+无root不可读=诚实限度声明)——推论链:
+- Q1/Q2象限(USB/插电):CPU挂起死穴**在该生态位可能本就不存在**——
+  但依赖adbd意外阻睡=架构脆弱性,不可作设计前提;
+- **任何USB连接的doze/suspend测量方法论上无效**——测量仪器(adb)
+  消灭了被测现象(suspend),测量就绪闸级污染,第四代同族病新变种;
+- doze v4实验的**无线臂从「优选」升格为「唯一有效臂」**——
+  仿真拔电机关不能替代无线化,因USB阻睡与电池态无关;
+- 点火闸应补行:「doze类实验点火前验证USB已拔,否则数据无效」。
+### ③生死劫终局判决(汇总§314+§315)
+framework闹钟径死(exit137冒名者处决)+wakelock双径死——支B确认;
+Q3真suspend下的唤醒唯一候选径:**R2 timerfd CLOCK_BOOTTIME_ALARM原生径**
+(内核级,AlarmManager底层同机制,/dev/rtc0在场)——下一代spike头号种;
+R1 binder直调未证伪但工程量大;R3被动架构在USB象限意外成立(零成本)
+但Q3未证——**「维护窗内任务能否存活真suspend」仍是开放问题**。
+### ④末态复原完成实证
+unforce+battery reset+wakeup三件套执行:mState=ACTIVE/充电status=2/
+Awake全复原,hw回归中性态零污染遗留。
