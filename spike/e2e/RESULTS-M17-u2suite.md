@@ -10445,3 +10445,17 @@ daemon设计约束登记应撤回单向传导。doze v5需v6补款。
 **nit(法条冲突)**:mStayOn分流remedy「settings put置0」是设备写态——
 与xm零写态登记冲突未声明,须注明「经owner批准的配置变更」非机械动作。
 ### ④电池零回归复核:bt enabled=true与基线一致,白名单双0在档(t7报)。
+
+## §318 t9 doze v6终补款簇(host-only,2026-12-09夜)
+
+①过渡态错分类实修:IDLE_PENDING/SENSING/LOCATING复活单列归因不明行,
+清醒复活行收窄至mState=ACTIVE严格等值——进入过程可能是杀手触发器,
+归因方向性错误修复;②时间维死区灭绝:>30min延迟复活补行(doze杀手族
+弱时延证据,维护窗/慢杀候选——恰是最有信息量观测类),窗口语义修正为
+只调制强度分级;**测量闸立法6.6入AGENTS.md:判决映射禁止用时间窗/状态窗
+制造无映射区,交付前维度全覆盖举证强制**(观测死区三度复发犯的制度灭绝);
+③settings put与xm零写态冲突优先序立法:实验期零写态优先,remedy需owner
+显式批准登记,无批准绕行=声明排除stay-on用户群;④timerfd单向传导撤回
+(t8翻案连锁errata):framework listener径复活,唤醒源=开放二选一
+(timerfd原生径vs listener-shellctx径),listener型inexact深doze defer
+残留未知登记待Q3实测;⑤二维全覆盖举证交付:On态6组合行行有落零无映射区。
