@@ -72,3 +72,38 @@ doze场景本就不存在于该生态位——doze实验服务的生态位是「
 配置」用户。**点火前决策行(补款v2 USB闸)追加第三选项③:明确声明实验服务
 哪个生态位**——若只为插电常开主场,doze实验可降级为低优先级甚至裁剪,
 避免为不存在的场景烧测量预算。此决策依赖用户产品意图,登记待裁。
+
+## 【v4全量重构,2026-12-09 t1:三象限化+仿真拔电臂——判据钉死再点火】
+
+### 用户指令锚点
+「插不插电都要考虑,USB和无线调试都需要完全支持」——doze实验**不可裁剪**
+(实名撤销上午降级倾向登记);服务象限=Q3(无线+电池)。
+
+### 实验臂重构(原双臂升级为象限臂)
+- **臂A(Q3主臂)**:无线adb连接+仿真拔电(`dumpsys battery unplug`——
+  p1机关采纳:系统行为层全套按电池态走,物理插线但免除人工;
+  **末态`dumpsys battery reset`复原纪律写死,违例=测量伦理事故**);
+  无wake循环纯监测8h,设备端日志守护自记录(adb断链死数据照记);
+- **臂B(Q1对照臂)**:USB+插电+现批次同构(30min任务循环)——已完成批次即臂B数据,
+  不重复跑,直接引用(测量经济学);
+- **臂C(刺激臂,可选)**:臂A基础上叠加`cmd notification post`定时通知,
+  判决真实刺激杀伤力。
+
+### 点火前置闸(机械可执行逐行)
+1. 无线adb打通且reboot持久性标定完成(无线化spike出口=本实验入口);
+2. 设备端日志守护在轨验证(采样连续性proof——无守护不点火,adb死结无解);
+3. 仿真拔电正态制造验证:`dumpsys battery unplug`后读`dumpsys battery`
+   plugged状态翻转+`dumpsys deviceidle`行为变化至少一项可观测——
+   仿真保真度存疑则降级为真拔电(需用户一次性配合,登记待裁);
+4. deviceidle mState方言基线:目标设备读`mState`非空(emulator标定证据
+   在档§308,xm/hw点火前各读一发);
+5. doze进入oracle:守护log内`dumpsys deviceidle mState`与powerMode同刻采样——
+   mState∈{IDLE,IDLE_MAINTENANCE}=深doze在位(§308补款v2判读表不变)。
+
+### 判决映射v4(写死)
+| 观测 | 判决 |
+|---|---|
+| 臂A守护log含≥1次mState=IDLE且期间powerMode连续Off | **核心阳性**:doze不杀panel-off——Q3自治叙事成立 |
+| 入doze(mState转IDLE)后powerMode转On | doze是杀手,转折时延入报告——编排需AlarmManager保活(生死劫spike结论联动) |
+| 臂A全程mState=ACTIVE | 仿真拔电保真度不足——降级真拔电臂重跑 |
+| 守护log缺口>30min | 守护自身存活性不足——设备端守护设计需加固(CPU挂起猜想佐证) |

@@ -29,3 +29,23 @@ backlog:agent power 遍历 ids[] 全关,一行改动。)
 MIUI 蓝牙设置层语义与 hardware 层可分裂(halfon 教训):doctor 蓝牙
 检查项需双锚——`settings get global bluetooth_on`(设置层)+
 `dumpsys bluetooth_manager`(hal 层),单锚在 MIUI 上不可信。
+
+## 象限矩阵立法(2026-12-09 t1,用户指令「插不插电都要,USB无线都要」建制化)
+
+### 三象限操作化定义(物理约束写明)
+| 象限 | 连接 | 供电 | 定义 | 特性 |
+|---|---|---|---|---|
+| **Q1** | USB adb | 插电 | USB连接物理上必然插电——「USB+电池」象限**物理不存在**(USB必充电) | 已验收主场:MVP双平台3/3+8h在轨 |
+| **Q2** | 无线 adb | 插电 | tcpip/配对模式连,充电器在 | adb脆弱性升(wifi),doze被充电抑制 |
+| **Q3** | 无线 adb | 电池 | 无线+不插电=**doze领地** | 最严苛象限:doze断网死穴+CPU挂起+MIUI杀后台 |
+
+### 措辞闸补象限条款(违例=review拒收)
+**一切持久性/可靠性/自动化能力声称必须标注象限**——「panel-off持久8h」
+裸写=违规,合法形态:「Q1象限 panel-off持久8h(静默设备+stay-on)」。
+跨象限外推=口径混同,第五代同族病条款适用;
+未测象限必须写「未测」不得留白暗示覆盖。
+
+### adb tcpip零写态立法(一句话)
+**adb tcpip/无线连接建立属「连接配置」非「设备写态」**——零写态禁令不覆盖,
+但tcpip设置本身写入setprop/service,立法:**零写态期间禁tcpip切换,
+收割解封后为无线化spike专属窗口**。
