@@ -10111,3 +10111,19 @@ confound声明模板强制入报告(mStayOn/充电态/WAKEUP时刻表逐项);
 双臂对照+刺激臂候选+判决映射写死五行——核心问题:「wake循环是不是
 panel-off的生命维持系统」;臂A READFAIL主导分支自带元判决:
 adb/doze读径死亡=设备端daemon采样必要性反证(编排下沉的测量学论据)。
+
+## §305 中场健康检查+hw并行对照点火(2026-12-09 t2)
+
+### ①xm中场健康检查(12:11,墙钟三触点之中触点履约)【全绿】
+14样本连续全`OFF Awake`/READFAIL=0/ON泄漏=0/任务7/7 SUCCESS/
+ts-uptime差分逐位一致(900=900,host零休眠)/主进程活——实验健康度满分。
+### ②hw并行8h对照点火(12:12)【在轨】
+- 前置捕获:**日志路径硬编码双实验碰撞风险**——xm实例运行中不可改bash(逐行读取),
+  复制隔离变体点火(v3nit:日志路径应参数化入发射器本体);
+- 点火三要素:pid=132508/时刻12:12:14/owner=p2-devin;hw成熟点≈20:12;
+- 首样本`OFF Awake`,xm实验同刻复核未受扰(并发隔离实证);
+- **意外收获:oracle等价性证据**——hw自选powerMode=OFF与mScreenAcquired=0同刻互证,
+  双方言在hw一致性首证(统一oracle候选,登记oracle方言库)。
+- 中止一键:`kill $(cat /tmp/paneloff-owner-hw.pid)`
+### ③墙钟挂轨登记
+xm收割16:50/hw收割20:12——protocol按t1补款冻结文本机械执行,owner我+fallback首个在场者。
