@@ -10090,3 +10090,24 @@ READFAIL标记实装审pass(采样/任务双轨空读皆显式标记)。
 - 产品边界【pass】:盲屏警告/解耦语义/背屏发光/自我防范四件套完备,
   POWER键可复活性标注「未实测」措辞诚实合规。
 ### 回归:fmt clean+ocr-pin PASS在档
+
+## §304 t1收割前置文书簇:措辞闸+confound+doze预注册+三触点立法(2026-12-09午)
+
+### 【宣布】xm零写态(即时生效至16:50收割完成)
+收割成熟前xm只读:禁一切写操作(power/tap/settings/spec执行)——
+唯一豁免=发射器自身在轨循环。违例=测量污染按纪律处理。
+### 【立法候选】墙钟任务三触点条款(墙钟owner立法v2扩展)
+原立法=显式owner+fallback链;扩展为**三触点强制登记**:
+①点火(时刻+owner+参数快照)②中场健康检查(成熟窗中点±1h,
+owner亲手读在轨证据一行入ledger,非形式打卡——本轮12:02已执行:
+6/6任务SUCCESS全OFF态,样本OFF Awake连续)③收割(成熟点切片机械执行)。
+中场触点价值实证:本波恒Awake现象/confound需求均在中场阅读中发现——
+若无中场触点,这些洞察要到收割才浮现,补款来不及冻结。
+### 收割protocol补款v2已冻结(HARVEST-PROTOCOL-overnight.md)
+措辞闸:rule-of-three上界18.8%唯一合法表述,禁可靠性率声称;
+confound声明模板强制入报告(mStayOn/充电态/WAKEUP时刻表逐项);
+恒Awake三候选判别程序机械化(判别结果反哺doze实验设计权重)。
+### doze态真实场景预注册(prereg-doze-realworld.md)
+双臂对照+刺激臂候选+判决映射写死五行——核心问题:「wake循环是不是
+panel-off的生命维持系统」;臂A READFAIL主导分支自带元判决:
+adb/doze读径死亡=设备端daemon采样必要性反证(编排下沉的测量学论据)。
