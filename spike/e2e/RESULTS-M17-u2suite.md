@@ -10161,3 +10161,21 @@ confound判别程序机械可执行性基本达标——nit×2:「通常<30min�
 骨架168行StepExecutor/Clock双抽象干净,W3骨架层不适用(执行接线点未实装,
 实装时shell/tap注入径需过审);nit:T_TASK_SUBMIT本质是RCE通道,
 与既有shell opcode同信任级零增量——应在协议文明写威胁模型等价性一句。
+
+## §307 t5独立复核:隔离性 hole捕获+双oracle交叉验证+收割复核挂轨(2026-12-09午)
+
+### ①xm收割复核【墙钟挂轨,诚实申报】成熟点16:50未到——protocol应用审/
+数据独立复算属墙钟外事件,本节只登记前置核验:在轨14样本全OFF Awake+
+任务7/7 SUCCESS全OFF,趋势符合预期但**不构成判决**。
+### ②双实验隔离性审【捕获一枚真hole+一枚好消息】
+- **hole(中severity)**:任务报告路径`/tmp/ovn-task-r$i.json`双实验共享——
+  hw副本只参数化了LOG/TLOG,task report未隔离。污染径:任一实验product_loop
+  超时/崩溃时,JSON回读可能吃到**另一实验的陈旧文件**→可靠性数据跨设备错归属。
+  在轨不修(扰动测量比hole本身贵),**收割时必须交叉核验task ts与设备归属**,
+  修复登记:report路径按serial参数化;
+- **好消息**:hw双oracle现货交叉验证——mScreenAcquired=0与powerMode=Off同刻一致,
+  powerMode方言在hw有效性获 triple-state外第一块交叉砖;且双实验同oracle
+  (powerMode)对衰减曲线对比反而是方法论加分(同口径)。
+- 进程隔离确认:hw副本独立PID+独立log+port按serial分址(17933/17934)正确。
+### ③电池零回归:双端白名单0+bt=1+watcher连续在轨。
+### ④用户真任务征询在册待答(a-e五候选,§301)。
