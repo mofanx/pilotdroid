@@ -10071,3 +10071,22 @@ OVERNIGHT-DONE+RESTORE-OK oracle=ON+守护零残留+bt=1末态完整。
 READFAIL标记实装审pass(采样/任务双轨空读皆显式标记)。
 ### ⑤【点火GO判决】三径复原实证+点火闸+方言自检+READFAIL全要素齐——
 今夜点火go。残余风险登记:adb断链只影响采样不影响设备态(uptime+READFAIL可判读)。
+
+## §303 8h过夜实证点火在轨+文书复核(2026-12-09 t4)
+
+### 点火三要素登记
+- 时刻:2026-12-09 08:50:33(决策:卧室测试机非日用机,即点火今晚收割vs睡前点火明早收割——
+  提前一天落数据;用户批准契约时明知当前时刻;**中止一键:`kill $(cat /tmp/paneloff-owner.pid)`**)
+- owner:p2/devin(显式登记,wallclock-ownership首例实战);参数:xm指向/8h/32样本/任务循环16轮
+- 状态:power-off ok(displays=2),首样本`OFF Awake`零空列,守护30600s兜底复原,
+  host防护sleep-inactive=nothing复验在位
+### 墙钟挂轨
+成熟点≈16:50——收割protocol按t2冻结文本机械执行,按成熟点切片;
+衰减曲线+任务可靠性分布(~16样本)入报告=30min外推终验。
+### t2文书对抗复核
+- 编排下沉设计【pass-with-nit】:口径分裂预警(双引擎同判据)设计正确;
+  nit:工程+300行估计偏低(oracle shell管道/报告语义移植不止)+任务重入语义未定义
+  (run时超interval=跳过/排队/强杀?spec需补schedule.overlap字段);
+- 产品边界【pass】:盲屏警告/解耦语义/背屏发光/自我防范四件套完备,
+  POWER键可复活性标注「未实测」措辞诚实合规。
+### 回归:fmt clean+ocr-pin PASS在档
