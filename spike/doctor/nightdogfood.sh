@@ -70,8 +70,22 @@ if [ "$ORACLE" = "powerMode" ] && [ "$PVER" != "OFF" ] || [ "$ORACLE" = "acq" ] 
 fi
 echo "$(date +%s) IGNITE panel-off确认oracle=$PVER rounds=$ROUNDS interval=$INTERVAL" >> "$LOG"
 # ──批次循环──
+reassert_off() {
+  python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
+import sys; sys.path.insert(0,'$REPO/agent/scripts')
+from agent_client import Agent
+try:
+    c=Agent(port=int(sys.argv[1])); c.connect(); c.power(0)
+except Exception: pass
+PYEOF
+}
 for i in $(seq 1 "$ROUNDS"); do
   RES_BT=SKIP; RES_OCR=SKIP; RES_CARGO=SKIP
+  PRE=$(oracle_read)
+  if [ "$PRE" != "OFF" ] && [ "$PRE" != "0" ]; then
+    echo "$(date +%s) NOISE-EVENT R$i panel=$PRE(外部唤醒噪声,重断言前登记)" >> "$LOG"
+    reassert_off; sleep 1
+  fi
   # ①device bttoggle链
   timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-r$i.json >/dev/null 2>&1
   RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
