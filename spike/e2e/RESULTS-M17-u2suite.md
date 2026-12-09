@@ -10052,3 +10052,22 @@ doctor蓝牙双锚洞察(settings+dumpsys bluetooth_manager)登记。
 b.夜间勿扰模式切换;c.定时断网省电;d.晨起前自动开app签到;
 e.纯工程测量(先跑通工程链,真任务后补)——**今晚spec循环暂用蓝牙标定任务,
 真任务待您一票**。
+
+## §302 t3独立复核t1发射器v2:trap实测挑战pass+两枚实修+【GO判决】(2026-12-09)
+
+### ①trap挑战【实证pass,含一枚bash行为定鉴】
+微实验定鉴:bash EXIT trap对SIGTERM**触发**(复原径活),SIGKILL**不触发**
+(守护进程是唯一保底)——三径分层设计正确性获实证基础。
+发射器活体挑战:短程点火+第1样本后SIGTERM——log实证OFF Awake两样本→
+TRAP-EXIT→RESTORE-OK oracle=ON,屏物理救回On。**异常径合格**。
+### ②复核捕获两枚缺口实修(点火前置)
+a. **守护泄漏**:SIGTERM路径trap不撤守护进程——孤儿守护30min后哑火power(2)+
+污染log;实修trap连带kill $GUARD_PID(SIGKILL不触发trap守护仍在=设计语义不变);
+b. **点火闸缺失(较重)**:power(0)err payload不视为失败+激活后无oracle灭态断言——
+假激活场景会空测整夜8h;实修点火闸:power(0)后实测oracle∈{OFF,0}否则ABORT+复原。
+### ③正常路径E2E复验【pass】:2样本短程——OFF Awake×2+任务轨SUCCESS/OFF同刻+
+OVERNIGHT-DONE+RESTORE-OK oracle=ON+守护零残留+bt=1末态完整。
+### ④方言参数化亲手对质:xm powerMode=On(复原后)/hw acq=1双端各读一致;
+READFAIL标记实装审pass(采样/任务双轨空读皆显式标记)。
+### ⑤【点火GO判决】三径复原实证+点火闸+方言自检+READFAIL全要素齐——
+今夜点火go。残余风险登记:adb断链只影响采样不影响设备态(uptime+READFAIL可判读)。

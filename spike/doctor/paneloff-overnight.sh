@@ -58,7 +58,7 @@ PYEOF
 GUARD_PID=$!
 
 # ──异常trap复原──
-trap 'echo "$(date +%s) TRAP-EXIT code=$?" >> "$LOG"; restore_panel' EXIT
+trap 'echo "$(date +%s) TRAP-EXIT code=$?" >> "$LOG"; restore_panel; kill $GUARD_PID 2>/dev/null' EXIT
 
 # ──入panel-off(fail-fast,无死径兜底)──
 adb -s "$SER" forward tcp:$PORT localabstract:pilotdroid_agent >/dev/null 2>&1
@@ -75,7 +75,12 @@ PYEOF
 
 echo "ts oracle wakefulness host_uptime_s" > "$LOG"
 echo "ts task_result panel_off_at_task" > "$TLOG"
-echo "panel-off已入:$ORACLE=$(oracle_read),监测${SAMPLES}样本+任务循环启动(守护pid=$GUARD_PID,${GUARD_SEC}s后兜底复原)"
+PVER=$(oracle_read)
+if [ "$ORACLE" = "powerMode" ] && [ "$PVER" != "OFF" ] || [ "$ORACLE" = "acq" ] && [ "$PVER" != "0" ]; then
+  echo "ABORT: power(0)返回ok但oracle未灭($ORACLE=$PVER)——假激活防护,复原并退出"
+  restore_panel; kill $GUARD_PID 2>/dev/null; trap - EXIT; exit 1
+fi
+echo "panel-off已入:$ORACLE=$PVER,监测${SAMPLES}样本+任务循环启动(守护pid=$GUARD_PID,${GUARD_SEC}s后兜底复原)"
 
 cd "$(dirname "$0")"
 for i in $(seq 1 "$SAMPLES"); do
