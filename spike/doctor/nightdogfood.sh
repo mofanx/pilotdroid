@@ -1,0 +1,88 @@
+#!/bin/bash
+# nightdogfood.sh — 首场meta-dogfooding夜批次runner(2026-12-09,spec-nightdogfood.json v1)
+# 用法: nightdogfood.sh <serial> [rounds]  —— 默认hw 16轮,25min/轮≈6.7h
+# 批次/轮: ①device bttoggle链真回归 ②OCR pin(纯host) ③cargo协议单测(纯host)
+# 防护同paneloff-overnight v2:定时独立复原守护+trap EXIT+点火闸+READFAIL显式标记
+SER="${1:-CFE6R21525008201}"; ROUNDS="${2:-16}"
+INTERVAL="${PD_INTERVAL:-1500}"
+LOG=/tmp/nightdogfood.log
+PORT=17934; [ "${SER:0:4}" != "ba0d" ] && PORT=17933
+REPO=/home/yan/.openclaw/workspace-devin/pilotdroid
+cd "$REPO/spike/doctor" || exit 1
+
+oracle_read() {
+  case "$ORACLE" in
+    powerMode) timeout 8 adb -s "$SER" shell 'dumpsys SurfaceFlinger 2>/dev/null | grep -m1 powerMode' 2>/dev/null | grep -oE '(On|Off)' | head -1 | tr 'a-z' 'A-Z' ;;
+    acq)       timeout 8 adb -s "$SER" shell 'dumpsys SurfaceFlinger 2>/dev/null | grep -oE "mScreenAcquired=[01]" | head -1' 2>/dev/null | grep -oE '[01]$' ;;
+  esac
+}
+restore_panel() {
+  python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
+import sys; sys.path.insert(0,'$REPO/agent/scripts')
+from agent_client import Agent
+try:
+    c=Agent(port=int(sys.argv[1])); c.connect(); c.power(2)
+except Exception: pass
+PYEOF
+  sleep 1
+  chk=$(oracle_read)
+  if [ "$chk" = "OFF" ] || [ "$chk" = "0" ]; then
+    echo "$(date +%s) RESTORE-FAIL oracle=$chk" >> "$LOG"
+  else
+    echo "$(date +%s) RESTORE-OK oracle=$chk" >> "$LOG"
+  fi
+}
+# ──方言自检──
+ORACLE=""
+for cand in powerMode acq; do
+  ORACLE=$cand; R=$(oracle_read); [ -n "$R" ] && break || ORACLE=""
+done
+[ -z "$ORACLE" ] && { echo "ABORT: oracle双方言空读不点火"; exit 1; }
+echo "oracle方言=$ORACLE首读=$R owner=p2-devin批次=spec-nightdogfood.json"
+# ──静音闸快查(静音纪律①)──
+MV=$(timeout 6 adb -s "$SER" shell 'dumpsys audio 2>/dev/null | grep -iE "STREAM_MUSIC" -A2 | grep -oE "index [0-9]+" | head -1' 2>/dev/null | grep -oE '[0-9]+')
+echo "$(date +%s) PRE silence-gate music_index=${MV:-NA}" >> "$LOG"
+# ──定时独立复原守护──
+GUARD_SEC=$(( ROUNDS * INTERVAL + 2400 ))
+( sleep "$GUARD_SEC"
+  python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
+import sys; sys.path.insert(0,'$REPO/agent/scripts')
+from agent_client import Agent
+try:
+    c=Agent(port=int(sys.argv[1])); c.connect(); c.power(2)
+except Exception: pass
+PYEOF
+  echo "$(date +%s) GUARD-RESTORE-FIRED" >> "$LOG" ) &
+GUARD_PID=$!
+trap 'echo "$(date +%s) TRAP-EXIT code=$?" >> "$LOG"; restore_panel; kill $GUARD_PID 2>/dev/null' EXIT
+# ──入panel-off+点火闸──
+adb -s "$SER" forward tcp:$PORT localabstract:pilotdroid_agent >/dev/null 2>&1
+python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
+import sys; sys.path.insert(0,'$REPO/agent/scripts')
+from agent_client import Agent
+c=Agent(port=int(sys.argv[1])); c.connect(); print("power0:", c.power(0))
+PYEOF
+sleep 2
+PVER=$(oracle_read)
+if [ "$ORACLE" = "powerMode" ] && [ "$PVER" != "OFF" ] || [ "$ORACLE" = "acq" ] && [ "$PVER" != "0" ]; then
+  echo "$(date +%s) ABORT: power(0)假激活 oracle=$PVER 复原退出" >> "$LOG"
+  restore_panel; kill $GUARD_PID 2>/dev/null; trap - EXIT; exit 1
+fi
+echo "$(date +%s) IGNITE panel-off确认oracle=$PVER rounds=$ROUNDS interval=$INTERVAL" >> "$LOG"
+# ──批次循环──
+for i in $(seq 1 "$ROUNDS"); do
+  RES_BT=SKIP; RES_OCR=SKIP; RES_CARGO=SKIP
+  # ①device bttoggle链
+  timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-r$i.json >/dev/null 2>&1
+  RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
+  # ②OCR pin(纯host)
+  (cd "$REPO" && timeout 300 env PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py >/dev/null 2>&1) && RES_OCR=PASS || RES_OCR=FAIL
+  # ③cargo协议单测(纯host)
+  (cd "$REPO" && timeout 600 cargo test -p pilotdroid-agent >/dev/null 2>&1) && RES_CARGO=PASS || RES_CARGO=FAIL
+  PNOW=$(oracle_read); [ -z "$PNOW" ] && PNOW=READFAIL
+  echo "$(date +%s) R$i bt=$RES_BT ocr=$RES_OCR cargo=$RES_CARGO panel=$PNOW" >> "$LOG"
+  sleep "$INTERVAL"
+done
+echo "$(date +%s) NIGHTDOGFOOD-DONE rounds=$ROUNDS" >> "$LOG"
+restore_panel
+kill $GUARD_PID 2>/dev/null; trap - EXIT

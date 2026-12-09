@@ -1,0 +1,11 @@
+{"name":"首场meta-dogfooding夜批次v1","version":1,"date":"2026-12-09",
+"device":"hw(CFE6R21525008201,背屏规避)","quadrant":"Q1(USB+插电)",
+"batch":[
+ {"id":"bt-chain","type":"device","spec":"spec-bttoggle.json","what":"自动化链真回归:注入翻转+物理oracle+状态复原全链(夜安L2,零声零光,panel-off兼容已实证16/16)"},
+ {"id":"ocr-pin","type":"host","cmd":"PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py","what":"OCR引擎回归钉(夜安L3纯host)"},
+ {"id":"proto-test","type":"host","cmd":"cargo test -p pilotdroid-agent","what":"agent协议层单测(夜安L3纯host)"}
+],
+"excluded":{"verify-agent-full":"L2含power族屏亮动作+视觉断言物理屏依赖,关屏纪律精神下今夜不入批——偏离mission枚举的裁决入ledger,待测其光害剖面后复审"},
+"loop":{"interval_s":1500,"rounds":16,"hard_timeout_s":28800},
+"gates":{"silence":"媒体物理轨ratio>0.20触发压底","ignite":"power(0)后oracle=OFF否则ABORT复原","restore":"尾段power(2)+oracle=ON核验+trap EXIT兜底"},
+"owner":"p2-devin","harvest_wallclock":"明早醒后,protocol=HARVEST-PROTOCOL-overnight.md v3副产品会计学"}
