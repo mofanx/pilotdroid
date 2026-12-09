@@ -10410,3 +10410,38 @@ daemon唤醒源=timerfd-R2设计约束登记传导;USB自阻睡(SuspendBlockers=
 →臂B降级纯持久性对照,doze结论唯臂A(Q3无线)可出;
 ④五行oracle/读径/判读三问终审过审,READFAIL由守护落盘天然免疫。
 电池零回归:白名单双端0,bt=1,watcher连续。
+
+## §317 t8终复核:AlarmManager判决翻案errata+v5残留两洞(2026-12-09 22:20)
+
+### ①t6自我复核【fail→翻案,errata级更正】
+**原判决(§314)「framework闹钟径死」错误,撤销**。logcat从零复跑揭示
+真实死因链:systemMain内部Handler创建遇「thread未prepare Looper」抛
+RuntimeException→RuntimeInit自戮(exit137非SIGKILL他杀,是异常后自决)
+——「AMS冒名者reaper」机制归因错误,公开勘误。
+**正确仪式四步(双机实证全绿)**:Looper.prepareMainLooper()先行→
+systemMain→**createPackageContext("com.android.shell")**(关键:
+shell uid拥有com.android.shell包,绕过「Package android does not belong
+to uid 2000」归属墙)→set(ELAPSED_REALTIME_WAKEUP,listener)——
+**LISTENER-FIRED emulator漂移3ms/hw 38ms双机命中**;
+setExactAndAllowWhileIdle注册亦无SecurityException(exact权限闸对shell
+实质放行)。残留未知诚实登记:(a)listener型set()语义上inexact,深doze
+defer行为未测(须无线Q3环境方有效——§315方法论约束);(b)动态receiver
+注册墙仍在(无app注册记录)但listener binder直调绕开,不影响架构。
+### ②连锁更正:v5§③timerfd传导结论过期
+v5「timerfd成Q3唤醒头号种子」基于已翻案判决——**framework listener径
+复活后降级为并行候选**:timerfd原生径(内核级最净)vs listener-shellctx径
+(纯java零native依赖)各有代价,唤醒源选型重启为开放二选一,
+daemon设计约束登记应撤回单向传导。doze v5需v6补款。
+### ③v5判决映射穷尽性终审【partial——残留洞二枚+nit一】
+**洞1(过渡态错分类)**:powerMode在IDLE_PENDING/SENSING/LOCATING
+过渡态转On——终审表判读规「mState≠IDLE族即命中清醒复活行」把
+**正在进入doze过程中的复活错判为「doze无罪」**——归因方向性错误
+(doze进入过程本身可能是杀手)。补款:过渡态复活单列一行「归因不明,
+上下文入报告」或直接并入doze杀手行。
+**洞2(±30min窗死区)**:IDLE进入后**超过30min**的延迟复活无映射行——
+维护窗触发/慢杀机制正是这个时延量级,恰是最有信息量的观测类却落地无门。
+窗口应只调制归因强度不应决定有无行可落——复发犯与§311洞1同族
+(映射表制造观测死区),建议立法:「判决映射禁止用时间窗制造无映射区」。
+**nit(法条冲突)**:mStayOn分流remedy「settings put置0」是设备写态——
+与xm零写态登记冲突未声明,须注明「经owner批准的配置变更」非机械动作。
+### ④电池零回归复核:bt enabled=true与基线一致,白名单双0在档(t7报)。
