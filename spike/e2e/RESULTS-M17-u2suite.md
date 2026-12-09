@@ -10142,3 +10142,22 @@ StepExecutor/Clock双抽象——部署接线点清晰(agent注入径/fake单测
 记录/truncated标志/cancel NOTFOUND全绿;**fail-fast-break语义经off-by-one
 测试故障反向实证**(oracle不过即break不跑后续step——与host版逐位一致)。
 xm零写态严守:全程未触设备,部署验证待16:50收割后。
+
+## §306 t4独立复核:protocol补款/doze预注册/协议v1三判决(2026-12-09)
+
+### ①protocol补款【pass-with-nit】
+rule-of-three数学复核**正确**(3/16=18.75%≈18.8%;99%需n>300=~19夜正确);
+confound判别程序机械可执行性基本达标——nit×2:「通常<30min入doze」无出处
+(Android deep doze实际更迟,方向不错但引用需限定);wakelock审查截断「前5行」
+无依据,agent锁可能在截断线外(建议全量grep过滤包名)。
+### ②doze预注册【partial——真洞一枚,点火前必须补款】
+**判决映射行2「入doze后X时内复活」机械不可执行:doze进入的oracle未定义**——
+没有doze进入判据,X无从测量,该行是空头支票(测量就绪闸要防的正是这类);
+补款建议(点火前commit):doze进入=mWakefulness首见Dozing或
+`dumpsys deviceidle`步态首见DEEP/IDLE(二选一钉死);
+次级nit:双臂对比结局只在散文未入映射表(一致=可外推/分裂=生命维持系统两行应入表)。
+### ③任务协议v1+daemon骨架【pass——上轮nit闭环确认】
+重入CONFLICT语义精确闭合我前轮nit;失败语义与host逐位同构声明在档;
+骨架168行StepExecutor/Clock双抽象干净,W3骨架层不适用(执行接线点未实装,
+实装时shell/tap注入径需过审);nit:T_TASK_SUBMIT本质是RCE通道,
+与既有shell opcode同信任级零增量——应在协议文明写威胁模型等价性一句。
