@@ -10317,3 +10317,24 @@ xm单日16轮bt快速翻转(off态~3s)累计零劣化——MIUI蓝牙栈对快�
 发射器三径守护自动执行:RESTORE-OK oracle=ON双机同报——主屏复原实证,
 xm零写态全程维持(实验仅用运行时power命令,无持久写),解封即回归
 普通测试机身份,无线化spike窗口(收割解封后专属)自此开启。
+
+## §313 t5终闭环:双收割复算pass+三spike复验补执行+两枚捕获(2026-12-09晚)
+
+### ①双收割独立复算【pass】xm 32/32全OFF 7.79h+任务16/16 SUCCESS全灭同刻,
+hw 32/32 7.75h同型,间隔max910s健康,RESTORE-OK双机在档——t4数据逐位一致;
+衰减曲线同形=**平台级性质强证据**(实现径不同形态相同);隔离hole影响评估:
+双实验全程零失败,共享report路径无错归属实例(零失败=无 attribution 风险窗)。
+### ②无线化spike补执行(t2未执行项终闭环)【Q2/Q3入场券实证】
+adb tcpip 5555打通+wifi连接+读径全通(model/powerMode正确);
+**reboot持久性死刑实测:重启后service.adb.tcp.port空+wireless offline——
+tcpip不存活,重连成本=每次boot需USB插一次重发tcpip**(标定完成,
+Q3实验设计必须内建此约束或接受单次boot生命周期)。
+### ③设备端守护spike补执行【pmwatch活体在轨】12行shell本地落盘守护
+(/data/local/tmp/pmwatch.log,powerMode/wakefulness/idleState三列300s间隔),
+setsid daemonize ppid=1实证,落盘连续性样本在档——**doze死结解药原型成立,
+adb死数据照记**。已入仓spike/doctor/pmwatch.sh。
+### ④复核捕获两枚:
+a. xm白名单user,gprobe异常在位(reboot后现形,归因未明)——已执法移除复原0;
+b. 守护启动陷阱:纯setsid无noalt首胎死亡率不定+ps -A grep格式方言——
+dup进程教训:daemon验证必须以ppid=1+落盘样本为准,不信ps计数。
+### ⑤电池零回归:处置后白名单双端0,bt=1,watcher连续。
