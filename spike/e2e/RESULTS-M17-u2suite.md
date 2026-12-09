@@ -10023,3 +10023,13 @@ oracle链6/6全True(tries 1/1/2/1/2/1内核正常,step0为act步无oracle属spec
 ### ③过夜实证点火最终就绪:脚本syntax-ok+uptime戳+电源实证在档(§295),
 睡眠窗前一行命令即可点火;nohup后台模式建议(防shell会话断连)。
 ### ④电池零回归:xm/hw白名单残留双0,bt=1,watcher连续在轨(1796737100)。
+
+## §301 发射器v2重修+dry-run全要素验证(2026-12-09 t1)
+
+三坑修复+任务循环实装:①复原三径——独立定时守护进程(主脚本全灭也兜底)+
+trap EXIT+尾段正常复原,RESTORE-OK/FAIL实证标记;②oracle方言自动选型
+(powerMode/acq双探非空即选)+双空ABORT;③adb空读=READFAIL显式列;④任务循环
+每2样本一轮bt链(spec按串号选型)+成败与panel-off态双轨独立记录。
+**dry-run(xm,2样本+1任务轮)全要素过**:方言自选powerMode/样本OFF Awake零空列/
+任务轨SUCCESS+panel OFF同刻双轨/RESTORE-OK oracle=ON屏实证救回/bt=1复原。
+今夜点火就绪终态确认。
