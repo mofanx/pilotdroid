@@ -10033,3 +10033,22 @@ trap EXIT+尾段正常复原,RESTORE-OK/FAIL实证标记;②oracle方言自动�
 **dry-run(xm,2样本+1任务轮)全要素过**:方言自选powerMode/样本OFF Awake零空列/
 任务轨SUCCESS+panel OFF同刻双轨/RESTORE-OK oracle=ON屏实证救回/bt=1复原。
 今夜点火就绪终态确认。
+
+## §301 产品化第三夜t2文书簇:编排下沉+边界明写+收割protocol(2026-12-09)
+
+### ①编排下沉设计入docs(autonomous-orchestration-design.md)
+现状盘点:tethered三脆弱点全实证(adb断/host死/设备无任务概念);
+目标架构:daemon在设备+host只下发收割,三阶段路线图(A现状watch原语已验证
+→B T_TASK协议下沉spec引擎移植→C存活韧性spike-only红线内);
+**诚实限定词立法:「连接自治」非「进程不死」**(app_process无系统存活保证);
+防五代同族病预警:双引擎spec判据必须逐位一致,否则口径分裂。
+### ②产品边界明写(product-boundaries.md):盲屏警告+解耦语义+自我防范声明
+(进入必须显式/解除路径文档化——halfon批判的自我履约);xm背屏发光项+
+doctor蓝牙双锚洞察(settings+dumpsys bluetooth_manager)登记。
+### ③收割protocol跑前冻结(HARVEST-PROTOCOL-overnight.md):
+成熟点切片+READFAIL双分支判读+双测量交叉规则——明早机械执行。
+### ④用户真任务征询要点(呈递用户裁决)
+夜间自动化真场景候选:a.定时蓝牙开关(睡前关/晨起开——省电+辐射顾虑);
+b.夜间勿扰模式切换;c.定时断网省电;d.晨起前自动开app签到;
+e.纯工程测量(先跑通工程链,真任务后补)——**今晚spec循环暂用蓝牙标定任务,
+真任务待您一票**。
