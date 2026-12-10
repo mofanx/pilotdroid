@@ -1,0 +1,1 @@
+{"date": "2026-12-09", "device": "hw", "trials": 16, "failures": 0, "off_samples": 16, "on_samples": 0, "tier": "active-wakefeeding", "noise_events": 0, "interval_s": 1500, "gate_void": true, "gate_note": "v1静音闸failing-open+EMUI方言双洞空转,批次零声无实害", "log_contaminated_lines": [1796831717], "cluster_id": "night1"}

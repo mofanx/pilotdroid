@@ -10630,3 +10630,32 @@ DPC mScreenState系**逻辑信念层不追踪硬件直写**=无效oracle(与主�
 mWakefulness同教训);有效硬件oracle=SurfaceFlinger Displays节powerMode。
 ### ④在轨批次健康(00:03):R1全绿,主进程存活,R2预计≈00:07——在轨正常。
 ### ⑤电池零回归:hw/xm bt双enabled=true,白名单零写入。
+
+## §326 首夜收割收官+噪声注入标定闭环(2026-12-10 09:05,t1)
+
+### ①首夜收割报告(机械执行,措辞闸合规)
+**原始账**:R1-R16全部bt=SUCCESS/ocr=PASS/cargo=PASS/panel=OFF;
+DONE@1796855606+RESTORE-OK oracle=ON;NOISE-EVENT=0;轮间隔1545±2s
+(15间隔中10个精确1545,极差3s——host时钟一夜零漂移)。
+**夜簇口径记账(铁律)**:本夜=**1个零失败夜簇**(n_clusters=1),
+非16个独立trial——同夜相关性不可排除,trial口径3/16=18.8%上界
+仅作乐观轨并列申报,**禁止以此声称可靠性**;夜簇口径下证据力≈零,
+rule-of-three爬坡以夜为步进。判门演练:全绿无事可判,如实登记空转。
+**gate_void注解**:批次跑在v1骨架,静音闸failing-open+EMUI方言双洞
+=全程空转(music_index=NA一夜),批次本身零声无实害,但ndjson首行
+必须带gate_void=true——首行已建`spike/doctor/dogfood-nights.ndjson`
+(schema扩展:noise_events/gate_void/cluster_id三字段,防呆扩展非框架)。
+**污染豁免登记**:1796831717两行(t7对抗实测写入)收割解析时已跳过。
+### ②噪声注入标定【仪器检定PASS——全链四环闭合成环】
+标定批次(3轮×75s独立LOG防污染)实证链:
+- **正态制造**:agent power(2)翻ON,oracle=On(2)确认;
+- **翻转忠实记录**:R2 panel=ON落账——round-end oracle捕获真实状态;
+- **检出**:R3起始NOISE-EVENT panel=ON精确登记(秒级时刻吻合);
+- **重断言修复**:reassert后即时oracle=Off,R3 panel=OFF收官——
+  修复有效性端到端核验;批次DONE+RESTORE-OK oracle=ON双闸再验。
+**标定阴性副产品(噪声模型现实性洞)**:首轮注入用KEYCODE_WAKEUP
+**未能翻转powerMode**(唤醒键走input系统不触SF电源态)——真实噪声
+事件(通知亮屏类)的翻转机制与按键注入不同,**噪声注入的现实性建模
+本身需要标定**:失败诱发臂设计时须先鉴定哪类事件真能翻转panel
+(通知/闹钟/来电 candidates),否则诱发臂空转。如实登记不掩盖。
+### ③电池零回归:hw/xm bt双enabled=true;标定批次末态RESTORE双闸核验On。
