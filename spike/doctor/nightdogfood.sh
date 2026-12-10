@@ -87,8 +87,8 @@ for i in $(seq 1 "$ROUNDS"); do
     reassert_off; sleep 1
   fi
   # ①device bttoggle链
-  timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-r$i.json >/dev/null 2>&1
-  RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
+  timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-${SER:0:4}-r$i.json >/dev/null 2>&1
+  RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-${SER:0:4}-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
   # ②OCR pin(纯host)
   (cd "$REPO" && timeout 300 env PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py >/dev/null 2>&1) && RES_OCR=PASS || RES_OCR=FAIL
   # ③cargo协议单测(纯host)

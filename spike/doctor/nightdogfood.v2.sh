@@ -43,8 +43,8 @@ echo "oracle方言=$ORACLE首读=$R owner=p2-devin批次=spec-nightdogfood.json"
 # v2实修(t6):failing-safe——探测失败=禁夜非放行;ratio>0.20=禁夜(压底宁缺毋滥,防压底工序自噪)
 HOUR=$(date +%H); NIGHT=0; [ "$HOUR" -ge 22 -o "$HOUR" -lt 8 ] && NIGHT=1
 PROBE=$(timeout 6 adb -s "$SER" shell 'dumpsys audio 2>/dev/null' 2>/dev/null)
-MV=$(echo "$PROBE" | grep -iE "STREAM_MUSIC" -A2 | grep -oE "index [0-9]+" | head -1 | grep -oE '[0-9]+')
-MX=$(echo "$PROBE" | grep -iE "STREAM_MUSIC" -A2 | grep -oE "maxIndex [0-9]+|max [0-9]+" | head -1 | grep -oE '[0-9]+')
+MV=$(echo "$PROBE" | grep -iE "STREAM_MUSIC" -A6 | grep -oE "streamVolume:[0-9]+" | head -1 | grep -oE '[0-9]+$')
+MX=$(echo "$PROBE" | grep -iE "STREAM_MUSIC" -A6 | grep -oE "Max: [0-9]+" | head -1 | grep -oE '[0-9]+$')
 echo "$(date +%s) PRE silence-gate music_index=${MV:-NA} max=${MX:-NA} night=$NIGHT" >> "$LOG"
 if [ "$NIGHT" = "1" ] && [ -z "$PD_NIGHT_ALLOW_SOUND" ]; then
   if [ -z "$MV" ]; then
@@ -101,8 +101,8 @@ for i in $(seq 1 "$ROUNDS"); do
     reassert_off; sleep 1
   fi
   # ①device bttoggle链
-  timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-r$i.json >/dev/null 2>&1
-  RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
+  timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-${SER:0:4}-r$i.json >/dev/null 2>&1
+  RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-${SER:0:4}-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
   # ②OCR pin(纯host)
   (cd "$REPO" && timeout 300 env PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py >/dev/null 2>&1) && RES_OCR=PASS || RES_OCR=FAIL
   # ③cargo协议单测(纯host)
