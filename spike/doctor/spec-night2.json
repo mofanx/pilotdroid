@@ -1,0 +1,40 @@
+{
+ "name": "第二夜双机dogfood批次(hw+xm并行,hw含失败诱发臂)",
+ "version": 2,
+ "date": "2026-12-10",
+ "devices": {
+  "hw": {"serial": "CFE6R21525008201", "injection_arm": true, "quadrant": "Q1(USB+插电)"},
+  "xm": {"serial": "ba0d072d", "injection_arm": false, "quadrant": "Q1(USB+插电)",
+         "injection_note": "xm注入需用户明示授权(mission约束)——本夜xm纯被动复制品台对照",
+         "backscreen_mitigation": "物理处置=朝下放置/不透光覆盖(§325 SurfaceControl径单路径阴性后的定稿)——点火前置人工核验项"}
+ },
+ "batch": [
+  {"id": "bt-chain", "type": "device", "spec": "spec-bttoggle.json",
+   "what": "自动化链真回归(夜安L2,零声零光,panel-off兼容night1双机16/16实证)", "night_tier": "L2"},
+  {"id": "ocr-pin", "type": "host", "cmd": "PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py",
+   "what": "OCR引擎回归钉(夜安L3纯host)", "night_tier": "L3"},
+  {"id": "proto-test", "type": "host", "cmd": "cargo test -p pilotdroid-agent",
+   "what": "agent协议层单测(夜安L3纯host)", "night_tier": "L3"}
+ ],
+ "injection": {
+  "source": "KEYCODE_POWER单压——诱发源鉴定实证(§327):KEYCODE_WAKEUP阴性/静默通知阴性/POWER阳性latency2-4s,拟真噪声类=误触电源键",
+  "rounds": [4, 8, 12],
+  "frequency_rationale": "16轮3注入=每夜3次诱发链全程检验(检出+记账+修复),不破坏批次回归价值主体",
+  "safety": [
+   "注入点钉死在interval中段,禁与轮起始竞态",
+   "注入后次轮无NOISE-EVENT=检出链失效=仪器invalid——触发测量闸中止分支,数据封存",
+   "hw限定(mission约束);xm零注入",
+   "注入器独立进程spike-only,看门狗约束合规"
+  ]
+ },
+ "loop": {"interval_s": 1500, "rounds": 16, "hard_timeout_s": 28800},
+ "gates": {
+  "silence": "v2方言修复后enforced——实测三端同族streamVolume/Max格式:xm 18/150=12%过闸,hw 15/15=100%超闸须先压底,emulator 5/15=33%",
+  "ignite": "power(0)后oracle=OFF否则ABORT复原",
+  "restore": "尾段power(2)+oracle=ON核验+trap EXIT兜底",
+  "xm_backscreen": "点火前人工核验背屏物理处置在位的human-in-loop闸——远程不可核验诚实登记"
+ },
+ "owner": "p2-devin",
+ "harvest_wallclock": "明早醒后,HARVEST-PROTOCOL-overnight.md v4+夜簇口径",
+ "lint": "spike/doctor/spec-lint.py通过=点火前置"
+}
