@@ -11201,3 +11201,35 @@ xm发射器唯一性核验(旧被动版确杀,计数=1)。
 ### ⑥今夜 keeper桶首夜双宿主预冻结提醒:注入器timeout修复(IV*3)今夜即端到端首考×2;
 xm臂另有一独有变量:VD背屏——注入点亮主屏时背屏处置=用户睡前屏幕朝下人工动作,
 若未执行如实登记不补救(p1立法:半夜不为合规细节吵醒设备操作)。
+
+## §344 2026-12-13 晨 t3独立复核+终闭环:矩阵全绿+xm power链正确oracle复验pass(p3/similar-windscreen)
+
+### ①今夜完整矩阵表(四发射器亲手核验全部在轨)
+| 臂 | 进程 | pid | 点火/启动时刻 | watch/目标 | 核验 |
+|---|---|---|---|---|---|
+| xm runner | ignite-armed-n3.sh | 1840636 | **22:30** | ba0d072d 16轮×1500s | ✓活体+armed副本与仓库字节一致(copy-on-arm刷新实证) |
+| xm 注入器 | inject-companion-n3xm.sh | 1840964 | **22:32** | watch=/tmp/nightdogfood-ba0d-n3.log rounds4,8,12 | ✓watch路径与launcher PD_ND_LOG逐字符一致 |
+| hw runner | ignite-armed-n3hw.sh | 1813071 | **22:38**(错峰8min) | CFE6R21525008201 16轮 | ✓活体+挂轨log时刻正确 |
+| hw 注入器 | inject-companion-n3hw.sh | 1813107 | **22:40**(同构错峰) | rounds4,8,12 | ✓活体 |
+点火8min错峰+注入器同构错峰+注入目标异机零冲突——矩阵设计核验完整。
+spec正确性:armed副本含PD_ND_LOG环境变量径(sed时代终结字节),跑的是注入版spec非被动残留。
+
+### ②xm注入源亲手复验——先自检翻车再正名(测量纪律双案例同日出师)
+首轮用mWakefulness当oracle:power(2)后仍Dozing疑似异常——**错!panel-off设计的全部要点就是
+panel与wakefulness解耦(panel灭而Awake保),mWakefulness根本不是panel态的oracle**。
+正确oracle(SurfaceFlinger powerMode)复测:**On→power(0)→Off→power(2)→On干净往返,agent ok:true**——
+xm power链一昼夜后再度独立复验pass(t2标定结论跨成员成立)。
+**同日两起测量误差同型登记**:t2裸文本打二进制帧/t3用wakefulness测panel态——「未标定探针不出警讯只出噪声」,
+6.5条款的复核面镜像:复核者的探针也必须先标定。xm终态On零残留。
+
+### ③hw臂未受换轨影响核验
+forward 17933在列✓ 电量78%过闸✓ 压底2/15留态在位✓(fail-closed设计留态,用户原态6/15明早triage在册)
+——换轨手术零波及hw臂。
+
+### ④电池零回归
+xm 100%/26.0°C插电;hw 78%/23.5°C——双机健康,hw过立法化电量闸(≥60%)。
+
+### ⑤nit登记(不阻塞)
+注入器伴随脚本(/tmp/inject-companion-*.sh)非copy-on-arm——今夜若编辑inject-power-noise.sh,
+运行中注入器仍有懒读腐蚀险(概率低,窗口已关,明日建制化时一并修);注入器timeout=IV*3修复
+今夜端到端首考,keeper三题判词明早按v6预冻结作答。
