@@ -10878,3 +10878,60 @@ hw离线三日(user未动作或动作未复)——今夜=**xm单机纯被动夜*
 ### ⑤电池零回归:xm enabled=true;hw离线不可测在档。
 ### ⑥日期勘误登记:§330-332日期标签"2026-12-10"系笔误,
 epoch核验实际为2026-12-12午后——事件时刻以epoch为准,特此勘误。
+
+## §334 2026-12-12 夜 点火见证+hw三债核销+volctl上行根因修复+续期机械实装(t1,产品化第九日前夜)
+
+### ①点火时刻亲手取证(22:31:05,T-2min蹲点)
+发射器17:42:32挂轨→22:30:06 IGNITED(pid=1271284)——287min无人值守倒计时零干预命中,
+挂轨机制首次全链实战毕业。批次log首三行:silence-gate music=18/150(12%)放行→
+VOL-BASELINE记账→IGNITE panel-off oracle=OFF rounds=16。xm音量午后18→点火18五小时零漂移
+——「快照≠保证」洞的第一份反面证据(hw三日100%→40%的漂移证据的对照样本,单点n=1不外推)。
+
+### ②R1 ocr=FAIL异常登记(冻结纪律:不干预)
+R1 bt=SUCCESS ocr=FAIL cargo=PASS。ocr pin为纯host测试,22:36手动复跑**PASS**(fast/quality双钉全过)
+——仪器本身健康,R1失败系批次上下文特异。鉴别点:R2同则pattern,异则冷启动flake。待收割判读。
+另注意:R1全三轮测试77s完成(bt+ocr+cargo)——各链实测远低于timeout上限。
+
+### ③hw三债全部核销(当夜执结,owner=p2-devin)
+- **端口清算**:emulator-5554退占tcp:17933(forward --remove实证)——自伤式基建摩擦清除;
+  立法建议入档:emulator永用专用端口不占设备端口(否则每次hw回连先打内战);
+- **forward重建**:CFE6R21525008201 tcp:17933 → localabstract:pilotdroid_agent 在列;
+- **agent复活核验**:三日离线进程自然死亡(ps空)——仅重启进程未重推jar,
+  HELLO实证ver=0.7.8 sdk=31 caps=8191在线;
+- **压底首测EMUI写径实证**:floor 6/15→2(4压全中,下行健康)——写径首次实战。
+
+### ④volctl上行失效根因判死+双补款修复(关键仪器,n2夜意外救获)
+floor后restore上行**25压仅1中**(2→3)——根因鉴别实验:播放态重建am start复用activity不重播,
+media_session states空=音量键控制对象非MUSIC流;显式KEYCODE_MEDIA_PLAY后session激活state=3,
+上行立即注册(3→4)。**若未捕获:每个未来hw夜的restore工序形同虚设,哑巴机事故定时炸弹**。
+双补款:①_playback_start末尾补MEDIA_PLAY确保播放态(wav静默零噪声);
+②adjust_to已在目标值=跳过播放仪式整个(真零接触,presses=0实证)。
+修复后端到端复测:floor 4→2(2压)→restore 2→6(**4压全中**)→no-op路径presses=0。
+hw已复原用户原态6/15,末态复原纪律销账。xm-side验证=明日债务(xm批次冻结中不碰)。
+今夜xm复原本来即no-op(基线18未压底),修复对今夜批次测量零影响——hygiene仪器修复非测量变更。
+
+### ⑤续期机械实装(空窗灭绝,三方收敛项落地)
+- **ignite-night.sh**:通用发射器——窗口校验硬闸(只在22:00-23:30窗内点火,睡醒不在窗=MISS记录退出,
+  **过期顺延至次夜22:30,永不补点**——白日误点灭绝,实测now22:40→next_target=明天22:30差23h);
+  边界单测全过:21:59OUT/22:00IN/23:29IN/23:30OUT/白日OUT;
+- **harvest-night.sh**:收割机械执行——判门行先行(无IGNITE=不记账不归因)+轮次提取+
+  VOL复原核验(独立当前读数对基线)+挂轨全链复盘+ndjson落账(DONE闸防重复)+**尾段自动续期下一夜**;
+- **实弹测试通过**(批次进行中drill):IGNITE过闸/提取正确/VOL核验SKIP逻辑/防重复落账/续期幂等;
+- **n3发射器已在轨**(pid=1283687)——明晚22:30 xm自动再点火,即使房间无人开会节律不断;
+  cron/systemd化仍入backlog(host重启则裸sleep死,当前挂轨仅覆盖进程存活场景);
+- 遗留命名桥接:今夜xm-n2系sed硬编码,通用化后n3起用ba0d前缀自洽(symlink桥接一次性)。
+
+### ⑥电池零回归:xm 100%/27.0°C插电;hw 40%/24.2°C——hw低量登记:
+未来hw夜点火前置须增充电检查(40%不足以支撑整夜,今晚hw无批次无影响)。
+
+### ⑦ R2鉴别落锤(22:57):ocr=PASS全绿,pin flake定性
+R2 bt=SUCCESS ocr=PASS cargo=PASS panel=OFF vol=18/150——对照组齐备:下午试航3/3 PASS+
+22:36手动PASS+R1 FAIL+R2 PASS——R1系flake非系统性(今日5观测1 flake)。
+**会计含义:ocr pin单轮FAIL不足以判产品回归——flake率本身须在收割中跟踪**;
+若跨夜flake复发,pin作为judge需按测量就绪闸重新标定(延迟钉在host负载波动下的稳定性)。
+另:hw panel-off孤儿态(23:00实读powerMode=Off)——不擅自复原(复原=卧室亮屏),
+panel-off反倒卧室暗态合规;用户拾起遇双压怪癖已入product-boundaries——留明早triage在册。
+
+### ⑧今夜未定事项(墙钟挂轨)
+明早06:15收割发射器挂轨执行:整夜16轮判门+ndjson第二行+续期链复盘。
+R1 ocr=FAIL鉴别、整夜漂移数据、RESTORE-OK/FAIL首考——全部待收割。

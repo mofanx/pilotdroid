@@ -28,6 +28,10 @@ def _playback_start(serial):
                     "-d","file:///sdcard/.pilotdroid_disc/disc_silence.wav","-t","audio/wav"],
                    capture_output=True,timeout=10)
     time.sleep(2.5)
+    # 补款(n2夜实证):am start复用activity不重播=session空=音量键落空(EMUI上行25压1中根因)
+    # ——显式MEDIA_PLAY确保播放态激活;wav本身静默,补播零噪声
+    subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_MEDIA_PLAY"],capture_output=True,timeout=8)
+    time.sleep(0.8)
 
 def _playback_stop(serial):
     subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_MEDIA_STOP"],capture_output=True,timeout=8)
@@ -35,9 +39,11 @@ def _playback_stop(serial):
 
 def adjust_to(serial, target_mv, max_presses=25):
     """播放态键控调至目标streamVolume绝对值,返回(最终mv,压数)——压底/复原共用"""
+    mv, mx = read(serial)
+    if mv == target_mv:
+        return mv, 0  # 补款(n2夜):已在目标值=跳过播放仪式整个,真零接触
     _playback_start(serial)
     presses = 0
-    mv, mx = read(serial)
     while mv is not None and mv != target_mv and presses < max_presses:
         key = "KEYCODE_VOLUME_DOWN" if mv > target_mv else "KEYCODE_VOLUME_UP"
         subprocess.run(["adb","-s",serial,"shell","input","keyevent",key],capture_output=True,timeout=8)

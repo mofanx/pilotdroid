@@ -1,0 +1,93 @@
+#!/bin/bash
+# harvest-night.sh — 夜批次收割机械执行+自动续期(spike-only)
+# 用法: harvest-night.sh <label> <serial> <date> [rounds_expected]
+# 判门行立法(§334):无IGNITE行=点火未发生,不记账不归因;有IGNITE无DONE=批次中断如实记账
+# 尾段自动续期:挂下一夜发射器(空窗灭绝)——无论本夜成败,次夜是其自身的新夜
+LABEL="${1:?}"; SER="${2:?}"; DATE="${3:?}"; ROUNDS_EXP="${4:-16}"
+REPO=/home/yan/.openclaw/workspace-devin/pilotdroid
+SHORT=${SER:0:4}
+BLOG=/tmp/nightdogfood-${SHORT}-${LABEL}.log
+ILOG=/tmp/ignite-${LABEL}.log
+REPORT=$REPO/spike/doctor/harvest-${LABEL}.md
+NDJSON=$REPO/spike/doctor/dogfood-nights.ndjson
+DEVNAME=hw; [ "$SHORT" = "ba0d" ] && DEVNAME=xm
+
+echo "# harvest-${LABEL} (${DEVNAME}/${SER}) 收割于 $(date '+%F %T')" > "$REPORT"
+
+# ──①点火成败判门先行──
+if [ ! -f "$BLOG" ] || ! grep -q IGNITE "$BLOG" 2>/dev/null; then
+  echo "点火未发生(无IGNITE行)——不记账不归因(判门行立法)" | tee -a "$REPORT"
+  exit 0
+fi
+echo "- 点火判门: IGNITE行存在 ✓" >> "$REPORT"
+
+# ──②轮次数据提取──
+RLINES=$(grep -cE '^[0-9]+ R[0-9]+ bt=' "$BLOG")
+BT_OK=$(grep -E '^[0-9]+ R[0-9]+ bt=' "$BLOG" | grep -c 'bt=SUCCESS')
+OCR_OK=$(grep -E '^[0-9]+ R[0-9]+ bt=' "$BLOG" | grep -c 'ocr=PASS')
+CARGO_OK=$(grep -E '^[0-9]+ R[0-9]+ bt=' "$BLOG" | grep -c 'cargo=PASS')
+OFF_N=$(grep -E '^[0-9]+ R[0-9]+ bt=' "$BLOG" | grep -c 'panel=OFF')
+NOISE=$(grep -c 'NOISE-EVENT' "$BLOG")
+DONE=$(grep -c 'NIGHTDOGFOOD-DONE' "$BLOG")
+RESTORE_PANEL=$(grep -oE 'RESTORE-(OK|FAIL)[^$]*' "$BLOG" | tail -1)
+VOLRESTORE_LINE=$(grep 'VOL-RESTORE' "$BLOG" | tail -1)
+VOLBASE=$(grep -oE 'VOL-BASELINE music=[0-9]+/[0-9]+' "$BLOG" | tail -1 | grep -oE '[0-9]+/' | tr -d /)
+FIRST_VOL=$(grep -E '^[0-9]+ R1 ' "$BLOG" | grep -oE 'vol=[0-9]+' | head -1 | tr -d 'vol=')
+LAST_VOL=$(grep -E '^[0-9]+ R[0-9]+ bt=' "$BLOG" | tail -1 | grep -oE 'vol=[0-9]+' | tr -d 'vol=')
+{
+  echo "- 轮次: ${RLINES}/${ROUNDS_EXP}完成 DONE=$DONE"
+  echo "- 回归: bt=${BT_OK}/${RLINES} ocr=${OCR_OK}/${RLINES} cargo=${CARGO_OK}/${RLINES}"
+  echo "- panel: OFF样本=${OFF_N}/${RLINES} NOISE-EVENT=${NOISE}(纯被动夜预期0)"
+  echo "- 音量: 基线=${VOLBASE} 首轮=${FIRST_VOL} 末轮=${LAST_VOL}(漂移观测)"
+  echo "- 复原: panel=${RESTORE_PANEL:-无行} vol行=${VOLRESTORE_LINE:-无行}"
+} >> "$REPORT"
+
+# ──③VOL-BASELINE复原核验(音量复原工序考)——独立当前读数对基线──
+NOWVOL=$(python3 "$REPO/spike/doctor/volctl.py" read "$SER" 2>/dev/null)
+NOWMV=${NOWVOL%/*}
+if [ "$DONE" = "0" ]; then
+  echo "- VOL复原核验: SKIP(批次未完结,当前${NOWVOL}非末态)" >> "$REPORT"; VOLVER=SKIP
+elif [ -n "$VOLBASE" ] && [ "$NOWMV" = "$VOLBASE" ]; then
+  echo "- VOL复原核验: PASS(当前${NOWVOL}=基线${VOLBASE})" >> "$REPORT"; VOLVER=PASS
+else
+  echo "- VOL复原核验: FAIL(当前${NOWVOL}≠基线${VOLBASE})——哑巴机事故在册!" >> "$REPORT"; VOLVER=FAIL
+fi
+
+# ──④发射器挂轨全链复盘──
+if [ -f "$ILOG" ]; then
+  ARM=$(head -1 "$ILOG" | grep -oE '^[0-9]+')
+  FIRE=$(grep IGNITED "$ILOG" | grep -oE '^[0-9]+' | tail -1)
+  if [ -n "$ARM" ] && [ -n "$FIRE" ]; then
+    echo "- 挂轨全链: 挂轨$(date -d @$ARM '+%T')→点火$(date -d @$FIRE '+%T'),无人值守倒计时$(( (FIRE-ARM)/60 ))min命中" >> "$REPORT"
+  fi
+fi
+
+# ──⑤ndjson落账(措辞闸:纯被动夜无注入无keeper,cluster按机分立)──
+if [ "$DONE" -ge 1 ] && [ ! -f /tmp/.ndjson-${LABEL}-${SHORT}-written ]; then
+  FAILS=$(( RLINES - OFF_N ))
+  python3 - "$NDJSON" "$DATE" "$DEVNAME" "$RLINES" "$FAILS" "$OFF_N" "$NOISE" "$LABEL" <<'PYEOF'
+import sys, json
+path, date, dev, trials, fails, offs, noise, label = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7]), sys.argv[8]
+row = {"date": date, "device": dev, "trials": trials, "failures": fails, "off_samples": offs,
+       "on_samples": trials-offs, "tier": "passive-no-injection", "noise_events": noise,
+       "interval_s": 1500, "cluster_id": label,
+       "note": "纯被动夜(用户注入授权未达)——无keeper桶产出,回归价值+活跃态桶样本"}
+open(path,"a").write(json.dumps(row, ensure_ascii=False)+"\n")
+print("ndjson落账:", json.dumps(row, ensure_ascii=False)[:80])
+PYEOF
+  touch /tmp/.ndjson-${LABEL}-${SHORT}-written
+  echo "- ndjson: 已落账cluster=${LABEL}" >> "$REPORT"
+else
+  echo "- ndjson: 未落账(DONE=$DONE或已落)——未完结算 interfere 防重复" >> "$REPORT"
+fi
+
+# ──⑥自动续期:挂下一夜发射器(空窗灭绝,窗口校验硬闸在发射器内)──
+NLNUM=$(( ${LABEL#n} + 1 ))
+NLABEL="n${NLNUM}"
+if [ ! -f /tmp/ignite-${NLABEL}.pid ] || ! ps -p "$(cat /tmp/ignite-${NLABEL}.pid 2>/dev/null)" --no-headers >/dev/null 2>&1; then
+  nohup bash "$REPO/spike/doctor/ignite-night.sh" "$NLABEL" "$SER" "$ROUNDS_EXP" 1500 >/dev/null 2>&1 &
+  echo "- 续期: ${NLABEL}发射器已挂轨(pid=$!,22:30自动点火,一键中止=kill)" >> "$REPORT"
+else
+  echo "- 续期: ${NLABEL}发射器已在轨,不重复挂" >> "$REPORT"
+fi
+cat "$REPORT"
