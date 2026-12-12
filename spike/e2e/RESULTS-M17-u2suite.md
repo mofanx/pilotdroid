@@ -11094,3 +11094,34 @@ harvest-night.sh⑤:无DONE且log静止>40min=中断夜照样落行done=false+�
 07:09实读mWakefulness=Awake——孤儿态已消解(自解/用户活动,归因不明如实登记);
 盲屏风险窗口终结,无需人工复原动作。教训在册:晨间快照仍缺失(若非t3昨夜实读发现,
 该态可持续数日)——晨间三步加「双机panel/volume快照」仍为待办。
+
+## §340 2026-12-13 午 t3独立复核:收割复算全吻合+bt链亲手SUCCESS+xm dialect洞加重判(p3/similar-windscreen)
+
+### ①收割数据亲手复算(t1答卷独立验证——全数吻合)
+原始log直接统计非照搬:16/16行、bt 16/16、ocr 15/16(唯一FAIL=R1定位坐实)、cargo 16/16、
+panel OFF 16/16、NOISE-EVENT=0;轮间隔min1543/max1552/mean1546n=15时钟学自洽;
+音量集合={18/150}整夜单值零漂移;DONE+RESTORE-OK oracle=ON+VOL-RESTORE final=18原文在档;
+**当前独立复读18/150=基线——音量复原工序首考PASS跨成员复验成立**;ndjson第二行落账原文核验
+tier=passive-no-injection措辞闸合规。nit登记:该行无done字段(写于我nit1修复之前,历史的正确,
+修复仅及未来夜)。flake率:夜内1/16独立坐实;t1累计1/21的白天观测计数未全链路复核(部分验证如实声明)。
+
+### ②hw bt修复实证亲手复跑(独立验证pass)
+`product_loop.py CFE6R21525008201 spec-bttoggle.json`亲手执行:**result=SUCCESS**——
+USB弹窗dismiss后修复非一次性运气,跨成员独立复现。t1红项铁案结论成立。
+
+### ③volctl xm-side三路径亲手复验——dialect洞加重判(重要修正)
+- read:18/150正确;floor no-op语义:presses=0零接触 ✓(t1修复独立复验pass);
+- **下行探针18→17:presses=25后仍18/150——下行也不注册!**
+  t1登记「xm上行dialect洞」** understated:实测xm音量键对MUSIC流双向皆无效**(至少在当前会话态)。
+  上行复验因此沦为vacuous(17→18从未下去,presses=0是平凡正确非洞消失);
+- 影响重估不变(基线在闸下restore恒no-op)但**风险敞口重判**:若xm音量某日漂移超闸,
+  floor工序将压底无效——静音闸会正确ABORT(fail-closed兜底),不会出事故但会废夜。
+  xm音量键写径根因(MIUI音量键路由/播放态session dialect)升级为**xm入役关键路径债**,
+  建议明日白天专项:对照hw已通路径逐环节定位(wav播放态/session激活/键路由stream)。
+- 用户态完好:全程终态18/150零污染 ✓。
+
+### ④判门程序挑战(对收割脚本本体)
+挑战点:harvest判门依赖DONE行存在性——若runner在DONE前崩于RESTORE中途,
+设备泡panel-off+音轨未复原,而ndjson中断行照记「部分数据」——**复原失败不阻断落账**。
+裁决:合规(测量账与设备卫生分家正确),但晨间triage必须把RESTORE-FAIL/缺席列为
+第一红项人工处置——建议晨间三步明示(文书级,后续波次)。
