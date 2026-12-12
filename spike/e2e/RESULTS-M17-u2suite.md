@@ -10827,3 +10827,26 @@ R2/R3 panel=OFF——**xm首次真噪声自愈循环非计划完成**,比合成
 ### ④工程纪律自登记:注入器首发路径错误静默死亡
 (cwd相对路径+nohup吞错)——发射器类脚本启动必须echo自检,
 合成复验兜底救回。电池零回归:xm enabled=true。
+
+## §332 t4独立复核:对抗双场景pass+音量链复验+hw离线阴霾(2026-12-10 17:00)
+
+### ①timeout判死复读【pass】xm=120000ms亲手复读一致;40s曝光窗余量3x成立;
+repress最坏12s(3压×4s)压缩曝光至28s仍<120s——设计闭环。hw timeout仍未知
+(离线)——点火前点灯复验是hw诱发臂最后前置。
+### ②注入器对抗测试【双场景pass】亲手制造:a.日志全程缺席→IV*2超时ABORT
+正确触发不死锁(微型IV=10实证);b.事件驱动触发→INJECT presses=2 final=On
+xm命中,verify-repress链活体——**奇偶态第三次独立复现**(xm同步态压1=Off
+压2=On)。**nit捕获:头注释「睡(IV-40-45)s」与代码DELAY=IV-40不符——
+代码正确(落账→轮起始=IV锚定,45s测试时长在落账前不在其后),注释误导
+登记**。11.0.0.2:5555再现adb列表(禁用设备自动回连)——卫生登记待owner处置。
+### ③xm试航数据复算【pass】nd-xmseatrial.log逐行一致:R1 panel=ON异常→
+R2 NOISE-EVENT→重断言→R2/R3 OFF——真噪声自愈循环证据链完整;
+静音闸活体实读(music_index=18 max=150方言修复实证)+VOL-BASELINE/
+RESTORE行在档。
+### ④音量复原链复验【pass,emulator】floor 5/15→2(13%<20%过闸)+restore→5
+双向无损——用户不会拿到哑巴手机的机制保证成立。**但hw链零覆盖**
+(离线)——EMUI实证仍空白,hw今夜=最大不确定源。
+### ⑤spec终审+go/no-go预审【lint PASS,预审conditional-go】
+xm单机=go条件齐(试航/诱发标定/音量链/背屏用户动作待定);
+**hw=高危项:adb物理离线至今未复+timeout未知+音量链EMUI未实证+
+17933端口冲突清理——若21:30前未回连,降级xm单机夜是诚实默认**。
