@@ -63,15 +63,24 @@ if [ -f "$ILOG" ]; then
 fi
 
 # ──⑤ndjson落账(措辞闸:纯被动夜无注入无keeper,cluster按机分立)──
-if [ "$DONE" -ge 1 ] && [ ! -f /tmp/.ndjson-${LABEL}-${SHORT}-written ]; then
+# nit1修复(§336幸存者偏差侧门):中断夜也落行标done=false——
+# 批次中断夜零行=只有幸存夜进统计=系统性偏差;判据:无DONE且log mtime超40min静止=中断(批次死亡),
+# 仍在跑(mtime新鲜)则正常跳过等下次收割
+INTERRUPTED=0
+if [ "$DONE" = "0" ] && [ -f "$BLOG" ]; then
+  MT=$(stat -c %Y "$BLOG"); NOW=$(date +%s)
+  [ $(( NOW - MT )) -gt 2400 ] && INTERRUPTED=1
+fi
+if { [ "$DONE" -ge 1 ] || [ "$INTERRUPTED" = "1" ]; } && [ ! -f /tmp/.ndjson-${LABEL}-${SHORT}-written ]; then
   FAILS=$(( RLINES - OFF_N ))
-  python3 - "$NDJSON" "$DATE" "$DEVNAME" "$RLINES" "$FAILS" "$OFF_N" "$NOISE" "$LABEL" <<'PYEOF'
-import sys, json
+  DONE_FLAG=$([ "$DONE" -ge 1 ] && echo true || echo false) python3 - "$NDJSON" "$DATE" "$DEVNAME" "$RLINES" "$FAILS" "$OFF_N" "$NOISE" "$LABEL" <<'PYEOF'
+import sys, json, os
+DONE_FLAG = os.environ.get("DONE_FLAG") == "true"
 path, date, dev, trials, fails, offs, noise, label = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7]), sys.argv[8]
-row = {"date": date, "device": dev, "trials": trials, "failures": fails, "off_samples": offs,
+row = {"date": date, "device": dev, "done": DONE_FLAG, "trials": trials, "failures": fails, "off_samples": offs,
        "on_samples": trials-offs, "tier": "passive-no-injection", "noise_events": noise,
        "interval_s": 1500, "cluster_id": label,
-       "note": "纯被动夜(用户注入授权未达)——无keeper桶产出,回归价值+活跃态桶样本"}
+       "note": "纯被动夜(用户注入授权未达)——无keeper桶产出,回归价值+活跃态桶样本" if DONE_FLAG else "中断夜:批次死亡/未完静止>40min,部分数据如实记账——中断本身入基建账不归因产品"}
 open(path,"a").write(json.dumps(row, ensure_ascii=False)+"\n")
 print("ndjson落账:", json.dumps(row, ensure_ascii=False)[:80])
 PYEOF
@@ -90,4 +99,5 @@ if [ ! -f /tmp/ignite-${NLABEL}.pid ] || ! ps -p "$(cat /tmp/ignite-${NLABEL}.pi
 else
   echo "- 续期: ${NLABEL}发射器已在轨,不重复挂" >> "$REPORT"
 fi
+echo "- 提示: 续期=xm单机被动底线(night-ops立法);hw臂下次点火需人工派工——见docs/night-ops.md第二节" >> "$REPORT"
 cat "$REPORT"
