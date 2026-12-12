@@ -4,7 +4,7 @@
 # owner=p2-devin;fallback=首个在场成员;一键中止=kill $(cat /tmp/ignite-<label>.pid)
 # 窗口校验硬闸(§334立法):只在22:00-23:30窗内点火——host挂起/重启唤醒后若已过时,
 # 顺延至次夜22:30,永不补点(白日误点灭绝条款:夜批次含噪声/测试全套,白天炸响=卧室纪律事故)
-LABEL="${1:?night label required}"; SER="${2:-ba0d072d}"; ROUNDS="${3:-16}"; INTERVAL="${4:-1500}"
+LABEL="${1:?night label required}"; SER="${2:-ba0d072d}"; ROUNDS="${3:-16}"; INTERVAL="${4:-1500}"; FIRETIME="${5:-22:30}"
 REPO=/home/yan/.openclaw/workspace-devin/pilotdroid
 PIDF=/tmp/ignite-${LABEL}.pid; LOGF=/tmp/ignite-${LABEL}.log
 # copy-on-arm防bash懒读腐蚀(§336 nit3):armed sleep期间原文件被编辑=字节错位腐蚀(t1亲历),
@@ -19,8 +19,8 @@ echo $$ > "$PIDF"
 in_window() { local H=$(date +%H) M=$(date +%M); local T=$((10#$H*60+10#$M)); [ "$T" -ge 1320 ] && [ "$T" -lt 1410 ]; }  # 22:00-23:30
 
 next_target() {  # 下一个严格未来的22:30 epoch
-  local T=$(date -d "22:30" +%s) NOW=$(date +%s)
-  [ "$T" -le "$NOW" ] && T=$(date -d "tomorrow 22:30" +%s)
+  local T=$(date -d "$FIRETIME" +%s) NOW=$(date +%s)
+  [ "$T" -le "$NOW" ] && T=$(date -d "tomorrow $FIRETIME" +%s)
   echo "$T"
 }
 

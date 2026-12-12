@@ -15,7 +15,7 @@ for R in ${RLIST//,/ }; do
   WAITED=0
   while ! grep -q " R$PREV bt=" "$RLOG" 2>/dev/null; do
     sleep 5; WAITED=$(( WAITED + 5 ))
-    [ "$WAITED" -gt $(( IV * 2 )) ] && { echo "$(date +%s) INJECT R$R ABORT: R$PREV落账等待超时" >> "$LOG"; continue 2; }
+    [ "$WAITED" -gt $(( IV * 3 )) ] && { echo "$(date +%s) INJECT R$R ABORT: R$PREV落账等待超时" >> "$LOG"; continue 2; }  # timeout修(t4捕获):IV*2=3000<R3落账T+3245必然误杀健康夜
   done
   # 轮R起始≈R-1落账+IV;注入点=轮起始前40s
   DELAY=$(( IV - 40 ))
