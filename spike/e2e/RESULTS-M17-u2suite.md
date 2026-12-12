@@ -11003,3 +11003,35 @@ vol R1/R2零漂移(18/150);panel双轮OFF。R3-R16及VOL-RESTORE写回实证属�
    批次中断夜零行=幸存者偏差侧门——建议中断夜也落行标done=false(会计学补款候选);
 3. **bash懒读腐蚀常设险**:armed发射器sleep期间编辑脚本文件=字节错位腐蚀(t1今夜亲历),
    修法copy-on-arm——发射器启动即self-copy到/tmp执行,原文件可自由编辑。
+
+## §337 2026-12-12 深夜 t4独立复核+终闭环:env-LOG实证死刑复核+hw bt红项捕获+n3 go/no-go预备
+
+### ①立法两行文本审+现况一致性(独立复核t2,pass)
+决策点owner条款+端口分配条款原文核验——立法由头双实证引证合规;
+现况一致性实测:forward表仅hw=17933/xm=17934两行,emulator零占用设备端口——条款与现况自洽。
+
+### ②LOG环境变量化生产实证(v3 nit死刑复核,pass)
+`PD_ND_LOG=/tmp/nd-envtest-hw.log`真机hw短批1轮:PRE→VOL-BASELINE→IGNITE→R1→DONE→
+RESTORE-OK→VOL-RESTORE全链写入env路径——sed时代终结实证。附带三份白捡证据:
+静音闸hw真实夜间窗放行(压底13%<20%首次实战);VOL-RESTORE no-op路径生产执行(baseline=current);
+volctl修复后restore上行4压全中再次生产实证(末态复原6/15销账)。
+
+### ③意外捕获:hw bt链R1 FAIL(step3 tap oracle)——n3 hw臂真实红项
+败因解剖:step0 wake_unlock→step1蓝牙设置页前台pass→step3 tap(2455,310)oracle FAIL。
+头号嫌疑:**hw离线三日系用户升级,蓝牙设置UI布局漂移=坐标 oracle 失效**(次嫌:锁屏未净)。
+注意这是harness坐标脆弱性非产品bug——但night3 hw臂若带red链点火,回归价值归零。
+另观测:wake_unlock使panel复活ON(round末panel=ON)——bt链本身就含亮屏动作,
+与panel-off测量目标存在设计张力(night1 hw 16/16 OFF样本如何成立需复核——或为
+120s timeout熄屏快于轮末读数,时钟学竞速)。**此项须入n3 go/no-go判门**。
+
+### ④n3点火预备go/no-go(当前态,明夜22:30自动执行)
+- **xm臂 GREEN零人工**:续期发射器pid1308997在轨,84130s后自动点火xm被动16轮——
+  与spec-night3的xm臂一致(passive),克隆gap对xm不存在;
+- **hw臂 RED三债化**:bt链红(③)+电量44%<60%闸(充电中,40→44趋势向好,明晨复测)+
+  点火前须压底(当前6/15=40%超闸,floor工序已备)——另有结构gap:**hw臂无发射器**,
+  诱发臂需inject-power-noise.sh伴随进程,自动续期克隆不含hw——须明日白天派工owner点名
+  挂hw发射器(错峰22:38条款)+注入器,deadline=明日21:00判决点;
+- **判决点owner立法后首次适用**:本go/no-go的黄昏判决点owner=待明早派工会议点名,
+  未点名则按立法视为未派工=xm单机自动执行(hw臂不存在)——默认分支确定性。
+
+### ⑤电池零回归:xm 100%插电;hw 44%且上升趋势(40→44=充电中)——明日点火闸前复测。
