@@ -10785,3 +10785,15 @@ deploy后首power(0)即闭socket死——DisplayControl反射链x86_64不兼容
 候选,**emulator不能作dogfood宿主**入档。xm agent晨间死亡重deploy
 复活——agent持久性(device侧被杀)是Q3已知的现实,非新洞。
 ### ⑦电池零回归:xm enabled=true(bt链自复原),hw离线不可测登记。
+
+## §331 t2排雷文书簇:聚簇修正+keeper桶+两级中止+怪癖条款(2026-12-10午后)
+
+①收割protocol v5:聚簇口径分叉立法(host侧失败按夜跨机合并=1簇——
+完全相关不得双计/设备侧按机-夜=2簇,判门先判因果位,ndjson加cluster_scope);
+②keeper第四桶确立:诱发臂判读框架三行写死(NOISE=噪声频率/reassert=keeper
+效能/净存活率严禁表述为自身持久性)——真实部署无重断言,诱发臂测keeper原型
+非产品现状,四桶互不合并;
+③两级中止修正:L1测量封存+诱发臂摘除/L2回归照跑(零因果不陪葬),
+安全级事故例外判升权属owner——双身份批次连带杀伤解除;
+④product-boundaries怪癖1条款:panel-off态首压电源键无反馈=预期行为,
+双压恢复=标准急救路径——怪癖与韧性一体两面,用户必读。
