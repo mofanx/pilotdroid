@@ -1,0 +1,73 @@
+{
+ "name": "第三夜双机dogfood批次(hw+xm并行,hw诱发臂,xm被动待授权)",
+ "version": 3,
+ "date": "2026-12-13",
+ "devices": {
+  "hw": {
+   "serial": "CFE6R21525008201",
+   "injection_arm": true,
+   "quadrant": "Q1(USB+插电)",
+   "readiness": "三债已核销(§334):端口清算/forward重建/agent核验/压底写径实证;新增前置:电量≥60%检查(§334低量登记40%)"
+  },
+  "xm": {
+   "serial": "ba0d072d",
+   "injection_arm": false,
+   "quadrant": "Q1(USB+插电)",
+   "injection_authorization": "未获用户明示(2026-12-12登记)——授权一字即翻转此字段并开臂",
+   "backscreen_mitigation": "物理处置=背屏朝下(主屏朝上)或不透光覆盖——点火前人工核验human-in-loop"
+  }
+ },
+ "batch": [
+  {
+   "id": "bt-chain",
+   "type": "device",
+   "spec": "spec-bttoggle.json",
+   "what": "自动化链真回归(夜安L2,零声零光,设备分派修复后双机实证)",
+   "night_tier": "L2"
+  },
+  {
+   "id": "ocr-pin",
+   "type": "host",
+   "cmd": "PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py",
+   "what": "OCR引擎回归钉(夜安L3纯host)",
+   "night_tier": "L3"
+  },
+  {
+   "id": "proto-test",
+   "type": "host",
+   "cmd": "cargo test -p pilotdroid-agent",
+   "what": "agent协议层单测(夜安L3纯host)",
+   "night_tier": "L3"
+  }
+ ],
+ "injection": {
+  "source": "KEYCODE_POWER verify-and-repress(最多3压,奇偶态失同步适配§328)+事件驱动watch(检出前40s曝光,timeout120s双机3x余量)",
+  "rounds": [
+   4,
+   8,
+   12
+  ],
+  "safety": [
+   "两级中止:仪器invalid=测量封存+臂摘除,回归照跑(§331修正)",
+   "判门必先查inject log final字段(蒸发/未翻转/检出失效三态分辨)",
+   "hw限定(授权在档);xm零注入直至用户明示",
+   "注入器独立进程spike-only"
+  ]
+ },
+ "loop": {
+  "interval_s": 1500,
+  "rounds": 16,
+  "hard_timeout_s": 28800
+ },
+ "gates": {
+  "silence": "v2方言修复enforced+volctl双补款(MEDIA_PLAY播放态确保+no-op跳过)——hw压底2/15达标后点火,xm自态18/150=12%",
+  "ignite": "power(0)后oracle=OFF否则ABORT复原",
+  "restore": "尾段power(2)+oracle=ON核验+VOL-RESTORE音量写回+trap EXIT兜底",
+  "battery": "hw点火前置电量≥60%(整夜支撑,§334低量登记立法化)",
+  "xm_backscreen": "人工核验human-in-loop"
+ },
+ "runner": "nightdogfood.v2.sh原生PD_ND_LOG环境变量(sed时代终结,v3 nit根治)",
+ "owner": "p2-devin",
+ "harvest_wallclock": "明早醒后harvest-night.sh机械执行+尾段自动续期",
+ "lint": "spike/doctor/spec-lint.py通过=点火前置"
+}

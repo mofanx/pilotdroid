@@ -5,7 +5,7 @@
 # 防护同paneloff-overnight v2:定时独立复原守护+trap EXIT+点火闸+READFAIL显式标记
 SER="${1:-CFE6R21525008201}"; ROUNDS="${2:-16}"
 INTERVAL="${PD_INTERVAL:-1500}"
-LOG=/tmp/nightdogfood.log
+LOG="${PD_ND_LOG:-/tmp/nightdogfood.log}"
 PORT=17934; [ "${SER:0:4}" != "ba0d" ] && PORT=17933
 REPO=/home/yan/.openclaw/workspace-devin/pilotdroid
 cd "$REPO/spike/doctor" || exit 1

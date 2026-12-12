@@ -10935,3 +10935,35 @@ panel-off反倒卧室暗态合规;用户拾起遇双压怪癖已入product-bound
 ### ⑧今夜未定事项(墙钟挂轨)
 明早06:15收割发射器挂轨执行:整夜16轮判门+ndjson第二行+续期链复盘。
 R1 ocr=FAIL鉴别、整夜漂移数据、RESTORE-OK/FAIL首考——全部待收割。
+
+## §335 2026-12-12 夜 立法两行+runner v3 nit根治+spec-night3编制+授权状态登记(t2,批次在轨中文书面)
+
+### ①立法两行入AGENTS.md(决策点owner+端口分配,§333双案制度性灭绝)
+1. **决策点owner条款**:凡带时刻决策点必须同时点名owner否则视为未派工——
+   「X前全绿则…」条件句不构成派工(立法由头:hw臂21:45判决点沉默蒸发,
+   forward未清/压底未测/发射器未挂,死于人人可做=无人可做);
+2. **端口分配条款**:emulator永用专用端口(17999族)永不占设备端口(17933/17934),
+   违者forward即清除无需豁免(立法由头:emulator蹲占17933致hw回连内战,
+   hw臂死于抢救链最便宜的第一步)。
+
+### ②runner LOG环境变量化(v3 nit根治)+sed产物入档机制
+- `nightdogfood.v2.sh` LOG改原生`PD_ND_LOG`环境变量注入(默认/tmp/nightdogfood.log)——
+  sed改写时代终结,bash -n语法pass;
+- `spike/doctor/generated/`建制:点火时刻实跑副本必须拷入随收割入档(审计答案不得依赖重启即失的/tmp);
+- 今夜n2 sed副本已首档入藏generated/nd-n2-xm.sh(历史原貌:pre-env-var版本,与实跑字节一致)。
+
+### ③spec-night3编制+lint PASS(双机恢复,hw诱发臂,xm被动待授权)
+- hw臂恢复依据:§334三债已核销(端口/forward/agent/压底写径实证)——回冻结双机设计;
+- **新增电量闸立法化**:hw点火前置电量≥60%(§334低量登记40%不足以支撑整夜);
+- xm injection_arm=false+`injection_authorization`字段明示"未获用户明示——授权一字即翻转";
+- volctl双补款状态写入silence闸描述(MEDIA_PLAY播放态确保+no-op跳过,哑巴机定时炸弹已拆);
+- runner字段更新:PD_ND_LOG原生(sed时代终结);lint exit=0 PASS。
+
+### ④诱发臂授权呈递状态核验登记(诚实项)
+截至23:05无用户授权信号——**xm注入维持禁制,spec-night3按授权未获编制**。
+登记:授权呈递已连续两夜在呈而未答,n_clusters爬坡keeper桶唯一加速器继续空转。
+建议明早收割报告将「xm注入可否开」列为头号一字提问(呈递格式:只问是/否,成本一字)。
+
+### ⑤边界诚实声明
+批次R2时点执行编辑——安全性依据:实跑为sed副本/tmp/nd-n2-xm.sh非原文件,
+且bash进程已加载脚本全文;编辑对象为源文件不影响在轨批次。
