@@ -1,5 +1,5 @@
 {
- "name": "第三夜双机dogfood批次(hw+xm并行,hw诱发臂,xm被动待授权)",
+ "name": "第三夜双机dogfood批次(hw+xm并行,hw诱发臂,xm诱发臂已授权)",
  "version": 3,
  "date": "2026-12-13",
  "devices": {
@@ -11,9 +11,9 @@
   },
   "xm": {
    "serial": "ba0d072d",
-   "injection_arm": false,
+   "injection_arm": true,
    "quadrant": "Q1(USB+插电)",
-   "injection_authorization": "未获用户明示(2026-12-12登记)——授权一字即翻转此字段并开臂",
+   "injection_authorization": "已获用户明示(2026-12-13):原文「不用等,直接进行不行么?」——解释口径:常设授权,xm注入臂开;撤销=用户一字。一字钥匙已转动,keeper桶xm宿主解锁",
    "backscreen_mitigation": "物理处置=背屏朝下(主屏朝上)或不透光覆盖——点火前人工核验human-in-loop"
   }
  },
