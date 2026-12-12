@@ -12,7 +12,7 @@
    "serial": "ba0d072d",
    "injection_arm": false,
    "quadrant": "Q1(USB+插电)",
-   "injection_note": "xm注入需用户明示授权(mission约束)——本夜xm纯被动复制品台对照",
+   "injection_note": "xm诱发源标定合格(§331:奇偶态与hw同构/电源菜单小爱同学无副作用/verify-repress适配)——开关结构就绪,翻转唯一前置=用户明示授权(mission约束)",
    "backscreen_mitigation": "物理处置=背屏朝下(主屏朝上)或不透光覆盖——「手机朝下」歧义致命:面朝下=背屏朝天=光污染最大化(§328)(§325 SurfaceControl径单路径阴性后的定稿)——点火前置人工核验项"
   }
  },
@@ -53,7 +53,13 @@
    "hw限定(mission约束);xm零注入",
    "注入器独立进程spike-only,看门狗约束合规"
   ],
-  "injector": "inject-power-noise.sh v3: 参数=<serial> <runner_log> <interval> <rounds_csv>;event-driven,漂移免疫"
+  "injector": "inject-power-noise.sh v3: 参数=<serial> <runner_log> <interval> <rounds_csv>;event-driven,漂移免疫",
+  "abort_two_level": [
+   "一级(测量面):注入后次轮无NOISE-EVENT且注入日志final=On确证——测量数据封存+诱发臂当夜摘除,记'仪器invalid夜'",
+   "二级(回归面):bt/ocr/cargo轮次**继续跑**——回归数据与注入器死活无因果,不为测量纯度陪葬",
+   "不可分辨保护:注入日志final=Off(注入本身未成功)≠检出链失效——判门前必先查inject log final字段(蒸发/未翻转/检出失效三态靠双日志交叉分辨)"
+  ],
+  "window": "检出前~40s(事件驱动钉死)——xm timeout=120s安全余量3x;hw timeout未测(掉线受阻),若<40s点火前须压缩窗"
  },
  "loop": {
   "interval_s": 1500,

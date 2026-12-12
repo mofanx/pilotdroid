@@ -10797,3 +10797,33 @@ deploy后首power(0)即闭socket死——DisplayControl反射链x86_64不兼容
 安全级事故例外判升权属owner——双身份批次连带杀伤解除;
 ④product-boundaries怪癖1条款:panel-off态首压电源键无反馈=预期行为,
 双压恢复=标准急救路径——怪癖与韧性一体两面,用户必读。
+
+## §331 xm试航+诱发源标定+首次真噪声自愈循环(2026-12-10 16:20,t3)
+
+### ①xm诱发源标定【合格——与hw同构】
+失同步态(power(0)后)三压实验:首压no-op/次压On/三压Off——
+**奇偶态MIUI与EMUI同构**,verify-and-repress设计xm适配成立;
+副作用监测:短压**不触发电源菜单/小爱同学**(topResumedActivity
+全程=misubscreenui背屏应用——顺带实锤背屏app常驻前台)。
+合成端到端复验:`INJECT R3 presses=2 final=On`——事件驱动watch+
+补压链活体命中。**xm诱发臂结构就绪,唯一前置=用户明示授权**
+(spec-night2开关已参数化待翻)。
+### ②xm试航【全链PASS+一处污染自担+方法论双捕获】
+3轮bt=SUCCESS(bt spec分派修复后xm首战全绿)/ocr/cargo全PASS/
+RESTORE全链。**捕获一(污染自担)**:R1 panel=ON异常——根因=
+标定按压残留把wakefulness状态机打入睡态,bt链wake_unlock步骤
+在睡态下真唤醒真亮屏(night1 hw上同步骤=no-op因设备本就在
+Awake稳态)——**同一动作在不同wakefulness初态下语义完全不同,
+诱发源标定的末态复原纪律必须扩展到电源状态机**(仅复位panel不够)。
+**捕获二(因祸得福)**:R1 panel=ON→R2 NOISE-EVENT→重断言→
+R2/R3 panel=OFF——**xm首次真噪声自愈循环非计划完成**,比合成
+标定更真的实证:重断言链在真实噪声史上work。且R2/R3稳定OFF
+支持「Awake稳态下xm panel-off持久」与8h实验一致。
+### ③spec-night2终补款【lint PASS跑前commit】
+每机诱发臂开关参数化(hw=true/xm=false待授权)+两级中止条款
+(测量封存+臂摘除+回归照跑——双身份不为纯度陪葬)+不可分辨保护
+(判门必先查inject log final字段——蒸发/未翻转/检出失效三态
+靠双日志交叉分辨)+注入窗40s vs xm timeout 120s余量3x。
+### ④工程纪律自登记:注入器首发路径错误静默死亡
+(cwd相对路径+nohup吞错)——发射器类脚本启动必须echo自检,
+合成复验兜底救回。电池零回归:xm enabled=true。
