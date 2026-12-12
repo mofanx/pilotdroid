@@ -16,6 +16,12 @@ oracle_read() {
     acq)       timeout 8 adb -s "$SER" shell 'dumpsys SurfaceFlinger 2>/dev/null | grep -oE "mScreenAcquired=[01]" | head -1' 2>/dev/null | grep -oE '[01]$' ;;
   esac
 }
+restore_volume() {  # 音量复原工序(§330):点火基线写回——用户明早拿到的不是哑巴手机
+  [ -z "$VOL0" ] || [ "$VOL0" = "NA/NA" ] && return 0
+  local target=${VOL0%/*}
+  python3 "$REPO/spike/doctor/volctl.py" restore "$SER" "$target" >/dev/null 2>&1
+  echo "$(date +%s) VOL-RESTORE target=$target final=$(python3 "$REPO/spike/doctor/volctl.py" read "$SER" 2>/dev/null)" >> "$LOG"
+}
 restore_panel() {
   python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
 import sys; sys.path.insert(0,'$REPO/agent/scripts')
@@ -68,7 +74,7 @@ except Exception: pass
 PYEOF
   echo "$(date +%s) GUARD-RESTORE-FIRED" >> "$LOG" ) &
 GUARD_PID=$!
-trap 'echo "$(date +%s) TRAP-EXIT code=$?" >> "$LOG"; restore_panel; kill $GUARD_PID 2>/dev/null' EXIT
+trap 'echo "$(date +%s) TRAP-EXIT code=$?" >> "$LOG"; restore_panel; restore_volume; kill $GUARD_PID 2>/dev/null' EXIT
 # ──入panel-off+点火闸──
 adb -s "$SER" forward tcp:$PORT localabstract:pilotdroid_agent >/dev/null 2>&1
 python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
@@ -82,6 +88,8 @@ if [ "$ORACLE" = "powerMode" ] && [ "$PVER" != "OFF" ] || [ "$ORACLE" = "acq" ] 
   echo "$(date +%s) ABORT: power(0)假激活 oracle=$PVER 复原退出" >> "$LOG"
   restore_panel; kill $GUARD_PID 2>/dev/null; trap - EXIT; exit 1
 fi
+VOL0=$(python3 "$REPO/spike/doctor/volctl.py" read "$SER" 2>/dev/null)
+echo "$(date +%s) VOL-BASELINE music=$VOL0" >> "$LOG"
 echo "$(date +%s) IGNITE panel-off确认oracle=$PVER rounds=$ROUNDS interval=$INTERVAL" >> "$LOG"
 # ──批次循环──
 reassert_off() {
@@ -101,16 +109,20 @@ for i in $(seq 1 "$ROUNDS"); do
     reassert_off; sleep 1
   fi
   # ①device bttoggle链
-  timeout 150 python3 product_loop.py "$SER" spec-bttoggle.json --report /tmp/nd-${SER:0:4}-r$i.json >/dev/null 2>&1
+  # bt spec设备分派(stopgap§330:hw/xm触点坐标+grep方言不同——设备注册表立法前的前缀映射)
+  BTSPEC=spec-bttoggle.json; [ "${SER:0:4}" = "ba0d" ] && BTSPEC=spec-bttoggle-xm.json
+  timeout 150 python3 product_loop.py "$SER" "$BTSPEC" --report /tmp/nd-${SER:0:4}-r$i.json >/dev/null 2>&1
   RES_BT=$(python3 -c "import json;print(json.load(open('/tmp/nd-${SER:0:4}-r$i.json'))['result'])" 2>/dev/null); [ -z "$RES_BT" ] && RES_BT=READFAIL
   # ②OCR pin(纯host)
   (cd "$REPO" && timeout 300 env PYTHONPATH=python python3 spike/ocr-harness/regression-pin.py >/dev/null 2>&1) && RES_OCR=PASS || RES_OCR=FAIL
   # ③cargo协议单测(纯host)
   (cd "$REPO" && timeout 600 cargo test -p pilotdroid-agent >/dev/null 2>&1) && RES_CARGO=PASS || RES_CARGO=FAIL
   PNOW=$(oracle_read); [ -z "$PNOW" ] && PNOW=READFAIL
-  echo "$(date +%s) R$i bt=$RES_BT ocr=$RES_OCR cargo=$RES_CARGO panel=$PNOW" >> "$LOG"
+  VNOW=$(python3 "$REPO/spike/doctor/volctl.py" read "$SER" 2>/dev/null)
+  echo "$(date +%s) R$i bt=$RES_BT ocr=$RES_OCR cargo=$RES_CARGO panel=$PNOW vol=$VNOW" >> "$LOG"
   sleep "$INTERVAL"
 done
 echo "$(date +%s) NIGHTDOGFOOD-DONE rounds=$ROUNDS" >> "$LOG"
 restore_panel
+restore_volume
 kill $GUARD_PID 2>/dev/null; trap - EXIT

@@ -10751,3 +10751,37 @@ c. spec背屏指令精确化:「背屏朝下(主屏朝上)或不透光覆盖」+
 hw压底实战(100%→<20%,压底工序首次实战成败未测=今夜最大残余风险)
 +用户xm背屏处置动作**。owner=p2/fallback首成员在册。
 ### ⑥电池零回归:hw/xm双enabled=true。
+
+## §330 排雷设备面总攻:三洞修复实证+干跑抓真bug+hw掉线升级(2026-12-10 15:30,t1)
+
+### ①timeout判死【xm实化/hw受阻】xm screen_off_timeout=**120000ms**
+——远短于1500s interval,中段注入设计下噪声必然蒸发,会计不可分辨洞
+**实化成立**;hw读值受阻(adb掉线,见⑤)——注入窗40s设计对hw须
+点灯后复验(timeout<40s则再压缩)。
+### ②注入器v3事件驱动化【实装+lint PASS】watch runner日志R-1落账行+
+IV-40s注入——漂移洞免疫(不再依赖1500假设)/光害洞(12.5min→40s×3
+=2min一夜)/蒸发洞(40s<120s封闭)三洞同修;verify-and-repress保留。
+spec-night2同步补款lint PASS。
+### ③音量三件套【全链实证】volctl.py(复用l2runner播放态键控径):
+emulator双向实测压底5/15→2(7压)+复原2→5(4压);runner织入
+VOL-BASELINE(点火)/vol=轮抽查/VOL-RESTORE(收尾+trap双路)——
+干跑实锤:`VOL-BASELINE music=18/150`+三轮`vol=18/150`+
+`VOL-RESTORE target=18 final=18/150`——用户明早拿到的不是哑巴手机。
+### ④v2端到端干跑【机制全通+抓获真整合bug】xm 3轮×60s:
+点火/面板/静音闸实读(music_index=18 max=150方言修复首次活体)/
+RESTORE全链通。**bt=FAIL三连——根因非产品回归而是整合bug**:
+runner硬编码spec-bttoggle.json(hw坐标2455,310),xm需(720,677)+
+MIUI grep方言(ResumedActivity无m前缀)——**spec按设备分派修复后
+单发验证SUCCESS**。这是干跑存在的意义本身:今夜点火前抓获,
+否则xm整夜bt链全FAIL且被误读为产品回归(假产品账污染)。
+stopgap前缀映射已注释登记(设备注册表立法前)。
+### ⑤重大基建事件:hw adb掉线【用户升级项】
+~15:00发现hw从adb消失且**USB总线层不在**——非授权/非服务问题,
+物理连接级。远程不可修复。**需要用户:检查hw USB物理连接**
+(重插/换口)。今夜hw批次全部依赖于此;若黄昏未复,降级=xm单机夜。
+衍生登记:emulator占用17933 forward,hw回连后须先清冲突再重建。
+### ⑥emulator agent power确定性死亡【登记非阻塞】
+deploy后首power(0)即闭socket死——DisplayControl反射链x86_64不兼容
+候选,**emulator不能作dogfood宿主**入档。xm agent晨间死亡重deploy
+复活——agent持久性(device侧被杀)是Q3已知的现实,非新洞。
+### ⑦电池零回归:xm enabled=true(bt链自复原),hw离线不可测登记。
