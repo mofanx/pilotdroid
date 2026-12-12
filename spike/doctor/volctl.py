@@ -60,8 +60,11 @@ if __name__ == "__main__":
     elif cmd == "floor":
         mv, mx = read(serial)
         target = max(1, int((mx or 15) * 0.15))
-        final, p = adjust_to(serial, target)
-        print(f"floor: {mv}/{mx}→{final} presses={p}")
+        if mv is not None and mv <= target:
+            print(f"floor: {mv}/{mx}已在闸下 presses=0")  # 语义补款:floor=压底非精确调平,已在下=无操作
+        else:
+            final, p = adjust_to(serial, target)
+            print(f"floor: {mv}/{mx}→{final} presses={p}")
     elif cmd == "restore":
         final, p = adjust_to(serial, int(sys.argv[3]))
         print(f"restore: →{final} presses={p}")

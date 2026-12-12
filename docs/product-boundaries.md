@@ -57,3 +57,10 @@ MIUI 蓝牙设置层语义与 hardware 层可分裂(halfon 教训):doctor 蓝牙
 **adb tcpip/无线连接建立属「连接配置」非「设备写态」**——零写态禁令不覆盖,
 但tcpip设置本身写入setprop/service,立法:**零写态期间禁tcpip切换,
 收割解封后为无线化spike专属窗口**。
+
+## 怪癖2:USB重插弹窗「USB连接方式」模态偷输入(EMUI/HarmonyOS实证 2026-12-13)
+hw(MatePad Pro)USB物理重插后系统弹出「USB连接方式」模态(传输照片/传输文件/仅充电),
+**BACK键抗性+永不自消**——模态层遮挡一切底层UI,自动化tap全部落空(坐标无罪)。
+鉴别特征:bt链step tap oracle FAIL但前台activity oracle PASS、截图可见弹窗。
+处置:点火前置核验=截图或tap因果抽测;解除=点「取消」(坐标1288,1079@2560x1600)。
+根治方向(backlog):链级弹窗韧性(注入前检测模态层)或USB默认模式固化。

@@ -1,11 +1,11 @@
-# harvest-n2 (xm/ba0d072d) 收割于 2026-12-12 22:42:39
+# harvest-n2 (xm/ba0d072d) 收割于 2026-12-13 06:15:01
 - 点火判门: IGNITE行存在 ✓
-- 轮次: 1/16完成 DONE=0
-- 回归: bt=1/1 ocr=0/1 cargo=1/1
-- panel: OFF样本=1/1 NOISE-EVENT=0(纯被动夜预期0)
+- 轮次: 16/16完成 DONE=1
+- 回归: bt=16/16 ocr=15/16 cargo=16/16
+- panel: OFF样本=16/16 NOISE-EVENT=0(纯被动夜预期0)
 - 音量: 基线=18 首轮=18 末轮=18(漂移观测)
-- 复原: panel=无行 vol行=无行
+- 复原: panel=RESTORE-OK oracle=ON vol行=1797110572 VOL-RESTORE target=18 final=18/150
 - VOL复原核验: PASS(当前18/150=基线18)
 - 挂轨全链: 挂轨17:42:32→点火22:30:06,无人值守倒计时287min命中
-- ndjson: 未落账(DONE=0或已落)——未完结算 interfere 防重复
-- 续期: n3发射器已挂轨(pid=1283687,22:30自动点火,一键中止=kill)
+- ndjson: 已落账cluster=n2
+- 续期: n3发射器已在轨,不重复挂
