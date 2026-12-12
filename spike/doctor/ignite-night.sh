@@ -30,8 +30,7 @@ fi
 cd "$REPO/spike/doctor" || exit 1
 PORT=17934; [ "${SER:0:4}" != "ba0d" ] && PORT=17933
 adb -s "$SER" forward tcp:$PORT localabstract:pilotdroid_agent >/dev/null 2>&1
-# LOG参数化缺失的既定stopgap:sed生成runner副本(§333实档,v3 nit根治前沿用)
-sed "s|LOG=/tmp/nightdogfood.log|LOG=/tmp/nightdogfood-${SER:0:4}-${LABEL}.log|" nightdogfood.v2.sh > /tmp/nd-${LABEL}-${SER:0:4}.sh
-PD_INTERVAL=$INTERVAL nohup bash /tmp/nd-${LABEL}-${SER:0:4}.sh "$SER" "$ROUNDS" >/tmp/nd-${LABEL}-${SER:0:4}.out 2>&1 &
+# v3 nit根治后(t2):runner原生PD_ND_LOG环境变量,实跑即仓库字节(审计零gap,sed时代终结)
+PD_ND_LOG=/tmp/nightdogfood-${SER:0:4}-${LABEL}.log PD_INTERVAL=$INTERVAL nohup bash nightdogfood.v2.sh "$SER" "$ROUNDS" >/tmp/nd-${LABEL}-${SER:0:4}.out 2>&1 &
 echo "$(date +%s) IGNITED $SER pid=$! rounds=$ROUNDS interval=$INTERVAL" >> "$LOGF"
 rm -f "$PIDF"
