@@ -93,6 +93,13 @@ fi
 # ──⑥自动续期:挂下一夜发射器(空窗灭绝,窗口校验硬闸在发射器内)──
 # night-ops第五节裁决:n4起xm臂续期携带注入器——按最新spec-night*.json的xm injection_arm
 # 条件化(honoring授权字段非硬编码);hw臂永人工派工不进自动续期
+# t6复核修复:hw label(n3hw)使${LABEL#n}=3hw算术暴毙(bash算术错即死,实证)——
+# 续期段整体门控xm-lane,hw收割干净跳过(立法本义:hw不自动续期)
+if [ "$SHORT" != "ba0d" ]; then
+  echo "- 续期: hw臂不自动续期(night-ops第五节)——下次点火需人工派工,见docs/night-ops.md第二节" >> "$REPORT"
+  cat "$REPORT"
+  exit 0
+fi
 NLNUM=$(( ${LABEL#n} + 1 ))
 NLABEL="n${NLNUM}"
 if [ ! -f /tmp/ignite-${NLABEL}.pid ] || ! ps -p "$(cat /tmp/ignite-${NLABEL}.pid 2>/dev/null)" --no-headers >/dev/null 2>&1; then
