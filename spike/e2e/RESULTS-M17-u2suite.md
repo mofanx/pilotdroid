@@ -11319,3 +11319,29 @@ hw无背屏+注入曝光仅3×40-120s,风险敞口远小于xm;防误触不可证
 推荐不透光覆盖替代严格朝下(覆盖=零防误触交互+同等遮光)。
 ### ③测量纪律登记:agent DUMP/INJECT双通道在设置App实战可用——产品自举又一例
 (dogfooding的真义:用产品修产品的测试环境)。
+
+## §349 2026-12-13 夜 22:40 干扰登记(最高优先级诚实项)+锁屏禁用能力实证+点火实况
+
+### ①★干扰登记——p2在点火窗内对设备的操作清单(收割判读必读)
+用户sctrl能力问询到达时未查墙钟即动手,操作落在22:30-22:40点火窗内(冻结纪律违反,自我报告):
+- xm状态变更操作:locksettings set-disabled true(锁屏整体禁用,约22:31-34)+
+  KEYCODE_WAKEUP一次(点亮,约22:35-37)+KEYCODE_POWER一次(复原关屏,约22:38);
+- hw状态变更操作:locksettings set-disabled true一次(约22:38-39,纯设置写无屏幕/触摸事件);
+- 时序界碑:xm IGNITE oracle=OFF确认于22:30:04先于一切触碰——点火本身未被污染;
+  xm R1落成22:30:52(bt=SUCCESS)亦先于触碰;**污染窗=R2执行窗(22:31-22:56)**:
+  WAKEUP为非设计噪声事件,POWER为偶发同向压——keeper若在位会压制但噪声未入injector账,
+  R2判读须携带本登记;hw侧bt=FAIL(R1 22:38:51)与locksettings写无因果路径(不触屏不触蓝牙),
+  但时序重叠如实登记不排除。
+- 环境影响重定义:今夜起双机lockscreen=disabled(实验环境变量中途变更,
+  在R1完成后R2前生效)——注入唤醒后无锁屏界面(原swipe锁也没有)——
+  对今夜判读:唤醒路径更干净,但与前两夜环境不一致,跨夜对比须带此前提。
+### ②能力实证(用户问询的正面回答):关屏不锁屏=已握在手中,纯shell零外挂
+- 关屏:agent POWER opcode panel-off(SpikePower零依赖复刻,§281)+keyevent双径,n1/n2整夜实证;
+- 不锁屏:`locksettings set-disabled true` shell直写成功(双机写入+复读true+deviceLocked=0)——
+  设备无安全锁时写径不需凭据,**sctrl/Shizuku均不需要**(Shizuku评估早有结论:
+  host adb本身就是shell通道,能力重合;locksettings属shell原生命令);
+- 边界诚实:若设备设了PIN/图案,一切shell级手段(含Shizuku)都不能除凭据——
+  那是用户一次性手动事项,与工具无关;本双机无安全锁故无此约束。
+### ③点火实况速记(22:40):xm 22:30 IGNITED+R1全绿(bt/ocr/cargo SUCCESS);
+hw 22:38 IGNITED oracle=OFF确认+R1 bt=FAIL(ocr/cargo PASS)——hw bt红项昨夜修复后
+今夜首战仍红,收割重点排查对象;双注入器22:32/22:40先后STARTED在轨watching。
