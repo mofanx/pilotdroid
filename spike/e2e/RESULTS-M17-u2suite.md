@@ -11256,3 +11256,26 @@ harvest-night.sh续期段(行93-102)仍是**旧立法**:只挂发射器不挂注
 修法方向(非本lane执行,提请派工):续期段按机分派——xm臂携带注入器伴随(需copy-on-arm化
 伴随脚本+t3 nit登记的建制化一并落地),hw臂维持人工派工提示;行102文案同步新立法。
 死线充足(约20h)可正经实施+复核,**但它是明早收割前必须落地的硬任务**。
+
+## §346 2026-12-13 午后 t5:n4续期gap修复——注入器自动携带建制化(p3/similar-windscreen)
+
+### 修复三件
+①**harvest-night.sh续期段升级**:xm臂续期时按最新编号spec的injection_arm条件化携带注入器伴随
+(honoring授权字段非硬编码,ls -v spec-night[0-9]*取最新);arm=False则被动夜如实报告;
+hw臂永不进自动续期。行102文案同步新立法。
+②**inject-companion.sh仓库建制**:copy-on-arm与ignite-night.sh同构(self-copy /tmp/inject-armed-*.sh+
+exec),/tmp手写脚本时代终结;参数化label/serial/时刻/watch/rounds/interval。
+③**干跑捕获真雷+修复**(干跑的存在意义):初版glob spec-night*误匹配spec-nightdogfood.json
+且v-sort排最后——XM_ARM恒落空False,新立法会在生产中被静默阉割回被动夜。
+修为spec-night[0-9]*.json限定编号。
+
+### 干跑实证(两分支端到端)
+- arm=true(真实spec-night3):n100发射器+n100xm注入器伴随双双挂轨,伴随进程活体实证
+  (armed副本在轨/log行正确22:32/rounds4,8,12/owner=auto-renewal/watch路径格式正确);
+- arm=false(临时spec-night99假spec):注入器正确缺席+被动夜报告行——假spec用后即焚零残留;
+- 全部测试物(n98-n100发射器/伴随/假spec/测试脚本)清理完毕,spec目录恢复原三件套;
+- 真今夜矩阵四pid零波及核验在轨。
+
+### 方法论硝化甘油:pkill -f自匹配
+修复过程中pkill -f模式匹配到自身shell命令行自杀一次——模式化清理必须用pid枚举非-f匹配,
+或模式加哨兵字符。登记为工具使用纪律而非产品问题。
