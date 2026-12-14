@@ -77,8 +77,18 @@ if { [ "$DONE" -ge 1 ] || [ "$INTERRUPTED" = "1" ]; } && [ ! -f /tmp/.ndjson-${L
 import sys, json, os
 DONE_FLAG = os.environ.get("DONE_FLAG") == "true"
 path, date, dev, trials, fails, offs, noise, label = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]), int(sys.argv[7]), sys.argv[8]
+# tier按注入器日志实证(非硬编码):glob兼容xm臂label+xm后缀命名,有成功INJECT行=induced
+import glob as _g
+tier = "passive-no-injection"
+for _f in _g.glob("/tmp/inject-noise-%s*.log" % label):
+    try:
+        if "INJECT R" in open(_f).read():
+            tier = "induced-injection"
+            break
+    except OSError:
+        pass
 row = {"date": date, "device": dev, "done": DONE_FLAG, "trials": trials, "failures": fails, "off_samples": offs,
-       "on_samples": trials-offs, "tier": "passive-no-injection", "noise_events": noise,
+       "on_samples": trials-offs, "tier": tier, "noise_events": noise,
        "interval_s": 1500, "cluster_id": label,
        "note": "纯被动夜(用户注入授权未达)——无keeper桶产出,回归价值+活跃态桶样本" if DONE_FLAG else "中断夜:批次死亡/未完静止>40min,部分数据如实记账——中断本身入基建账不归因产品"}
 open(path,"a").write(json.dumps(row, ensure_ascii=False)+"\n")
