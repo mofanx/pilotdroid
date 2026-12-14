@@ -1,0 +1,11 @@
+# harvest-n3hw (hw/CFE6R21525008201) 收割于 2026-12-15 07:51:44
+- 点火判门: IGNITE行存在 ✓
+- 轮次: 16/16完成 DONE=1
+- 回归: bt=15/16 ocr=16/16 cargo=16/16
+- panel: OFF样本=15/16 NOISE-EVENT=2(纯被动夜预期0)
+- 音量: 基线=1 首轮=1 末轮=1(漂移观测)
+- 复原: panel=RESTORE-OK oracle=ON vol行=1797197419 VOL-RESTORE target=1 final=1/15
+- VOL复原核验: PASS(当前1/15=基线1)
+- 挂轨全链: 挂轨07:18:03→点火22:38:01,无人值守倒计时919min命中
+- ndjson: 已落账cluster=n3hw
+- 续期: hw臂不自动续期(night-ops第五节)——下次点火需人工派工,见docs/night-ops.md第二节

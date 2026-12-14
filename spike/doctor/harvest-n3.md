@@ -1,0 +1,13 @@
+# harvest-n3 (xm/ba0d072d) 收割于 2026-12-15 07:50:58
+- 点火判门: IGNITE行存在 ✓
+- 轮次: 16/16完成 DONE=1
+- 回归: bt=16/16 ocr=16/16 cargo=16/16
+- panel: OFF样本=14/16 NOISE-EVENT=2(纯被动夜预期0)
+- 音量: 基线=18 首轮=18 末轮=18(漂移观测)
+- 复原: panel=RESTORE-OK oracle=ON vol行=1797196944 VOL-RESTORE target=18 final=18/150
+- VOL复原核验: PASS(当前18/150=基线18)
+- 挂轨全链: 挂轨22:42:39→点火22:30:01,无人值守倒计时1427min命中
+- ndjson: 已落账cluster=n3
+- 续期: n4发射器已挂轨(pid=489001,22:30自动点火,一键中止=kill)
+- 续期: n4xm注入器伴随已挂轨(22:32启动,授权在档arm=True,spec=spec-night3.json)
+- 提示: 续期=xm单机(注入臂随授权状态自动携带,night-ops第五节);hw臂下次点火需人工派工——见docs/night-ops.md第二节
