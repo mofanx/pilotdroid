@@ -11614,3 +11614,27 @@ xm复原20/150(基线18物理不可达偏差+2文档化)/屏Off/bt=1。独立报
 ### 零波及证据链
 xm/hw forward(17933/17934)实验前中后全程在场(tcpdrop快照行内嵌对照);n5五发射器终态全活体;
 私有server已kill清场;emulator/dash终态agent活体无实验残留。报告独立文件:spike/doctor/restart-chain-autopsy.md。
+
+## §359 2026-12-15 午后 t3 xpath fixture 对拍:190case首测——引擎核心56/56非空全一致,4语义根因全解剖(p3/similar-windscreen)
+
+### 方法论(判决映射先冻结,报告 spike/doctor/xpath-fixture-compare-report.md)
+同一冻结XML双管线对拍:PD=u2shim生产本尊`_xp_eval`全链 vs u2参照=strict_xpath+tag=class重写+隐形字符strip的**逐行语义复刻**;节点同一性=根起child-index路径。fixture=emulator四真实UI态+f5(U+200B合成脏文本变体,合成事实如实声明)。**xm/hw零接触**——host+emulator完成,fixture冻结可无限复跑(`python3 spike/doctor/xpath-fixture-compare.py` ~10s)。
+
+### 总账(190case=38查询×5fixture)
+MATCH非空**56**/空集57/DIFF**52**/PD-NIE 20(诚实子集外履职)/DIFF-U2ERR 5(**反超**:ends-with族PD能算u2不能)。
+**核心引擎判词:声明覆盖面内56/56非空零偏差——实现无bug级缺陷;52 DIFF全归因4语义根因,无一处求值错误。**
+
+### 四根因(按迁移破坏性排序,详见报告§二)
+1. **class-as-tag倒置(35/52,迁移死刑级)**:u2 tag=class重写 vs PD保留node tag——`//android.widget.TextView`在PD静默命中0,两侧语义严格互逆;且失败形态=**静默空非NIE**,比报错更危险。修复~5行但破坏PD既有//node方言,裁决缓议本轮不实装;
+2. **//*根包含边界(4/52)**:u2含hierarchy根,PD排除——仅根满足谓词时浮现,影响低;
+3. **shorthand attr窄化(2/52实证+机制推断)**:PD只查@text vs u2三attr或——%Profile%实证脱靶;修复~10行;
+4. **隐形字符strip缺失(1/52,f5合成实证)**:真实ROM零宽字符场景会咬人;修复~1行。
+
+### M3验收线判词
+**「xpath对u2 fixture集一致」=FAIL,但解剖清晰修复面小(总~20行host侧+SUPPORTED.md注记)**;
+刺眼反差:同管线子集外诚实NIE、子集内语义缺口静默空——根因①修复不只是能力补齐更是**诚实性补齐**。
+
+### 仪器资产
+- `spike/doctor/xpath-fixture-compare.py`(可复跑对拍harness,归因分类内建)
+- `spike/doctor/xpath-fixtures/f1-f5`(emulator冻结UI树,f5为注明合成变体)
+- `spike/doctor/xpath-fixture-compare-report.md`(全报告含盲区诚实登记)
