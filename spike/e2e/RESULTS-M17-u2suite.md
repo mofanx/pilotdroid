@@ -11389,3 +11389,38 @@ volctl restore presses=5精准命中,1/15→6/15复验=用户原态;读径健康
 
 ### ⑧立法四行入night-ops.md第六节
 自愈周期观察窗/日志先于机制推演/非题默认分支/在轨陈述ps级证据——三课同训的制度化。
+
+## §351 t2管道三刀落地:bootstrap自续+注入timeout等式+轮尾重断言(host-only零设备,产品化第十一日晨)
+
+### ①bootstrap根治——点火成功即自续(n4蒸发课)
+runner落地IGNITE行即调renew-night.sh自挂下一夜发射器+注入器伴随——续期从收割下游解耦,
+收割缺席不再连坐。门控链:PD_RENEW=1(仅ignite-night.sh真夜发射置位,白日人工短批/试跑免疫)
+×label形态(n[0-9]+)×xm-lane——三重闸内层另有renew-night.sh的serial门控,hw永不自动续期。
+**⑤裁决入册:harvest尾段续期保留作兜底(双保险),逻辑单点化入renew-night.sh**——
+dedupe(pidfile+ps活体)共享语义保证先挂者赢、不双点;主=自续(点火即挂,提前22h在轨可审计),
+兜底=收割(捕获"runner活但自续失败"的残余路径)。
+
+### ②注入器timeout二刀——修等式非修数值
+n3生产铁证R8/R12双机脱靶根因:真实轮周期=IV+轮内执行(~1546s非1500s),
+等待需求≈3×IV+4×exec-注入开销≈4705s对旧timeout IV*3=4500s结构性缺口~205s每夜必脱靶。
+**第一刀(IV*2→IV*3)修的是数值,没修"轮周期=间隔"这个错误等式——第二刀修等式**:
+timeout=IV*3+600,三分支算术验证:正常exec46s裕度395s/病态exec110s裕度139s/极端140s裕度19s;
+异常分支(runner真死)ABORT在5100s触发保死锁活,代价仅注入放弃零测量影响。
+
+### ③轮尾重断言五行(n3hw R1实证+未归因风险对冲)
+每轮结束补power(0)+ROUNDEND-REASSERT日志行——复燃曝光窗25min→~5min。
+p1条款适用:hw R1冷态复燃未归因前,此修复不是增强是对冲;输入注入不依赖面板供电(§350实证),
+测试零影响。reassert静默容错提取块验证:伪端口无agent不崩exit=0。
+
+### ④死开关巡检落地——编排层静默失败的唯一兜底
+nightwatch-deadman.sh新建:36h无批次runner日志活动=链条死亡判据,三通道报警
+(stdout+exit1/旗文件/ntfy可选)。**cron已装每日09:00(幂等,systemctl active复验)**——
+判门行住在收割里的结构性缺陷(收割死则无人能发现"什么都没发生")由此闭环;
+bootstrap独立性:cron不依赖任何夜批链条环节存活,是真死开关。
+分支实测:活体态exit=0(n3 log在36h窗)✓;ALERT分支(窗口压缩模拟)exit=1旗文件正确落✓。
+
+### ⑤验证矩阵(bash -n×6全PASS+提取块干跑)
+renew-night.sh端到端dedupe(假pidfile占轨法零实弹):发射器+注入器双"已在轨不重复挂"✓;
+xm-lane门控两分支(hw serial skip/非夜label skip)✓;label抽取三态(n3→n3/n3hw→空/无label→空)✓。
+n5矩阵不受影响性:armed发射器fire时读仓库runner/injector当前字节——三刀今夜22:30即生效,
+无需重新挂轨(此免换轨特性本身=copy-on-arm设计的第一次正收益)。

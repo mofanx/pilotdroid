@@ -110,29 +110,8 @@ if [ "$SHORT" != "ba0d" ]; then
   cat "$REPORT"
   exit 0
 fi
-NLNUM=$(( ${LABEL#n} + 1 ))
-NLABEL="n${NLNUM}"
-if [ ! -f /tmp/ignite-${NLABEL}.pid ] || ! ps -p "$(cat /tmp/ignite-${NLABEL}.pid 2>/dev/null)" --no-headers >/dev/null 2>&1; then
-  nohup bash "$REPO/spike/doctor/ignite-night.sh" "$NLABEL" "$SER" "$ROUNDS_EXP" 1500 >/dev/null 2>&1 &
-  echo "- 续期: ${NLABEL}发射器已挂轨(pid=$!,22:30自动点火,一键中止=kill)" >> "$REPORT"
-else
-  echo "- 续期: ${NLABEL}发射器已在轨,不重复挂" >> "$REPORT"
-fi
-# ──⑥b xm臂注入器伴随自动携带(授权状态条件化)──
-LATEST_SPEC=$(ls -v "$REPO"/spike/doctor/spec-night[0-9]*.json 2>/dev/null | tail -1)
-XM_ARM=$(python3 -c "import json,sys
-try: print(json.load(open('$LATEST_SPEC'))['devices']['xm']['injection_arm'])
-except Exception: print(False)" 2>/dev/null)
-if [ "$SHORT" = "ba0d" ] && [ "$XM_ARM" = "True" ]; then
-  if [ ! -f /tmp/inject-${NLABEL}xm.pid ] || ! ps -p "$(cat /tmp/inject-${NLABEL}xm.pid 2>/dev/null)" --no-headers >/dev/null 2>&1; then
-    WATCH=/tmp/nightdogfood-${SHORT}-${NLABEL}.log
-    nohup bash "$REPO/spike/doctor/inject-companion.sh" "${NLABEL}xm" "$SER" 22:32 "$WATCH" 4,8,12 1500 >/dev/null 2>&1 &
-    echo "- 续期: ${NLABEL}xm注入器伴随已挂轨(22:32启动,授权在档arm=True,spec=$(basename $LATEST_SPEC))" >> "$REPORT"
-  else
-    echo "- 续期: ${NLABEL}xm注入器伴随已在轨,不重复挂" >> "$REPORT"
-  fi
-elif [ "$SHORT" = "ba0d" ]; then
-  echo "- 续期: xm injection_arm=False/授权未在档——被动夜续期(注入器不挂)" >> "$REPORT"
-fi
-echo "- 提示: 续期=xm单机(注入臂随授权状态自动携带,night-ops第五节);hw臂下次点火需人工派工——见docs/night-ops.md第二节" >> "$REPORT"
+# t2裁决:续期段保留作兜底(双保险)——主=runner IGNITE自续,兜底=收割尾段;
+# 逻辑单点化入renew-night.sh(dedupe共享语义保证不双点),本段不再持有独立实现
+bash "$REPO/spike/doctor/renew-night.sh" "$LABEL" "$SER" "$ROUNDS_EXP" 1500 "$REPORT"
+echo "- 提示: 续期双保险制(runner自续=主/harvest=兜底,dedupe不双点);hw臂下次点火需人工派工——见docs/night-ops.md第二节" >> "$REPORT"
 cat "$REPORT"

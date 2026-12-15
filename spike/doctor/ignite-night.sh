@@ -38,6 +38,6 @@ cd "$REPO/spike/doctor" || exit 1
 PORT=17934; [ "${SER:0:4}" != "ba0d" ] && PORT=17933
 adb -s "$SER" forward tcp:$PORT localabstract:pilotdroid_agent >/dev/null 2>&1
 # v3 nit根治后(t2):runner原生PD_ND_LOG环境变量,实跑即仓库字节(审计零gap,sed时代终结)
-PD_ND_LOG=/tmp/nightdogfood-${SER:0:4}-${LABEL}.log PD_INTERVAL=$INTERVAL nohup bash nightdogfood.v2.sh "$SER" "$ROUNDS" >/tmp/nd-${LABEL}-${SER:0:4}.out 2>&1 &
+PD_ND_LOG=/tmp/nightdogfood-${SER:0:4}-${LABEL}.log PD_INTERVAL=$INTERVAL PD_RENEW=1 nohup bash nightdogfood.v2.sh "$SER" "$ROUNDS" >/tmp/nd-${LABEL}-${SER:0:4}.out 2>&1 &
 echo "$(date +%s) IGNITED $SER pid=$! rounds=$ROUNDS interval=$INTERVAL" >> "$LOGF"
 rm -f "$PIDF"

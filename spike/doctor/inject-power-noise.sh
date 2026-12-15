@@ -15,7 +15,7 @@ for R in ${RLIST//,/ }; do
   WAITED=0
   while ! grep -q " R$PREV bt=" "$RLOG" 2>/dev/null; do
     sleep 5; WAITED=$(( WAITED + 5 ))
-    [ "$WAITED" -gt $(( IV * 3 )) ] && { echo "$(date +%s) INJECT R$R ABORT: R$PREV落账等待超时" >> "$LOG"; continue 2; }  # timeout修(t4捕获):IV*2=3000<R3落账T+3245必然误杀健康夜
+    [ "$WAITED" -gt $(( IV * 3 + 600 )) ] && { echo "$(date +%s) INJECT R$R ABORT: R$PREV落账等待超时" >> "$LOG"; continue 2; }  # timeout二刀(t2):第一刀修数值(IV*2→IV*3)没修等式——真实轮周期=IV+轮内执行(~1546s非1500s,n3实算);等待需求≈3×IV+4×exec-注入开销≈4705s对IV*3=4500结构性缺口~205s每夜必脱靶(R8/R12生产铁证);+600覆盖exec≤110s/轮(含cargo重编译病态),裕度成本=runner真死时晚10min放弃注入,零测量影响
   done
   # 轮R起始≈R-1落账+IV;注入点=轮起始前40s
   DELAY=$(( IV - 40 ))

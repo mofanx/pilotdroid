@@ -91,6 +91,16 @@ fi
 VOL0=$(python3 "$REPO/spike/doctor/volctl.py" read "$SER" 2>/dev/null)
 echo "$(date +%s) VOL-BASELINE music=$VOL0" >> "$LOG"
 echo "$(date +%s) IGNITE panel-off确认oracle=$PVER rounds=$ROUNDS interval=$INTERVAL" >> "$LOG"
+# ──点火成功即自续(t2 bootstrap根治,n4蒸发课):IGNITE落地=明夜发射器自挂,收割缺席不再连坐──
+# 门控PD_RENEW=1:仅ignite-night.sh真夜发射置位——白日人工短批/试跑/干跑不触发续期;
+# xm-lane门控+发射器/注入器dedupe均在renew-night.sh内部单点化(与harvest兜底双保险不双点)
+if [ "$PD_RENEW" = "1" ]; then
+  RLABEL=$(basename "$LOG" .log | grep -oE 'n[0-9]+$')
+  if [ -n "$RLABEL" ]; then
+    bash "$REPO/spike/doctor/renew-night.sh" "$RLABEL" "$SER" "$ROUNDS" "$INTERVAL" /tmp/renew-${RLABEL}.log
+    echo "$(date +%s) SELF-RENEW fired label=$RLABEL detail=/tmp/renew-${RLABEL}.log" >> "$LOG"
+  fi
+fi
 # ──批次循环──
 reassert_off() {
   python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
@@ -120,6 +130,9 @@ for i in $(seq 1 "$ROUNDS"); do
   PNOW=$(oracle_read); [ -z "$PNOW" ] && PNOW=READFAIL
   VNOW=$(python3 "$REPO/spike/doctor/volctl.py" read "$SER" 2>/dev/null)
   echo "$(date +%s) R$i bt=$RES_BT ocr=$RES_OCR cargo=$RES_CARGO panel=$PNOW vol=$VNOW" >> "$LOG"
+  # 轮尾重断言(t2,n3hw R1实证):复燃最长亮一个轮间隔才等下轮矫正——轮尾补power(0),曝光窗25min→~5min
+  # 对hw未归因R1冷态复燃的必要对冲(p1条款:未归因阳性事件不计零风险);输入注入不依赖面板供电,测试零影响
+  reassert_off; echo "$(date +%s) ROUNDEND-REASSERT R$i" >> "$LOG"
   sleep "$INTERVAL"
 done
 echo "$(date +%s) NIGHTDOGFOOD-DONE rounds=$ROUNDS" >> "$LOG"
