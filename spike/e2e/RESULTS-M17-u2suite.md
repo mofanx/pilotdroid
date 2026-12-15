@@ -11706,3 +11706,11 @@ MATCH hits=1手工一致✓;加验f5合成fixture U+200B在场前提✓。
 **捕获③(会计)**:ledger §358撞号(t2与d1mini-batch双份)——已修复mini-batch条目为§358b。
 零波及终验:五发射器全活体/xm 20/150屏Off/forward 17933-4在场/私有server5999已杀清场/
 emulator agent活体(终态pid6129)。立法第八节两行入night-ops.md。
+
+## §362 d2xm第二白昼簇:检出30s/presses=2跨stratum再一致,压制维度仪器死亡confound作废——捕获reassert静默盲点高危缺陷(2026-12-15)
+
+第二簇最大产出不是数据是仪器链解剖:agent bench后死亡零痕迹,d2全程8发reassert静默空转
+(fire-and-forget双吞设计),R3噪声27min未压制——曾疑复燃竞态,鲜活agent对照0.3s灭12s稳
+否决竞态证死亡。三题分维度:检出30s+presses=2与d1/夜间一致(可复现性第二次阳性,n=6/6);
+压制维度账作废不引用。修复方向登记:reassert回读复读+梯子接线+agent存活哨兵——今夜n5同构
+暴露在案。ndjson第6行confound声明完整。独立报告spike/doctor/daymini-d2-report.md。
