@@ -11794,3 +11794,7 @@ t4「零漂移,今晨4h判测量伪影」判词成立,且比t4自报的-2s更强
 stay_on_while_plugged_in=15使电源管理信念永久ON,与SF物理面板态分离**;keeper同源oracle(SF powerMode)
 才是物理真相(=Off)。此oracle分离实鉴别与p2的stay_awake资产论互证——**未来复核者勿以
 wakefulness/display mState判panel,误报陷阱已示众**。登记为复核方法论一行。
+
+## §365 t6独立复核t2(xpath)+t3(backoff)产品代码lane:双pass——对拍五类计数逐字一致/根因①命中数手工复算全中/backoff三场景独立复跑3/3全过(2026-12-15)
+
+①xpath复验:harness独立全跑190case五类计数与t2宣称逐字一致(MATCH165=非空81+空84/DIFF=0/PD-NIE=20/U2ERR=5);根因①class-as-tag手工抽验3案(f1 ImageView hits=3/f4 TextView hits=15/f5 TextView hits=42)命中数与fixture真实class节点数逐一相等——不只MATCH标签一致而是命中数语义级正确;f5隐形字符U+200B strip后A1/B2双MATCH;NIE/U2ERR边界样例审查合理(last()超集诚实缺席/ends-with未注册).②backoff复验:代码路径审查确认is_ready_window_signature严格白名单(仅UnexpectedEof|ConnectionReset),真错误首轮verbatim上抛不吞;emulator隔离平面(5999)独立复跑3场:adbdrestart×2(892ms/879ms,pid全灭重生generation=1)+reboot×1(912ms boot40s)全op=ok.③三件套亲手复验:fmt✓/clippy零警告/rust 159 passed 0 failed/pytest 100 passed.④n5暴露面核验:夜批脚本零xpath触点✓.lxml独立对照//*[1]根包含语义确认(hierarchy在列).全程xm/hw零触碰.
