@@ -11798,3 +11798,18 @@ wakefulness/display mState判panel,误报陷阱已示众**。登记为复核方�
 ## §365 t6独立复核t2(xpath)+t3(backoff)产品代码lane:双pass——对拍五类计数逐字一致/根因①命中数手工复算全中/backoff三场景独立复跑3/3全过(2026-12-15)
 
 ①xpath复验:harness独立全跑190case五类计数与t2宣称逐字一致(MATCH165=非空81+空84/DIFF=0/PD-NIE=20/U2ERR=5);根因①class-as-tag手工抽验3案(f1 ImageView hits=3/f4 TextView hits=15/f5 TextView hits=42)命中数与fixture真实class节点数逐一相等——不只MATCH标签一致而是命中数语义级正确;f5隐形字符U+200B strip后A1/B2双MATCH;NIE/U2ERR边界样例审查合理(last()超集诚实缺席/ends-with未注册).②backoff复验:代码路径审查确认is_ready_window_signature严格白名单(仅UnexpectedEof|ConnectionReset),真错误首轮verbatim上抛不吞;emulator隔离平面(5999)独立复跑3场:adbdrestart×2(892ms/879ms,pid全灭重生generation=1)+reboot×1(912ms boot40s)全op=ok.③三件套亲手复验:fmt✓/clippy零警告/rust 159 passed 0 failed/pytest 100 passed.④n5暴露面核验:夜批脚本零xpath触点✓.lxml独立对照//*[1]根包含语义确认(hierarchy在列).全程xm/hw零触碰.
+
+## §366 t1 reassert静默死亡盲点修复:回读复读+失败可见+补压实装,三场景实证矩阵全绿——修复即live今夜生效(风险收益登记在案)(2026-12-15)
+
+**armed/live判定(逐字查清)**:ignite/inject的copy-on-arm只保护发射器sleep期——fire时刻`nohup bash nightdogfood.v2.sh`直接读仓库live字节,故本修复**今夜22:30即生效**。风险收益登记:修复严格additive(按压python与原版逐字一致,新增仅日志可见性+oracle复读+失败补压),收益=灭绝d2xm级「agent死亡8发重断言静默空转而轮测全绿」假相,风险≈零(不改变按压语义/时序增加4s/轮对1500s间隔可忽略)——决策:live修复净正。
+
+**实装**(nightdogfood.v2.sh reassert_off重写):①双吞灭绝——press结果捕获PRESS-OK/PRESS-ERR:type落行;②压后sleep2+keeper同源oracle(SF powerMode/acq,非mState——oracle分离陷阱已在册)复读;③达标记REASSERT-OK,未达标记**REASSERT-FAIL oracle=X want=Y press=Z显眼行**+补压一次+REASSERT-RETRY final=终态行。
+
+**三场景实证矩阵**(emulator-5554,harness字节级提取live函数本体非复述):
+| 场景 | 初态 | 结果 |
+|---|---|---|
+| 正路径①噪声态 | 屏On+活agent | REASSERT-OK oracle=OFF press=PRESS-OK,屏物理转Off✓ |
+| 负路径(死亡模拟) | 屏On+死端口 | **REASSERT-FAIL oracle=ON press=PRESS-ERR:ConnectionRefusedError+RETRY final=ON可见**;对照基线字节同场景**日志0行**——静默死亡原样复现,修复后灭绝✓ |
+| 正路径②轮尾态 | 屏已Off+活agent | REASSERT-OK,屏保持Off无toggle唤醒✓ |
+
+xm/hw全程零触碰(纯emulator+host);armed五发射器字节未动。bash -n语法✓。

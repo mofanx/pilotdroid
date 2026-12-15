@@ -106,13 +106,37 @@ if [ "$PD_RENEW" = "1" ] || { [ "$HHMM" -ge 1320 ] && [ "$HHMM" -lt 1410 ]; }; t
 fi
 # ──批次循环──
 reassert_off() {
-  python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
+  # t1修复(d2xm静默死亡盲点,§362):压后oracle同源复读+失败可见+补压一次。
+  # 原罪:>/dev/null 2>&1 + except:pass双吞——agent死亡时8发重断言整批静默空转。
+  # 语义不变:按压本身与原版逐字一致;新增的只有结果可见性与失败补压。
+  local TMPOUT=/tmp/reassert-press-$$.out
+  python3 - "$PORT" >"$TMPOUT" 2>&1 <<PYEOF
+import sys; sys.path.insert(0,'$REPO/agent/scripts')
+from agent_client import Agent
+try:
+    c=Agent(port=int(sys.argv[1])); c.connect(); c.power(0); print("PRESS-OK")
+except Exception as e:
+    print("PRESS-ERR:%s" % type(e).__name__)
+PYEOF
+  local POUT=$(tr '\n' ' ' <"$TMPOUT" 2>/dev/null | head -c 120); rm -f "$TMPOUT"
+  sleep 2
+  local WANT=OFF; [ "$ORACLE" = "acq" ] && WANT=0
+  local POST=$(oracle_read)
+  if [ "$POST" = "$WANT" ]; then
+    echo "$(date +%s) REASSERT-OK oracle=$POST press=${POUT:-none}" >> "$LOG"
+  else
+    # 失败必可见:oracle未达目标态(agent死亡/连接失败/复燃竞态)——补压一次再复读终态
+    echo "$(date +%s) REASSERT-FAIL oracle=${POST:-EMPTY} want=$WANT press=${POUT:-none} ——补压一次" >> "$LOG"
+    python3 - "$PORT" >/dev/null 2>&1 <<PYEOF
 import sys; sys.path.insert(0,'$REPO/agent/scripts')
 from agent_client import Agent
 try:
     c=Agent(port=int(sys.argv[1])); c.connect(); c.power(0)
 except Exception: pass
 PYEOF
+    sleep 2
+    echo "$(date +%s) REASSERT-RETRY final=$(oracle_read)" >> "$LOG"
+  fi
 }
 for i in $(seq 1 "$ROUNDS"); do
   RES_BT=SKIP; RES_OCR=SKIP; RES_CARGO=SKIP
