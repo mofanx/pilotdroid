@@ -11588,3 +11588,29 @@ n5=**今晚22:30才点火**——不是没跑,是还没到。明早(周三)的�
 网格步进(主凶)/播放链断但无关(MIUI默认即控MUSIC)。volctl adjust_to重写:网格snap+吞噬免疫+
 循环检测兜底。实证:restore18→20精确/restore70→70/floor70→20收敛/hw兼容回归presses=1/1。
 xm复原20/150(基线18物理不可达偏差+2文档化)/屏Off/bt=1。独立报告spike/doctor/xm-volume-dialect-autopsy.md。
+
+## §358 2026-12-15 午后 t2重启恢复链实证:四层断点定界+M1悬空验收线实质已存在+ADR-008探针更正(p3/similar-windscreen)
+
+### 实证矩阵(host-only,emulator走私有adb server -P 5999——USB独占天然护栏,xm/hw对实验平面不可见)
+仪器新建:`crates/pilotdroid-agent/tests/restart_chain_probe.rs`(env门控,三灾难场景+tcpdrop,PROBE行结构化落证)。
+
+| 层 | agent进程 | forward | 梯子自愈实证 |
+|---|---|---|---|
+| L0 kill-server | 存活(零感知) | **全灭** | server复活后10ms透明自愈;缺口:存量session无auto-spawn级 |
+| L1 TCP断连(dash) | 存活 | 该机灭(transport作用域) | 透明但高延迟链路首op Timeout一次(n=1未归因);fresh establish 9.8s |
+| L2 adbd重启 | **死亡——nohup setsid不足** | 该机灭 | **926ms全透明最佳**(检测→restart→HELLO→重放) |
+| L3 设备重启 | 死亡;jar持久✓ | 该机灭 | boot就绪窗外全透明;**窗内~5s必败(误导性EOF)** |
+
+### 三枚关键判词
+1. **M1「adbd重启/设备重启自动重部署」能力实质已存在**——悬空的是实证非实现;四层全部恢复到op级成功;
+2. **boot就绪窗陷阱(最重要发现)**:boot_completed后~5s内op必败,错误形态误导性EOF(实为abstract无监听+启动竞态),RECOVER_SETTLE=800ms在boot拥塞期远不够——任何「重启后立刻复跑」编排会误判永久失败;
+3. **恢复是lazy/caller-driven**——无proactive boot拉起机制,首op触发梯子完成一切;补全估算:重试语义~15行/server auto-spawn~10行/tcpdrop复测半小时,proactive拉起不建议实装。
+
+### ADR-008战略探针:前提更正+跨代实证
+**dash不是stock A17——实读Xiaomi/HyperOS4(OS4.0.4.0.XPLCNXM/SDK37)**,正确stock参照=emulator(AOSP镜像)。
+反射枚举对照(ProbeClasses同探针):captureDisplay/getPhysicalDisplayToken族——xm剥离(在案)/dash剥离/**emulator全存活**。
+判词:抓帧方法剥离=**小米OEM政策非平台行为**,且跨代(MIUI816→HyperOS4)稳定;stock系VD镜像scrcpy同构路径反射级前置条件在场(权限策略放行仍需Pixel类真机,矩阵无样本如实声明)。
+
+### 零波及证据链
+xm/hw forward(17933/17934)实验前中后全程在场(tcpdrop快照行内嵌对照);n5五发射器终态全活体;
+私有server已kill清场;emulator/dash终态agent活体无实验残留。报告独立文件:spike/doctor/restart-chain-autopsy.md。
