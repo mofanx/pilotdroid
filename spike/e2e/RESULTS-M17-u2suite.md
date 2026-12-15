@@ -11762,3 +11762,35 @@ epoch双端对比/auto_time=1/时区Asia-Shanghai正确/NTP~18h节律健康;排�
 对照基线(§t2/t6晨间标定):同窗内op修前2/3且败态为误导EOF;修后3/3透明恢复。
 诚实边界:n=3小样,无retry计数器埋点——877→3222ms耗时梯度为间接证据;预注册外补做。
 质量门:cargo fmt--all--check✓/clippy --workspace --all-targets -D warnings零警告✓/test --workspace零失败✓。
+
+## §365 2026-12-15 夜 t5独立复核t1+t4(xm lane):双lane判词全pass,oracle分离实鉴别防误报(p3/similar-windscreen)
+
+### ①d2xm ndjson第6行亲手复算(源日志epoch直算非转述)
+- inject log:R3@1797326737 presses=2/R6@1797328369 presses=2——**presses=2与报告一致**;
+- 检出延迟:runner NOISE-EVENT R3@1797326767−注入1797326737=**30s——与报告逐字一致**;
+- 轮周期:[542,543,543,544,544](ROUNDEND间隔)≈interval480+轮内执行~63s——ndjson interval_s=480语义吻合;
+- 注入间距:R3→R6=1632s≈3×543s轮周期——相位正确;R6作废链复核:注入时亮屏1602s≈**26.7min(报告称27min,一致)**;
+- off/on=2/4:日志R1/R2无NOISE行+R3-R6连续ON——**与ndjson逐行对应,仪器账标注如实**;
+- noise_events=1:仅R3真注入命中,R4/R5系同一未压制噪声再检出,R6 baseline违例——会计口径正确。
+
+### ②隔离性逐字符
+- d2:/tmp/nightdogfood-**ba0d-d2**.log+inject-noise-**d2xm**.log;
+- n5:/tmp/nightdogfood-**ba0d-n5**.log+**CFE6-n5hw**.log——三簇路径/label零字符重叠;
+- 发光期d2双进程已亡(pgrep级),n5五发射器独立在轨零碰撞。
+
+### ③时钟归因(t4)复核——亲手复读全命中
+**device epoch==host epoch(1797330967双端同秒,差0s)**;auto_time=1/auto_time_zone=1/Asia-Shanghai——
+t4「零漂移,今晨4h判测量伪影」判词成立,且比t4自报的-2s更强(本轮0s)。
+
+### ④n5零波及终验(procfs级)
+- 五发射器全活体:pid489858(ignite-xm22:30)/489892(inject-xm22:32)/521141(ignite-hw22:38)/521172(inject-hw22:40)/521866(hw-volpress)——etimes与挂轨时刻吻合;
+- armed×5 bash -n语法全过;inject两armed同md5(84db592f)——参数化设计(serial/logpath走argv)非腐蚀;
+- xm终态:**keeper同源oracle(dumpsys SF powerMode)亲读=Off,volctl亲读20/150**——t1声明成立;
+- agent pid8031活体(t1梯子复活原pid未变)+forward tcp:17934在轨——今夜n5正态;
+- xm零实验残留(本agent全日操作仅限emulator-5554+host,d2残留扫描零命中)。
+
+### ⑤★复核期独立发现(防误报增量,非缺陷单)
+核查中一度现「mWakefulness=Awake+dumpsys display mState=ON」疑似屏亮违规——**深挖后鉴别:
+stay_on_while_plugged_in=15使电源管理信念永久ON,与SF物理面板态分离**;keeper同源oracle(SF powerMode)
+才是物理真相(=Off)。此oracle分离实鉴别与p2的stay_awake资产论互证——**未来复核者勿以
+wakefulness/display mState判panel,误报陷阱已示众**。登记为复核方法论一行。
