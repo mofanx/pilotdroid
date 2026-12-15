@@ -11507,3 +11507,36 @@ volctl CLI首次误用adjust_to(仅内部函数,CLI仅read/floor/restore三动�
 **裸exit码不可信实证又一例**:成效必须以复读状态为准(6/15不变当场抓包)。loor=压底正确动词。
 ### n5终验矩阵(五发射器错峰零冲突)
 xm点489858→22:30|xm注489892→22:32|hw压521866→22:32|hw点521141→22:38|hw注521172→22:40
+
+## §354 2026-12-15 晨 t6独立复核t5:hw三发射器全绿+今夜双机矩阵终态表(p3/similar-windscreen)
+
+### ①hw双发射器+哨兵ps级亲手核验(全绿)
+| 发射器 | pid | 时刻 | 核验 |
+|---|---|---|---|
+| ignite-n5hw | 521141 | **22:38**(错峰xm+8min) | 活体+armed与仓库字节一致✓+PD_RENEW=1在场(hw无兼容窗缺口) |
+| inject-n5hw | 521172 | **22:40**(+2min同构) | 活体+armed字节一致✓+watch=/tmp/nightdogfood-CFE6-n5hw.log逐字符✓+rounds4,8,12✓ |
+| volpress哨兵 | 521866 | **22:32** | 活体+逻辑审pass(MV>2则floor幂等顶补,防白日提音量致静音闸ABORT静默死) |
+timeout二刀IV*3+600字符级在仓库存字节——fire时读仓自动携带(companion armed副本引用仓库inject-power-noise.sh,非冻结)。
+
+### ②四条件证据抽验(独立亲手非转述)
+bt probe档案:result=SUCCESS/7步全环——t5评估逻辑成立(n3R2-R16十五轮全绿+今晨probe+R1竞态有界:
+至多损R1一轮bt,ocr/cargo/keeper注入不受影响,轮尾重断言已对冲——风险如实登记非硬挂,判词合规);
+压底独立复读2/15✓与t5一致;电量79%过闸✓;forward17933在档✓。
+
+### ③xm n5零波及核验
+双pid 489858/489892在轨✓;xm音量18/150基线零漂移✓panel=On(白天用户态正常);
+xm companion armed字节与仓库一致✓;xm ignite armed=旧字节(PD_RENEW兼容窗,OR窗覆盖§352已核验)——双机symmetry nit:
+hw ignite fresh含PD_RENEW而xm不含,但OR窗兜底逻辑在runner(fire时读仓新字节),功能等价,仅audit观感差异。
+
+### ④今夜双机矩阵终态表(2026-12-15夜,n5,双宿主第二夜)
+```
+22:30 xm点火(pid489858)  → 22:32 xm注入(pid489892)  rounds4/8/12
+         ↓错峰+8min                ↓
+22:32 hw压底哨兵(pid521866) → 22:38 hw点火(pid521141) → 22:40 hw注入(pid521172) rounds4/8/12
+```
+**今夜五重首考预冻结判词行**:①timeout二刀端到端首考(R8/R12应命中不再ABORT);
+②轮尾重断言生产首考(ROUNDEND-REASSERT应16行/机,panel=ON曝光≤~5min);
+③runner自续首考(22:30 xm IGNITE落窗→n6发射器应自动出现在轨——OR窗逻辑生产验证);
+④hw臂双宿主编制下首战(bt链R1冷态竞态是否复发+轮尾对冲实效);
+⑤volpress哨兵首战(22:32顶补是否触发/幂等)。
+明早收割按此五题+keeper三题逐题作答,不许无归因判词。
