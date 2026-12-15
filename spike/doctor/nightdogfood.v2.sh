@@ -94,7 +94,10 @@ echo "$(date +%s) IGNITE panel-off确认oracle=$PVER rounds=$ROUNDS interval=$IN
 # ──点火成功即自续(t2 bootstrap根治,n4蒸发课):IGNITE落地=明夜发射器自挂,收割缺席不再连坐──
 # 门控PD_RENEW=1:仅ignite-night.sh真夜发射置位——白日人工短批/试跑/干跑不触发续期;
 # xm-lane门控+发射器/注入器dedupe均在renew-night.sh内部单点化(与harvest兜底双保险不双点)
-if [ "$PD_RENEW" = "1" ]; then
+# 门控OR窗(t2自捕获集成缝):armed发射器copy-on-arm冻结于旧字节不含PD_RENEW——
+# 落在22:00-23:30窗内的IGNITE本身即真夜批次de facto证据,旧armed链不因此断续
+HHMM=$(( 10#$(date +%H) * 60 + 10#$(date +%M) ))
+if [ "$PD_RENEW" = "1" ] || { [ "$HHMM" -ge 1320 ] && [ "$HHMM" -lt 1410 ]; }; then
   RLABEL=$(basename "$LOG" .log | grep -oE 'n[0-9]+$')
   if [ -n "$RLABEL" ]; then
     bash "$REPO/spike/doctor/renew-night.sh" "$RLABEL" "$SER" "$ROUNDS" "$INTERVAL" /tmp/renew-${RLABEL}.log
