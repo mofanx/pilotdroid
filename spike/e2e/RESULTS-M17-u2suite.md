@@ -11742,3 +11742,23 @@ epoch双端对比/auto_time=1/时区Asia-Shanghai正确/NTP~18h节律健康;排�
 - `//*[1]`含根致位置谓词测试期望更新——lxml权威对照证明旧期望过时非引擎错误;
 - **python/tests 100/100 passed**(含新增3枚u2语义契约回归测试);夜批链零xpath触点=今夜n5零暴露;
 - SUPPORTED.md xpath行补记u2语义对齐+方言破坏登记。
+
+## §364 2026-12-15 夜 t3就绪窗backoff实装:facade重拉链boot窗内不再首轮误判,emulator reboot探针修后3/3通(修前基线2/3),非签名错误零误吞实证(p3/similar-windscreen)
+
+### 实装(crates/pilotdroid-agent/src/manager.rs,语义核心~15行)
+- `connect_hello_backoff`:恢复梯子两级(post-restart/post-reinstall)的hello换为backoff版——
+  初wait500ms×2封顶4s,**预算30s**(覆盖标定窗缘boot+29s;窗宽boot+5-9s失败带/+34s通);
+- **签名严格**:`is_ready_window_signature`仅认`UnexpectedEof|ConnectionReset`族
+  (误导性EOF=localabstract半开转发特征);Protocol/Remote/Timeout/Refused等真错误首轮即抛不retry;
+- 原始错误链保留:预算耗尽仍上抛原EOF入Recover detail(first/restart/reinstall三段完整)。
+
+### emulator实证(emulator-5554,私有server5999,零真机接触)
+| 场景 | 触发真实性 | 结果 |
+|---|---|---|
+| reboot×3 | boot_walltime46/30/30s,agent pid全灭重生(6129→1685→2222→1949) | **post_op全ok,generation=1梯子实走,耗时879/1788/3222ms递变=backoff吸收量分布** |
+| adbdrestart | unroot归零后root真触发(pid1949→none→4473) | post_op ok 872ms |
+| killserver | host server死亡 | **不吞真错误实证:ConnectionRefused首轮verbatim上抛(非签名不retry)**;server恢复后链全通 |
+
+对照基线(§t2/t6晨间标定):同窗内op修前2/3且败态为误导EOF;修后3/3透明恢复。
+诚实边界:n=3小样,无retry计数器埋点——877→3222ms耗时梯度为间接证据;预注册外补做。
+质量门:cargo fmt--all--check✓/clippy --workspace --all-targets -D warnings零警告✓/test --workspace零失败✓。

@@ -60,6 +60,14 @@ fn fnv1a_32(b: &[u8]) -> u32 {
 /// Settle delay after `agent start` — app_process needs a moment to bind
 /// the localabstract socket before the forward dial can succeed.
 const RECOVER_SETTLE: std::time::Duration = std::time::Duration::from_millis(800);
+/// Ready-window backoff calibration (t3, restart-chain probe):
+/// post-boot ops failed up to boot+29s and passed at +34s — the agent's
+/// app_process needs far longer than RECOVER_SETTLE to bind localabstract
+/// under boot congestion, and the failure surfaces as a misleading EOF
+/// (half-open forward socket), not a clean "not ready yet".
+const READY_BACKOFF_BUDGET: std::time::Duration = std::time::Duration::from_secs(30);
+const READY_BACKOFF_INIT: std::time::Duration = std::time::Duration::from_millis(500);
+const READY_BACKOFF_CAP: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// Deploy/launch/connect orchestration over an [`AdbTransport`].
 /// Process-wide ledger of live `adb forward` rules this process owns
@@ -233,7 +241,7 @@ impl<'a, T: AdbTransport> AgentManager<'a, T> {
             stage: "restart",
             detail: e.to_string(),
         })?;
-        match self.connect_hello(serial, port, socket) {
+        match self.connect_hello_backoff(serial, port, socket) {
             ok @ Ok(_) => ok,
             Err(second) => {
                 let remote_present = self.remote_jar_exists(serial).unwrap_or(false);
@@ -258,14 +266,13 @@ impl<'a, T: AdbTransport> AgentManager<'a, T> {
                                 stage: "install",
                                 detail: e.to_string(),
                             })?;
-                        self.connect_hello(serial, port, socket).map_err(|third| {
-                            AgentError::Recover {
+                        self.connect_hello_backoff(serial, port, socket)
+                            .map_err(|third| AgentError::Recover {
                                 stage: "retry",
                                 detail: format!(
                                     "first: {first_err}; restart: {second}; reinstall: {third}"
                                 ),
-                            }
-                        })
+                            })
                     }
                     // remote jar present, daemon still unanswerable after
                     // restart — nothing left to push.
@@ -317,6 +324,50 @@ impl<'a, T: AdbTransport> AgentManager<'a, T> {
             .adb
             .shell(serial, &format!("test -f {AGENT_JAR_REMOTE}"))?;
         Ok(out.exit_code == Some(0))
+    }
+
+    /// Ready-window signature: the socket went away mid-handshake —
+    /// EOF (`failed to fill whole buffer`) or a reset. Anything else
+    /// (protocol violation, remote error, timeout) is a REAL error and
+    /// must surface immediately — the backoff never swallows those.
+    fn is_ready_window_signature(e: &AgentError) -> bool {
+        matches!(
+            e,
+            AgentError::Io(io)
+                if matches!(
+                    io.kind(),
+                    std::io::ErrorKind::UnexpectedEof | std::io::ErrorKind::ConnectionReset
+                )
+        )
+    }
+
+    /// connect_hello with ready-window backoff (t3): after restart/reinstall
+    /// the agent process binds localabstract seconds late — worse under boot
+    /// congestion — and the naive single attempt fails with a misleading EOF,
+    /// making a healthy recovery look dead. Retry EOF-family failures with
+    /// exponential backoff inside a 30s budget (covers the calibrated
+    /// boot+29s window edge); real errors return on first sight.
+    fn connect_hello_backoff(
+        &mut self,
+        serial: &str,
+        port: Option<u16>,
+        socket: &str,
+    ) -> Result<(AgentClient, u16, pilotdroid_proto::payload::HelloAck)> {
+        let begin = std::time::Instant::now();
+        let mut wait = READY_BACKOFF_INIT;
+        loop {
+            match self.connect_hello(serial, port, socket) {
+                ok @ Ok(_) => return ok,
+                Err(e)
+                    if Self::is_ready_window_signature(&e)
+                        && begin.elapsed() + wait < READY_BACKOFF_BUDGET =>
+                {
+                    std::thread::sleep(wait);
+                    wait = (wait * 2).min(READY_BACKOFF_CAP);
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     /// forward + dial + HELLO handshake (undoes the forward on any failure).
