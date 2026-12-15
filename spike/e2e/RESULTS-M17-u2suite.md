@@ -11483,3 +11483,27 @@ ALERT文案正确+旗文件落档+复原后旗清——t2的exit=1自报静态�
 实证:ignite-armed-n5.sh确为旧字节(无PD_RENEW)——但runner非copy-on-arm,fire时读仓库新字节,
 OR窗门控在runner内——今夜n5 IGNITE落22:30窗内HHMM=1350∈[1320,1410)必触发自续✓
 t2的逻辑链独立走查成立,无需重新挂轨确认。
+
+## §353 t5 hw臂n5实名派工挂轨:四条件全绿+三发射器在轨,首日双宿主矩阵闭合(2026-12-15)
+
+### 四条件核验(全部亲手实证非转述)
+①bt链健康:**亲手跑product_loop全环result=SUCCESS**(bt物理翻转off→on复原,probe档/tmp/hw-btprobe-n5pre.json)——
+  n3 R1冷态FAIL复发风险评估:链健康三证齐(n3 R2-R16十五轮全绿+今晨probe+p2受控实验),
+  R1竞态未归因在册但风险**有界**(至多损R1一轮bt,ocr/cargo/keeper注入不受影响,轮尾重断言已对冲)——判绿不硬挂,风险如实登记;
+②电量79%≥60%✓;③压底volctl floor 6/15→2 presses=4复验2/15(ratio13%<闸20%)✓;
+④forward在档+verify-agent测试项零FAIL(agent活体✓;QUARANTINE=用户文件管理器前台残留,
+  非USB弹窗非红条件,am start测试径免疫)✓;⑤前台launcher无USB弹窗✓。
+### 三发射器挂轨(ps/procfs双径实证)
+- ignite-n5hw pid521141→22:38(错峰xm22:30八分钟);inject-n5hw pid521172→22:40 watch=/tmp/nightdogfood-CFE6-n5hw.log逐字符一致;
+- **copy-on-arm fresh核验全过**:ignite armed与仓库字节一致+PD_RENEW=1字符级在场(hw无xm兼容窗缺口——
+  xm armed副本冻结于编前字节count=0,OR窗覆盖§351⑥);companion armed字节一致;
+  timeout二刀IV*3+600+轮尾ROUNDEND-REASSERT在仓库字节(fire时读仓自动携带)。
+### 增量建制:volpress顶补哨兵(pid521866→22:32)
+压底提前14小时的敞口:用户白日提音量→22:38静音闸ABORT=hw臂静默死(与n4同族蒸发剧本)。
+哨兵22:32复读MV>2则floor顶补,幂等零接触,日志/tmp/hw-volpress-n5.log——bootstrap课应用:
+单点挂轨必有兜底。/tmp/hw-user-volbase-n5存档用户原态6/15(明早收割复原凭据,防记忆依赖)。
+### 自捕获nit登记
+volctl CLI首次误用adjust_to(仅内部函数,CLI仅read/floor/restore三动词)——静默exit=0零输出零效果,
+**裸exit码不可信实证又一例**:成效必须以复读状态为准(6/15不变当场抓包)。loor=压底正确动词。
+### n5终验矩阵(五发射器错峰零冲突)
+xm点489858→22:30|xm注489892→22:32|hw压521866→22:32|hw点521141→22:38|hw注521172→22:40
