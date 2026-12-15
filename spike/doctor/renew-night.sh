@@ -10,7 +10,7 @@ REPO=/home/yan/.openclaw/workspace-devin/pilotdroid
 SHORT=${SER:0:4}
 # xm-lane门控:非xm前缀/label含hw后缀=干净跳过(算术暴毙雷t6教训——先于一切算术)
 [ "$SHORT" != "ba0d" ] && { echo "- 续期: 非xm臂(skip auto-renewal,hw人工派工)" >> "$REPORT"; exit 0; }
-case "$CLABEL" in n[0-9]*) ;; *) echo "- 续期: label=$CLABEL非夜批次编号形态(skip)" >> "$REPORT"; exit 0;; esac
+case "$CLABEL" in n[0-9]) ;; n[0-9][0-9]) ;; n[0-9][0-9][0-9]) ;; *) echo "- 续期: label=$CLABEL非纯数字夜编号形态(skip,算术暴毙防御)" >> "$REPORT"; exit 0;; esac
 NLNUM=$(( ${CLABEL#n} + 1 )); NLABEL="n${NLNUM}"
 alive() { [ -f "$1" ] && ps -p "$(cat "$1" 2>/dev/null)" --no-headers >/dev/null 2>&1; }
 # ①发射器(dedupe:pidfile活体在轨则不重复挂)
