@@ -11828,3 +11828,20 @@ xm/hw全程零触碰(纯emulator+host);armed五发射器字节未动。bash -n�
 (F-Droid可达性/clipper与三路证伪API接续/browser适配余量)不编造;沉默蒸发课立法落地:裁决书不设期限
 不失效,未签项零风险默认,无一条目因沉默自动执行;签署区一行格式回复即生效。
 非决策项(files UI流/camera/亮度结构性)登记在案防混淆——纯工程或OEM结构性不占用户决策带宽。
+
+## §368 2026-12-15 夜 t4独立复核t1+t2:reassert修复全矩阵亲手复现pass,forensic捕获证据窗判词脆弱性(partial)并已部署保险(p3/similar-windscreen)
+
+### ①t1 reassert修复复核=PASS(字节级提取harness非复述,emulator-5554)
+- **负路径亲手复现**:屏On(agent power(2)真唤醒)+死端口19998→`REASSERT-FAIL oracle=ON want=OFF press=PRESS-ERR:ConnectionRefusedError ——补压一次`+`REASSERT-RETRY final=ON`——与t1判词逐字一致;
+- **基线对照独立重跑**:git 41b3856修复前字节同场景→**日志0行**——d2静默死亡原样复现,双吞(>/dev/null+except:pass)原文亲验;
+- **正路径①**:屏On+活agent→REASSERT-OK press=PRESS-OK,物理On→Off;**正路径②轮尾幂等**:已Off再压→OK且保持Off无toggle唤醒;
+- **armed/live判词grep亲验**:armed两脚本fire行=`nohup bash nightdogfood.v2.sh`相对路径——live字节,copy-on-arm仅护发射器sleep期,t1判词成立;
+- **oracle设计自洽性确认**:oracle_read走adb dumpsys SF不经agent——agent死亡时press败但oracle仍真,FAIL正确显影;
+- nit登记(非缺陷):agent死+屏全程已Off的窄缝下记REASSERT-OK但press=PRESS-ERR字段仍可见——收割预冻结第②步ps比对pid可捕,覆盖充分。
+### ②t2 forensic复核=PARTIAL(排除清单尽责pass,证据窗判词捕获脆弱性)
+- 排除清单抽查全命中:am_kill窗内仅com.android.settings(t2原文逐字)✓/lmkd=0✓/events覆盖12-13至今(2天+)✓/Agent.java System.exit仅存AGENT_STOP路径(336/340行stop标志)无idle-exit✓;
+- **★捕获(复核增值)**:「main buffer覆盖19h+,明早取证仍在窗」判词**速率敏感不实**——实测当前churn~304行/分≈18k行/h,buffer~88k行→覆盖仅~4.8h(直读最早行=17:26,非t2时的00:52);spam主源=FastPrintWriter栈迹+BtGatt扫描;**推论:死亡若发生在23:00,证据在~04:00前即被逐出,明早收割取证落空**;t2取证时的00:52覆盖不可证伪(彼时速率或低),但作为稳定性质呈现=脆弱判词;
+- **★捕获即修复**:已部署host侧连续logcat捕获保险——xm pid1227440→/tmp/xm-logcat-n5-capture.log,hw pid1227442→/tmp/hw-logcat-n5-capture.log(main+events+crash三buffer,设备侧纯只读流,20:10点火前部署零批次干扰);**明早收割证据链以此为准,buffer逐出不再致命**;清理方式:收割后kill两pid即灭,登记防误判为残留;
+- 死亡窗纠正(mtime=最后活动非死亡时刻)逻辑审查——成立,方法论增量正确。
+### 合规
+emulator实验与xm只读核验均在22:00前;xm零写(除agent power(2)唤醒emulator——**注意此为emulator非xm**);五发射器全程未触碰。
