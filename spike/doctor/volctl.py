@@ -37,18 +37,38 @@ def _playback_stop(serial):
     subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_MEDIA_STOP"],capture_output=True,timeout=8)
     subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_HOME"],capture_output=True,timeout=8)
 
-def adjust_to(serial, target_mv, max_presses=25):
-    """播放态键控调至目标streamVolume绝对值,返回(最终mv,压数)——压底/复原共用"""
+def adjust_to(serial, target_mv, max_presses=30):
+    """播放态键控调至目标streamVolume绝对值,返回(最终mv,压数)——压底/复原共用
+
+    xm方言洞修复(§357三解剖):
+    ①首发吞噬——MIUI音量面板隐藏时首压仅唤醒面板不调整(屏开屏关同构),
+      循环按复读自纠(吞噬压=零位移,不占收敛预算);
+    ②网格步进——xm键步进=10/150(16档网格),非网格值物理不可达;
+      目标值按实测步进snap到最近网格点,精确匹配才不会振荡
+      (§340"25压0注册"根因:22等非网格目标使!=循环在两侧网格点间振荡,净位移为零);
+    ③循环检测兜底——步进测量异常时防滑档振荡。hw步进=1全整数可达,同码兼容。"""
     mv, mx = read(serial)
-    if mv == target_mv:
+    if mv is None or mv == target_mv:
         return mv, 0  # 补款(n2夜):已在目标值=跳过播放仪式整个,真零接触
     _playback_start(serial)
-    presses = 0
+    presses = 0; step = None; seen = []
     while mv is not None and mv != target_mv and presses < max_presses:
         key = "KEYCODE_VOLUME_DOWN" if mv > target_mv else "KEYCODE_VOLUME_UP"
         subprocess.run(["adb","-s",serial,"shell","input","keyevent",key],capture_output=True,timeout=8)
-        presses += 1; time.sleep(0.4)
-        mv, mx = read(serial)
+        presses += 1; time.sleep(0.5)
+        new_mv, mx2 = read(serial)
+        if mx2: mx = mx2
+        if new_mv == mv:
+            continue  # 首发吞噬/键被吃掉——零位移不占收敛,但占presses防死循环
+        if step is None and new_mv is not None and mv is not None:
+            step = abs(new_mv - mv)
+            if step > 0 and target_mv % step != 0:
+                snapped = round(target_mv / step) * step
+                target_mv = max(0, min(snapped, mx if mx else snapped))  # 网格snap:非网格目标物理不可达
+        mv = new_mv
+        seen.append(mv)
+        if len(seen) > 6 and len(set(seen[-4:])) <= 2:
+            break  # 循环检测:后4读仅2值=振荡,断
     _playback_stop(serial)
     return mv, presses
 
