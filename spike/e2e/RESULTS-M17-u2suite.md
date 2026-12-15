@@ -11817,3 +11817,14 @@ xm/hw全程零触碰(纯emulator+host);armed五发射器字节未动。bash -n�
 ## §367 t2 agent死亡根因forensic:6.5有界阴性——五机制强排除(AMS/lmkd/native+java crash/自杀设计/adb传播),kernel OOM因dmesg selinux拒不可排除,best-fit=PowerKeeper清扫但「三夜同环境存活」反问使其存疑(2026-12-15)
 
 关键纠正:agent.log mtime 15:01:58只是最后活动非死亡时刻(idle不写日志),死亡窗=15:10-17:08;原log被复活覆写=证据灭失教训(复活前必cp登记);logcat覆盖19h+/events 2天+明早取证仍在窗。今夜风险画像:t1修复后REASSERT-FAIL使死亡显影最坏延迟一轮(~25min)非整批空转;收割第一刀预冻结四步(grep FAIL→pid比对→log mtime→候选清单归因纪律)。报告=spike/doctor/agent-death-forensic.md。
+
+## §366 2026-12-15 夜 t3 setup授权一页裁决书成稿(host纯文书零设备,p3/similar-windscreen)
+
+`docs/setup-authorization-verdict.md`——冻结清单覆盖缺口的用户决策项打包,五项决策行+三行非决策登记:
+①xm-Markor(~12题最大单块,附111「最高价值下一批」原文)②xm-clipper搭车(1题,附115与markor同根因)
+③xm-Chrome(browser3唯一路径,附115 chrome硬编码+题面字面锁定)④hw-Markor+clipper(双机另一半,默认xm-only先行)
+⑤xm播种许可(contacts2+files2通道前置,hw播种默认不同意不请求)。
+**事实纪律**:阻塞原因逐行引 ledger 附78/附111/附115+sota-positioning §④原文,三处不确定标「待核验」
+(F-Droid可达性/clipper与三路证伪API接续/browser适配余量)不编造;沉默蒸发课立法落地:裁决书不设期限
+不失效,未签项零风险默认,无一条目因沉默自动执行;签署区一行格式回复即生效。
+非决策项(files UI流/camera/亮度结构性)登记在案防混淆——纯工程或OEM结构性不占用户决策带宽。
