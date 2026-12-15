@@ -11714,3 +11714,7 @@ emulator agent活体(终态pid6129)。立法第八节两行入night-ops.md。
 否决竞态证死亡。三题分维度:检出30s+presses=2与d1/夜间一致(可复现性第二次阳性,n=6/6);
 压制维度账作废不引用。修复方向登记:reassert回读复读+梯子接线+agent存活哨兵——今夜n5同构
 暴露在案。ndjson第6行confound声明完整。独立报告spike/doctor/daymini-d2-report.md。
+
+## §362a t4 xm时钟漂移归因:当前零漂移(-2s=测量噪声内),今晨4h观察判测量伪影——全史仅开机1次校时无纠偏留痕,4h偏移机制上不可能存活;设备时戳误差预算重估±5s非小时级,agent.log mtime证据链反被加固(2026-12-15)
+
+epoch双端对比/auto_time=1/时区Asia-Shanghai正确/NTP~18h节律健康;排除清单:纠偏留痕缺席+直测否证;真实残余风险=NTP跳变非单调性(跨端对齐用host时戳纪律已在案)。附录A入daymini-d2-report.md。
