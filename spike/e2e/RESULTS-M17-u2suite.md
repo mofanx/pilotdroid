@@ -11639,7 +11639,7 @@ MATCH非空**56**/空集57/DIFF**52**/PD-NIE 20(诚实子集外履职)/DIFF-U2ER
 - `spike/doctor/xpath-fixtures/f1-f5`(emulator冻结UI树,f5为注明合成变体)
 - `spike/doctor/xpath-fixture-compare-report.md`(全报告含盲区诚实登记)
 
-## §358 白昼mini-batch建制+d1xm首簇:6/6全绿注入2/2双命中,跨stratum一致性首证据阳性(2026-12-15)
+## §358b 白昼mini-batch(原§358撞号t2,t6复核修复)建制+d1xm首簇:6/6全绿注入2/2双命中,跨stratum一致性首证据阳性(2026-12-15)
 
 stratum立法第七节落地(day-compressed永分立+confound三轴在案)。d1xm压缩簇(6轮×480s):
 6/6轮PASS全程panel=OFF;注入R3/R6双命中presses=2/2,检出31s/28s——与夜间27/28s分布一致,
@@ -11685,3 +11685,24 @@ bench副产品:dump p50=61ms/shot p50=148ms(xm白昼屏On,30样本/臂)——数
 五发射器procfs全活体(489858/489892/521866/521141/521172)+armed字节bash -n全syntax-OK+
 参数逐字符正确(n5/n5xm/n5hw三label错峰22:30/22:32/22:38/22:40);
 xm终态:**20/150+powerMode=Off+bt=1**+零实验残留——卧室合规,22:00前收官无悬念。
+
+## §361 t6独立交叉复核t2+t3:双lane核心判词复现pass,捕获L2复活判词过度声明+灾备三证(2026-12-15)
+
+**t2重启恢复链复核=partial-pass(核心pass+一处过度声明捕获)**:
+亲手复现adbdrestart两轮(unroot/root翻转制造真灾难):agent死亡2/2复现(2335→none/6078→none,
+连同t2原run累计3/3确定性✓)/forward全灭✓/复活884ms generation=1✓——核心判词全部成立。
+**捕获①**:t2判「L2梯子926ms透明复活=表现最佳一层」系n=1幸运时刻——我的首轮复现op=err
+(retry+restart双段EOF,885ms),agent虽拉起(pid5983)但HELLO撞就绪窗;settle后功能正常。
+**就绪窗竞态非L3专属,任何agent重拉路径(L2/L3)同构暴露**——t2补全项①(backoff重试~15行)
+处方正确且优先级应再上调。失败分布:3次真灾难中2次透明成功1次窗内失败(n小如实)。
+**捕获②(方法论)**:adb root非幂等——已root时零灾难,第二发意外成对照组(pid不变全绿)——
+灾难触发器必须核验实际发作,已立法第八节①。
+反射枚举独立复测:emulator(stock)capture族9命中+getPhysicalDisplay4命中✓/dash(HyperOS4)
+484行方法但capture=0+getPhysicalDisplay=0✓——跨代剥离判词复现成立(dash canon探针亲手push重跑)。
+**t3 xpath对拍复核=pass**:harness独立全跑190case,五类目计数与报告**逐字一致**
+(MATCH非空56/空集57/DIFF52/PD-NIE20/DIFF-U2ERR5);抽验3case手工对拍:f1B5根因①
+(class=ImageView实有3节点,u2命中3✓PD按tag名查必中0✓)/f1E7根因②方向成立/f2A1
+MATCH hits=1手工一致✓;加验f5合成fixture U+200B在场前提✓。
+**捕获③(会计)**:ledger §358撞号(t2与d1mini-batch双份)——已修复mini-batch条目为§358b。
+零波及终验:五发射器全活体/xm 20/150屏Off/forward 17933-4在场/私有server5999已杀清场/
+emulator agent活体(终态pid6129)。立法第八节两行入night-ops.md。
