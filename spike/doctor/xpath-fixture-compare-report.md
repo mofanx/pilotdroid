@@ -89,3 +89,47 @@ last()/attribute::/following::(非 sibling)全部 **fail-fast 于注册时**而�
 3. `^regex` shorthand(re:match 三 attr)未入集——冷门形态,残留盲区;
 4. ends-with 的 PD 实现正确性只验了命中侧,否定侧(不该命中时不误中)未专项;
 5. 空集一致 57 例的证据强度弱于非空——判词主体靠在 56 例非空一致+52 例可归因 DIFF 上。
+
+
+---
+
+## 六、修复后复跑(2026-12-15 午后 t2,同一 harness 同一 fixture)
+
+**判词反转:M3 验收线「xpath 对 u2 fixture 集一致」= PASS(有界,边界如实列)**
+
+| 类目 | 修复前 | 修复后 |
+|---|---|---|
+| MATCH(非空/空集) | 56/57 | **81/84 = 165** |
+| DIFF | 52 | **0——清零** |
+| PD-NIE | 20 | 20(设计内诚实子集外,不变) |
+| DIFF-U2ERR | 5 | 5(PD 反超 ends-with 族,不变) |
+
+### 四根因修复落点(全部 host 侧 compat/)
+1. **①class-as-tag**:u2shim `_u2ify_tree()`——`node` tag 重写为清洗后 class 值
+  (hierarchy 根不动/classless 保持 node,幂等)。**登记偏差**:class 属性保留未 pop
+  (u2 会 pop)——`//*[@class=...]` 在 PD 可命中在 u2 恒空,严格超集不伤主流一致性;
+2. **②根包含**:xpath_eval `descendant-all` 候选集 ctx 为 root 时含自身
+  (document-node 语义)——**附带深修**:发现 `@a='v'` 等值比较未区分 attr 缺失
+  (`_attr_val` 缺席返回空串致 `@text=''` 对根误判真),按 XPath 节点集比较语义修正
+  (缺失=false),lxml 权威对照 `//*[1]` 含根一致;
+3. **③shorthand attr 扩展**:裸文本三 attr 或(text+content-desc+resource-id),
+  `%` LIKE 三态两 attr(text+content-desc——u2 strict_xpath 原文即两 attr 非三,
+  晨间报告「三 attr」表述在此更正);`_xp_match` 同步;
+4. **④隐形字符 strip**:`[​-‏﻿]` 属性值层 strip(与 u2 XML 源 strip 效果等价,幂等)。
+
+### 方言破坏与随迁(诚实登记)
+- 旧 `//node` 写法自此与 u2 同义(classed 节点不再命中)——迁移保真优先;
+- 随迁面:python/tests/test_u2shim.py(TestXPathAxes 全类 `//node`→`//*`,
+  旧方言 node 本即\*等价物)+spike/e2e/test_parity_extra.py 三处;
+- `//*[1]` 含根致一枚位置谓词测试期望更新(lxml 对照 `['hierarchy','L','A','C']` 一致,
+  证明是旧期望过时非引擎错误);
+- **回归全绿:python/tests 100/100 passed**;夜批链零 xpath 触点=今夜 n5 零暴露。
+
+### 修复后残余边界(不过声明)
+1. u2 参照仍为语义复刻非真机 u2 server(同晨间声明);
+2. `/` 绝对路径起步(非 `//`)的根匹配仍含偏差(document-node child 语义未全实装)
+   ——fixture 未覆盖,残留盲区;
+3. u2 ends-with shorthand 的 content-desc 分支有 length 引用 bug(substring 用 @text 长度)
+   ——PD 实现为正确语义未复刻 bug,极端 case 下与 u2 真机或有分叉,fidelity-or-correctness 取舍登记;
+4. `^regex` shorthand(re:match)仍 NIE——冷门形态,与晨间一致;
+5. PD-NIE 20 case 边界不变(last()/position()/text()/attribute::/following:: 非 sibling)。

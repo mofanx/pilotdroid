@@ -121,7 +121,12 @@ def _primary(p):
         if p.peek() == "=":
             p.eat()
             v = _lit(p)
-            return lambda el: _attr_val(el, name) == v
+            # XPath节点集比较语义(t2根因②收尾):@a='v'在@a缺失时=false
+            # (空节点集无任何可等为真)——与!=的缺席语义对称,
+            # 否则not(@text='')对无text属性的根元素判假=根包含性修复白费。
+            # 注意:attr存在但为空串(text="")仍正确命中——get()is not None区分。
+            return lambda el: el.get(name) is not None \
+                and _attr_val(el, name) == v
         if p.peek() == "!" or p.peek() == "!=":
             p.eat()
             p.eat("=")  # '!' and '=' lex as separate tokens
@@ -288,7 +293,13 @@ def eval_xpath(root, expr):
             out = []
             for ctx in ctxs:
                 if axis == "descendant-all":
-                    cand = [e for e in ctx.iter() if e is not ctx]
+                    # document-node语义(t2根因②):xpath的`/`起于document node,
+                    # 其child即根元素——故`//*`在lxml/u2中包含hierarchy根。
+                    # 本引擎以root元素代理document node,仅当ctx为root时
+                    # 候选集须含ctx自身(等效根作为document node的child);
+                    # 嵌套ctx为真实元素,descendant-or-self/child语义本就不含自身。
+                    cand = list(ctx.iter()) if ctx is root else \
+                        [e for e in ctx.iter() if e is not ctx]
                 else:
                     cand = _axis_nodes(root, pmap, ctx, axis)
                 cand = [e for e in cand if tag in ("*", e.tag)]

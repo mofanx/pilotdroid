@@ -11718,3 +11718,27 @@ emulator agent活体(终态pid6129)。立法第八节两行入night-ops.md。
 ## §362a t4 xm时钟漂移归因:当前零漂移(-2s=测量噪声内),今晨4h观察判测量伪影——全史仅开机1次校时无纠偏留痕,4h偏移机制上不可能存活;设备时戳误差预算重估±5s非小时级,agent.log mtime证据链反被加固(2026-12-15)
 
 epoch双端对比/auto_time=1/时区Asia-Shanghai正确/NTP~18h节律健康;排除清单:纠偏留痕缺席+直测否证;真实残余风险=NTP跳变非单调性(跨端对齐用host时戳纪律已在案)。附录A入daymini-d2-report.md。
+
+## §363 2026-12-15 黄昏前 t2 xpath四根因修复:对拍DIFF清零(52→0),MATCH 113→165,python测试100/100全绿(p3/similar-windscreen)
+
+### 修复落点(host侧compat/,零真机接触)
+1. **①class-as-tag(迁移死刑级)**:u2shim新增`_u2ify_tree()`——node tag重写为清洗后class值,
+   `//android.widget.TextView`从此按u2主流语义命中;登记偏差:class属性保留未pop(严格超集);
+2. **②根包含**:descendant-all候选集root含自身(document-node语义)+**附带深修**:
+   `@a='v'`等值比较原未区分attr缺失(缺席返回空串),按XPath节点集比较语义修正——
+   不修此则根包含白修(根无text属性被误判`@text=''`为真);lxml对照`//*[1]`含根一致;
+3. **③shorthand**:裸文本三attr或(text+content-desc+resource-id),%LIKE两attr
+   (text+content-desc——**更正晨间报告**:u2 strict_xpath原文即两attr非三);_xp_match同步;
+4. **④隐形字符**:[\u200B-\u200F\uFEFF]属性值层strip(幂等)。
+
+### 对拍终跑(190case同harness同fixture)
+**DIFF 52→0清零;MATCH 113→165(非空56→81);PD-NIE 20不变(诚实边界);U2ERR 5不变(PD反超)**
+判词反转:**M3「xpath对u2 fixture集一致」=PASS(有界)**——残余边界五条如实入报告§六
+(/绝对路径根匹配偏差/u2 ends-with length bug未复刻/^regex仍NIE等)。
+
+### 方言破坏随迁+回归
+- `//node`旧方言与u2同义化——仓内随迁:test_u2shim.py(TestXPathAxes全类//node→//*,
+  旧方言node本即*等价物)+test_parity_extra.py三处;
+- `//*[1]`含根致位置谓词测试期望更新——lxml权威对照证明旧期望过时非引擎错误;
+- **python/tests 100/100 passed**(含新增3枚u2语义契约回归测试);夜批链零xpath触点=今夜n5零暴露;
+- SUPPORTED.md xpath行补记u2语义对齐+方言破坏登记。

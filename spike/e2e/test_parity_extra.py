@@ -154,12 +154,12 @@ def test_xpath_full_axes_real_device():
                   "/ancestor::*[@resource-id='android:id/list']").all()
     assert anc, "ancestor::*[@resource-id] found no list parent"
     # [n] positional predicate: first row of the main list
-    first = d.xpath("//node[@resource-id='android:id/list']"
+    first = d.xpath("//*[@resource-id='android:id/list']"
                     "/node[1]").all()
     assert first and first[0].get_text() == "Accessibility", (
         f"position[1] got {first[0].get_text() if first else None!r}")
     # t12 — `!=` predicate (was silent empty set: 'a!' lexed as name)
-    rest = d.xpath("//node[@resource-id='android:id/list']"
+    rest = d.xpath("//*[@resource-id='android:id/list']"
                    "/node[@text!='Accessibility']").all()
     rest_txt = [e.get_text() for e in rest]
     assert "Animation" in rest_txt and "Accessibility" not in rest_txt, (
@@ -190,8 +190,8 @@ def test_watcher_xpath_new_grammar_navigates():
         time.sleep(0.5)
     w = d.watcher
     w._rules.clear()
-    w.when("//node[@text='Accessibility' and @index] | "
-           "//node[@text='NoSuchX']").click()
+    w.when("//*[@text='Accessibility' and @index] | "
+           "//*[@text='NoSuchX']").click()
     w.start()
     try:
         deadline = time.time() + 12

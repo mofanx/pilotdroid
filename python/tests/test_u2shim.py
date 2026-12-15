@@ -341,10 +341,41 @@ class TestXPathLite(unittest.TestCase):
         self.assertEqual(len(u2shim._xp_eval(
             root, "//node[@text='App' or @text='Nope']")), 1)
         self.assertEqual(u2shim._xp_eval(
-            root, "//node[@text='App']/parent::node")[0]
+            root, "//node[@text='App']/parent::*")[0]
             .get("resource-id"), "android:id/list")
         self.assertEqual(len(u2shim._xp_eval(
             root, "//*[contains(@text,'App') and @bounds]")), 1)
+
+    def test_u2_semantics_class_as_tag(self):
+        # t2根因①:u2 PageSource语义——tag=class重写,//android.widget.X命中
+        root = ET.fromstring(self._XML)
+        self.assertEqual(len(u2shim._xp_eval(
+            root, "//android.widget.ListView")), 1)
+        # classless节点保持tag=node(u2 `or "node"`同语义)
+        self.assertEqual(len(u2shim._xp_eval(
+            root, "//node[@text='App']")), 1)
+        # //*根包含(t2根因②):hierarchy根元素计入
+        hits = u2shim._xp_eval(root, "//*")
+        self.assertTrue(any(h.tag == "hierarchy" for h in hits))
+
+    def test_u2_semantics_shorthand_attr_expansion(self):
+        # t2根因③:裸文本三attr或——resource-id精准命中也算
+        root = ET.fromstring(self._XML)
+        self.assertEqual(len(u2shim._xp_eval(root, "hello")), 1)  # text
+        # %LIKE两attr(text+content-desc):desc-only节点可命中
+        xml = ('<hierarchy><node text="" content-desc="Profile pic"'
+               ' class="android.widget.ImageView"/></hierarchy>')
+        r2 = ET.fromstring(xml)
+        self.assertEqual(len(u2shim._xp_eval(r2, "%Profile%")), 1)
+        self.assertEqual(len(u2shim._xp_eval(r2, "Profile pic")), 1)
+
+    def test_u2_semantics_invisible_char_strip(self):
+        # t2根因④:零宽字符strip——脏文本精确匹配不脱靶
+        xml = ('<hierarchy><node text="Net\u200bwork"'
+               ' class="android.widget.TextView"/></hierarchy>')
+        root = ET.fromstring(xml)
+        self.assertEqual(len(u2shim._xp_eval(
+            root, "//*[@text='Network']")), 1)
 
     def test_unsupported_axis_raises_nie(self):
         root = ET.fromstring(self._XML)
@@ -491,16 +522,16 @@ class TestXPathAxes(unittest.TestCase):
         return u2shim._xp_eval(ET.fromstring(self._XML), x)
 
     def test_positional_predicate(self):
-        hits = self._e("//node[@resource-id='android:id/list']/node[2]")
+        hits = self._e("//*[@resource-id='android:id/list']/*[2]")
         self.assertEqual(hits[0].get("text"), "B")
-        hits = self._e("//node[@resource-id='android:id/list']"
-                       "/node[@class='Button'][1]")
+        hits = self._e("//*[@resource-id='android:id/list']"
+                       "/*[@class='Button'][1]")
         self.assertEqual(hits[0].get("text"), "C")
         self.assertEqual(
-            self._e("//node[@resource-id='android:id/list']/node[9]"), [])
+            self._e("//*[@resource-id='android:id/list']/*[9]"), [])
 
     def test_descendant_position_is_per_parent(self):
-        # XPath spec: //node[n] = the nth node-child of EACH parent,
+        # XPath spec: //*[n] = the nth node-child of EACH parent,
         # not the nth of the flat descendant list (t12 defect B —
         # flat counting returned ['A'] instead of per-parent seconds).
         xml = ('<hierarchy>'
@@ -509,15 +540,17 @@ class TestXPathAxes(unittest.TestCase):
                '</hierarchy>')
         root = ET.fromstring(xml)
         got = [e.get("text") or e.get("class")
-               for e in u2shim._xp_eval(root, "//node[2]")]
+               for e in u2shim._xp_eval(root, "//*[2]")]
         self.assertEqual(got, ["B", "R", "D"])  # B(L's 2nd), R(root's
         # 2nd), D(R's 2nd) — flat doc-order would wrongly give ['A']
         got = [e.get("text") or e.get("class")
-               for e in u2shim._xp_eval(root, "//node[@text][2]")]
+               for e in u2shim._xp_eval(root, "//*[@text][2]")]
         self.assertEqual(got, ["B", "D"])  # tag+predicate filter first
         got = [e.get("text") or e.get("class")
-               for e in u2shim._xp_eval(root, "//node[1]")]
-        self.assertEqual(got, ["L", "A", "C"])
+               for e in u2shim._xp_eval(root, "//*[1]")]
+        # t2根因②后:hierarchy根作为document-node child计入position 1
+        # (lxml权威对照同结果['hierarchy','L','A','C'])——首元素None即根
+        self.assertEqual(got, [None, "L", "A", "C"])
 
     def test_neq_predicate(self):
         # t12 defect A: '!' was missing from the predicate lexer so
@@ -539,55 +572,55 @@ class TestXPathAxes(unittest.TestCase):
 
     def test_sibling_axes(self):
         got = [e.get("text") for e in
-               self._e("//node[@text='A']/following-sibling::*")]
+               self._e("//*[@text='A']/following-sibling::*")]
         self.assertEqual(got, ["B", "C"])
         got = [e.get("text") for e in
-               self._e("//node[@text='C']/preceding-sibling::*")]
+               self._e("//*[@text='C']/preceding-sibling::*")]
         self.assertEqual(got, ["A", "B"])
         # sibling axis with tag filter + position
-        got = self._e("//node[@text='A']"
-                      "/following-sibling::node[@text='C']")
+        got = self._e("//*[@text='A']"
+                      "/following-sibling::*[@text='C']")
         self.assertEqual(len(got), 1)
 
     def test_ancestor_parent_descendant(self):
-        anc = self._e("//node[@text='B']/ancestor::*")
+        anc = self._e("//*[@text='B']/ancestor::*")
         self.assertEqual([e.get("resource-id") or "hierarchy"
                           for e in anc],
                          ["android:id/list", "hierarchy"])
         self.assertEqual(self._e(
-            "//node[@text='B']/ancestor::node[@class='ListView']")
+            "//*[@text='B']/ancestor::*[@class='ListView']")
             [0].get("resource-id"), "android:id/list")
-        self.assertEqual(self._e("//node[@text='B']/parent::*")
+        self.assertEqual(self._e("//*[@text='B']/parent::*")
                          [0].get("class"), "ListView")
         self.assertEqual(len(self._e(
-            "//node[@class='ListView']/descendant::*")), 3)
+            "//*[@class='ListView']/descendant::*")), 3)
 
     def test_and_or_contains_not(self):
         self.assertEqual(len(self._e(
-            "//node[@text='A' and @clickable='true']")), 1)
+            "//*[@text='A' and @clickable='true']")), 1)
         self.assertEqual(len(self._e(
-            "//node[@text='A' and @clickable='false']")), 0)
+            "//*[@text='A' and @clickable='false']")), 0)
         self.assertEqual(len(self._e(
-            "//node[@text='A' or @text='C' or @text='Foot']")), 3)
+            "//*[@text='A' or @text='C' or @text='Foot']")), 3)
         self.assertEqual(len(self._e(
-            "//node[@index='0' or @index='1' and @text='B']")), 3)
+            "//*[@index='0' or @index='1' and @text='B']")), 3)
         self.assertEqual(len(self._e(
-            "//node[contains(@text,'o') and @clickable='true']")), 0)
+            "//*[contains(@text,'o') and @clickable='true']")), 0)
         self.assertEqual(len(self._e(
-            "//node[not(@clickable='true') and @text]")), 3)
+            "//*[not(@clickable='true') and @text]")), 3)
 
     def test_nested_path_and_union(self):
         self.assertEqual(len(self._e(
-            "//node[@class='ListView']//node[@text='C']")), 1)
+            "//*[@class='ListView']//*[@text='C']")), 1)
         self.assertEqual(len(self._e(
-            "//node[@text='A'] | //node[@text='Foot']")), 2)
+            "//*[@text='A'] | //*[@text='Foot']")), 2)
 
     def test_parent_x_match_new_predicates(self):
         # .parent(x) arg accepts single-step '//tag[preds]' forms now
         d = u2shim.Device.__new__(u2shim.Device)
         d.dump_hierarchy = lambda: self._XML
         p = d.xpath("B").parent(
-            "//node[@class='ListView' or @class='X']")
+            "//*[@class='ListView' or @class='X']")
         self.assertIsNotNone(p)
         self.assertEqual(p.info["resourceId"], "android:id/list")
 

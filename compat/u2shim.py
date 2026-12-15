@@ -1725,11 +1725,39 @@ _XP_CONTAINS_ABS = re.compile(
 _XP_RID = re.compile(r"^[\w.]+:[\w/]+$")
 
 
+
+_U2_INVISIBLE = __import__("re").compile(r"[\u200B-\u200F\uFEFF]")
+_U2_TAG_SANITIZE = __import__("re").compile(r"[^A-Za-z0-9_.-]")
+
+
+def _u2ify_tree(root):
+    """u2 PageSource 语义预处理(t2根因①④,幂等——每次_xp_eval入口重跑无副作用):
+    ①tag=class重写:u2把每个node的tag改写为class值(`//android.widget.TextView`
+      是u2用户主流写法,修复前在PD静默命中0=迁移死刑级)。仅重写tag=="node"的
+      元素(hierarchy根不动,与u2 `root.xpath("//node")`迭代域一致);
+      class缺失/清洗后为空则保持"node"(u2 `or "node"`同语义)。
+      **登记偏差**:u2会pop掉class属性,本实现保留——`//*[@class=...]`在u2
+      恒空集、在PD可命中(严格超集,不影响u2主流写法一致性);
+      幂等性依据:重写后tag非"node"不再入重写域,classless节点重写为"node"=无操作。
+    ④隐形字符strip:u2对XML源strip [\u200B-\u200F\uFEFF](零宽字符族,
+      真实ROM脏文本),本实现在属性值层同集strip(效果对匹配等价,幂等)。
+    方言破坏登记:PD既有`//node`写法自此与u2同义(几乎恒空)——迁移保真优先,
+    仓内三处parity测试已随迁`//*`。"""
+    for el in root.iter():
+        if el.tag == "node":
+            cls = el.get("class") or ""
+            el.tag = _U2_TAG_SANITIZE.sub("", cls) or "node"
+        for k, v in list(el.attrib.items()):
+            if _U2_INVISIBLE.search(v):
+                el.attrib[k] = _U2_INVISIBLE.sub("", v)
+
+
 def _xp_eval(root, x):
     """Evaluate a u2 xpath-ish expression against an ET root →
     [Element]. Shorthand: text / %contains% / @resource-id / bare
     pkg:id/name; `//` ElementPath subset + contains(). Anything the
     subset can't express raises NotImplementedError."""
+    _u2ify_tree(root)
     if x.startswith("%") or x.endswith("%"):
         # u2 SQL-LIKE: %v%=contains, %v=endswith, v%=startswith
         v = x.strip("%")
@@ -1742,7 +1770,10 @@ def _xp_eval(root, x):
             ok = lambda t: t.endswith(v)
         else:
             ok = lambda t: t.startswith(v)
-        return [e for e in root.iter() if ok(e.get("text") or "")]
+        # u2 strict_xpath两attr语义(t2根因③):%LIKE三态都扫@text+@content-desc
+        # (resource-id不在内——u2原文如此,非三attr)
+        return [e for e in root.iter()
+                if ok(e.get("text") or "") or ok(e.get("content-desc") or "")]
     if x.startswith("@"):
         x = f".//*[@resource-id='{x[1:]}']"
     elif x.startswith("//"):
@@ -1750,7 +1781,9 @@ def _xp_eval(root, x):
     elif _XP_RID.match(x):
         x = f".//*[@resource-id='{x}']"
     elif not x.startswith((".", "(")):
-        x = f".//*[@text='{x}']"
+        # u2 strict_xpath三attr或(t2根因③):裸文本=@text/@content-desc/@resource-id
+        x = (f".//*[@text='{x}' or @content-desc='{x}'"
+             f" or @resource-id='{x}']")
     try:
         return eval_xpath(root, x)
     except _NIE as e:
@@ -1766,10 +1799,13 @@ def _xp_match(el, x):
         v = x.strip("%")
         if not v:
             return False
-        t = el.get("text") or ""
+        # 与_xp_eval同语义(t2根因③):%LIKE扫@text+@content-desc两attr
+        ts = (el.get("text") or "", el.get("content-desc") or "")
         if x.startswith("%") and x.endswith("%"):
-            return v in t
-        return t.endswith(v) if x.startswith("%") else t.startswith(v)
+            return any(v in t for t in ts)
+        if x.startswith("%"):
+            return any(t.endswith(v) for t in ts)
+        return any(t.startswith(v) for t in ts)
     if x.startswith("@"):
         return el.get("resource-id") == x[1:]
     if _XP_RID.match(x):
@@ -1794,7 +1830,8 @@ def _xp_match(el, x):
             pass
         raise NotImplementedError(
             f"u2shim: ancestor match {x!r} unsupported")
-    return el.get("text") == x
+    # 与_xp_eval同语义(t2根因③):裸文本三attr或
+    return x in (el.get("text"), el.get("content-desc"), el.get("resource-id"))
 
 
 class _Toast:
