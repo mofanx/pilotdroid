@@ -11430,3 +11430,20 @@ copy-on-arm冻结于编前字节——n5 armed副本不含PD_RENEW=1,纯契约�
 门控改「PD_RENEW=1 OR IGNITE落22:00-23:30窗内(de facto真夜证据)」,三分支干跑PASS;
 runner非copy-on-arm fire时读仓库当前字节,今夜n5即携带全部三刀+补丁。
 课:copy-on-arm的腐蚀免疫代价是编前字节冻结——发射器契约类变更必须考虑在轨armed副本的兼容窗。
+
+## §352 t3独立复核t1数据lane:六项全验+捕获note残留一处(p2,2026-12-15)
+
+### 复核判词逐项
+①归档字节:四份日志md5+行数与/tmp源全一致(xm24行/hw24行/注入各3行)——**pass**;
+②ndjson复算对账:轮数/panel/noise/检出延迟27s/28s/presses=2双机全部复算命中;
+  failures口径=rounds-off_samples(keeper屏保失败轮,schema自n1一贯)双机数字与源日志一致——**pass**;
+  ★捕获:note字段硬编码「纯被动夜」与tier=induced-injection同行矛盾(t1修tier未及note,
+  脚本残留)——已修脚本tier条件化+两行ndjson叙事注记更正(测量零改动audit trail在);
+③n5矩阵ps级亲手核验:ignite pid489858/inject pid489892双活体(etime16h与今晨挂轨一致),
+  22:30/22:32时刻/watch路径/rounds4,8,12/spec arm=True全命中;inject armed副本字节与仓库一致✓,
+  ignite副本差异仅PD_RENEW行(已知兼容窗,OR闸覆盖,§351⑥在册)——**pass**;
+④hw音量亲手复读streamVolume:6=6/15用户原态——**pass**;
+⑤立法四行原文核验night-ops.md第六节四条款全部在档文意正确——**pass**;
+⑥电池零回归:xm100%/hw79%与晨读一致——**pass**。
+方法论增量:复核发现「修tier字段时叙事note字段被遗漏」——同row多字段一致性也是复核维度,
+字段级一致性检查应入复核清单(与t6「覆盖维度与代码路径同阶」同族)。

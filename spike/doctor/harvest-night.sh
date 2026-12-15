@@ -90,7 +90,7 @@ for _f in _g.glob("/tmp/inject-noise-%s*.log" % label):
 row = {"date": date, "device": dev, "done": DONE_FLAG, "trials": trials, "failures": fails, "off_samples": offs,
        "on_samples": trials-offs, "tier": tier, "noise_events": noise,
        "interval_s": 1500, "cluster_id": label,
-       "note": "纯被动夜(用户注入授权未达)——无keeper桶产出,回归价值+活跃态桶样本" if DONE_FLAG else "中断夜:批次死亡/未完静止>40min,部分数据如实记账——中断本身入基建账不归因产品"}
+       "note": (("诱发夜:注入臂开火keeper桶产出——三题判词见harvest报告" if tier == "induced-injection" else "纯被动夜(用户注入授权未达)——无keeper桶产出,回归价值+活跃态桶样本") if DONE_FLAG else "中断夜:批次死亡/未完静止>40min,部分数据如实记账——中断本身入基建账不归因产品")}
 open(path,"a").write(json.dumps(row, ensure_ascii=False)+"\n")
 print("ndjson落账:", json.dumps(row, ensure_ascii=False)[:80])
 PYEOF
