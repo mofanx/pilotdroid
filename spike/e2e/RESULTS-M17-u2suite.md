@@ -11646,3 +11646,42 @@ stratum立法第七节落地(day-compressed永分立+confound三轴在案)。d1x
 跨stratum首发稳健性证据方向阳性(n=4累计presses全为2)。timeout二刀白昼窗零ABORT。
 bench副产品:dump p50=61ms/shot p50=148ms(xm白昼屏On,30样本/臂)——数值低于10×历史叙事
 但跨基线不可直比,登记趋势门数据点。xm终态20/150屏Off零残留。独立报告spike/doctor/daymini-d1-report.md。
+
+## §360 2026-12-15 午后 t5交叉复核:t1+t4双lane判词pass+捕获doze输入冻结级异常(已修复硬化)+n5零波及终验(p3/similar-windscreen)
+
+### ①t1方言洞复核:pass(全部亲手重测非复述)
+- **网格步进10/150独立复测**:20→DOWN四压序列20→20→10→0——deltas=[吞,-10,-10,0clamped],
+  首发吞噬+步进10双判词成立;**屏关态全程powerMode=Off**(零光污染判词复证);
+- **snap行为亲手复测**:adjust_to(18)→final=20 presses=3——与t1报告数值逐字一致;
+- **round-trip回归**:adjust_to(30)→30 presses=2/adjust_to(20)→20 presses=2精确往返;
+- 结论:§340翻案判词(网格振荡非注册不灵)独立复核成立。
+
+### ②t4 mini-batch复核:pass(ndjson亲手复算+隔离逐字符)
+- **ndjson第5行亲手复算全命中**:检出延迟31s/28s(1797315276-245/1797316915-887)✓、
+  轮周期[543,545,552,543,544]⊂声明543-552✓、注入间距1642s≈3轮周期和1640s相位一致✓、
+  尾轮→DONE=481s结构尾巴✓、noise_events=2/trials=6/failures=0与源日志逐行对账✓;
+- **stratum立法原文在档**(night-ops.md第七节五条:永分立/工况包络/confound三轴/d系label/22:00硬收官);
+- **隔离性逐字符核验**:d1日志`nightdogfood-ba0d-d1.log`vs n5`nightdogfood-ba0d-n5.log`无碰撞;
+  inject显式watch路径无glob;harvest显式label构造无glob;deadman glob`*-n*`不匹配`ba0d-d1`(无`-n`子串)✓;
+  renew-night label白名单`n[0-9]+`形态,d1xm永不被续期误纳✓;d1进程零残留✓。
+
+### ③捕获异常(独立深挖,复核本职之外的真发现):xm深doze输入冻结
+- **实证链**:xm plugged(USB powered)+stayOn=15却mWakefulness=**Dozing**——
+  该态下`input keyevent`音量键**无限期悬挂**(input二进制WAIT_FOR_RESULT等不到dispatch),
+  host超时强杀后device侧遗留orphan app_process(pid30480,已清除);
+- **分野判定**:WAKEUP(224)不受阻(0.1s返回,醒键穿透doze过滤器);关屏+Awake态音量键0.2s正常——
+  **冻结绑定深doze非屏关**,夜批关屏测量语义不受此影响;
+- **n5波及面评估:xm链不暴露**——runner电源控制走agent路径(power(0/2)非shell input),
+  音量restore有zero-touch短路(20/150不变则零按键),正常路径无需input keyevent;
+  hw哨兵低危(hw同刻实测mWakefulness=Awake,stay-awake在hw履职——与xm形成第二次倒置实证:
+  xm stayOn=15反dozing,hw stayOn=7反Awake,p1倒置观察加重);
+- **修复(volctl硬化,捕获即修复)**:四处keyevent调用收敛至`_keyevent()`helper——
+  TimeoutExpired按零位移处理继续收敛(max_presses兜底防死循环),正常路径语义零变化;
+  round-trip回归实测pass。**诚实登记:volctl非copy-on-arm嵌入,此修复今夜22:32即live**——
+  收益(哨兵在doze态优雅降级非crash)与风险(新代码首夜生产)同在,评判为净正;
+- **残留清零**:orphan pid30480已kill(防冻结事件未来随机冲洗进夜批),播放零残留,bt=1。
+
+### ④n5零波及终验(复核收官态)
+五发射器procfs全活体(489858/489892/521866/521141/521172)+armed字节bash -n全syntax-OK+
+参数逐字符正确(n5/n5xm/n5hw三label错峰22:30/22:32/22:38/22:40);
+xm终态:**20/150+powerMode=Off+bt=1**+零实验残留——卧室合规,22:00前收官无悬念。

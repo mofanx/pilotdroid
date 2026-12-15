@@ -16,6 +16,18 @@ def read(serial):
     if not (mx and sv): return None, None
     return int(sv.group(1)), int(mx.group(1))
 
+
+def _keyevent(serial, key, timeout=8):
+    """input keyevent带冻结免疫——深doze态input二进制无限阻塞(2026-12-15 t5复核实证:
+    xm plugged+stayOn=15仍入Dozing,音量键WAIT_FOR_RESULT永远等不到dispatch=悬挂,
+    host超时强杀后device侧遗留orphan app_process)。超时按零位移处理继续收敛循环,
+    由max_presses兜底防死循环——正常路径语义零变化。"""
+    try:
+        subprocess.run(["adb","-s",serial,"shell","input","keyevent",key],capture_output=True,timeout=timeout)
+        return True
+    except subprocess.TimeoutExpired:
+        return False
+
 def _playback_start(serial):
     wavcache = "/tmp/disc_silence.wav"
     if not os.path.exists(wavcache):
@@ -30,12 +42,12 @@ def _playback_start(serial):
     time.sleep(2.5)
     # 补款(n2夜实证):am start复用activity不重播=session空=音量键落空(EMUI上行25压1中根因)
     # ——显式MEDIA_PLAY确保播放态激活;wav本身静默,补播零噪声
-    subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_MEDIA_PLAY"],capture_output=True,timeout=8)
+    _keyevent(serial, "KEYCODE_MEDIA_PLAY")
     time.sleep(0.8)
 
 def _playback_stop(serial):
-    subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_MEDIA_STOP"],capture_output=True,timeout=8)
-    subprocess.run(["adb","-s",serial,"shell","input","keyevent","KEYCODE_HOME"],capture_output=True,timeout=8)
+    _keyevent(serial, "KEYCODE_MEDIA_STOP")
+    _keyevent(serial, "KEYCODE_HOME")
 
 def adjust_to(serial, target_mv, max_presses=30):
     """播放态键控调至目标streamVolume绝对值,返回(最终mv,压数)——压底/复原共用
@@ -54,7 +66,7 @@ def adjust_to(serial, target_mv, max_presses=30):
     presses = 0; step = None; seen = []
     while mv is not None and mv != target_mv and presses < max_presses:
         key = "KEYCODE_VOLUME_DOWN" if mv > target_mv else "KEYCODE_VOLUME_UP"
-        subprocess.run(["adb","-s",serial,"shell","input","keyevent",key],capture_output=True,timeout=8)
+        _keyevent(serial, key)
         presses += 1; time.sleep(0.5)
         new_mv, mx2 = read(serial)
         if mx2: mx = mx2
