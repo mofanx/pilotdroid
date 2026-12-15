@@ -11849,3 +11849,13 @@ emulator实验与xm只读核验均在22:00前;xm零写(除agent power(2)唤醒em
 ## §368 t5独立复核t3裁决书:pass-带三处引用修正——逐字核对5/5行,clipboard「三路证伪」/files-contacts播种链/browser锁定均verbatim命中,camera引用附78→附82修正+Markor「免疫分裂」原文复原+clipper开源性质无证补标(2026-12-15)
 
 复核方法:五行决策+三行非决策全部回查ledger原文。verbatim命中:tasks.py:139「pilotdroid无剪贴板能力(三路证伪在档)」逐字一致;附111 files「adb push平凡可行」/contacts「content provider播种链」/browser「锁chrome+task.html+file://行为不定」逐字一致;15/32口径一致。捕获修正三处:①camera「绑Pixel包名」最强原文在附82非附78(附78为OEM锁定+Pixel6硬编码分裂证据),已改双引;②Markor引述「UI一致」系漂移,原文「免疫分裂」已复原;③clipper「开源helper」仓内无证(上游GCS拉取),已改中性+补实装核验标记,联动修Chrome行比较对象。可签字性评估pass:五行四列自足(做什么/风险/覆盖/默认建议),沉默零风险默认+一行签署格式,用户无需第二份文件可决策;唯一阅读阻力=附82/附111等节号对用户是黑话但不影响决策本身。t3事实纪律整体高质量,捕获均为引用精度非方向错误。
+
+## §369 t6点火前终审(21:50:01执行,墙钟合规):**GO**——五发射器活体/armed×5语法/双机状态/端口零内战全绿,22:30点火无障碍(2026-12-15)
+
+执行方式:21:50墙钟硬约束遵守——20:10挂轨定时器(pid1233199)自动执行非提前偷跑,结果文件/tmp/final-audit-n5-result.txt。核验明细:
+①五发射器procfs全活体etimes与晨间挂轨吻合(xm 50285/50284s≈07:51挂轨,hw 48374/48373/48324s≈08:23挂轨),普查无非标畸形;
+②armed×5 bash -n全过(含hw-volpress-n5.sh);
+③xm:SF powerMode=Off+vol 20/150+agent pid8031+forward17934绑ba0d072d+HELLO ok;
+④hw:vol 2/15压底+powerMode=Off+agent pid31249+forward17933+HELLO ok+电量78%;
+⑤host零实验残留/端口无内战(emulator未侵占17933/17934)/t4 logcat捕获保险×2活体。
+异常=零,无处置动作。go判词:今夜22:30 xm/22:38 hw点火矩阵完整,reassert修复live+backoff已入+logcat保险在轨——五重首考+keeper三题全部前置条件满足。
