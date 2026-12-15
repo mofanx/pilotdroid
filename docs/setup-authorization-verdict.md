@@ -11,20 +11,20 @@
 ### ① xm 安装 Markor(F-Droid 开源便签 app)——最高价值单块
 - **要您做什么**:什么都不用做——授权即可,我们从 F-Droid 拉 APK 在 xm(专用测试机)安装;
 - **风险**:xm 是专用测试机,Markor 为 F-Droid 开源 app,测试在其**app 私有域**创建/删除笔记文件,不触碰其他数据;卸载即无痕;
-- **解锁覆盖**:**Markor 族 ~12 题的 xm 半幅**(ledger 附111:同 APK 跨 OEM UI 一致=「最高价值下一批」原文)——单块最大;
+- **解锁覆盖**:**Markor 族 ~12 题的 xm 半幅**(ledger 附111:同 APK 跨 OEM 免疫分裂=「最高价值下一批」原文)——单块最大;
 - **默认建议**:**同意**;
 - ⚠️ 待核验一行:APK 获取需访问 F-Droid——网络可达性执行时首验,不可达则回报换源不擅自行动。
 
 ### ② xm 安装 clipper helper(同批搭车)
 - **要您做什么**:同上,纯授权;
-- **风险**:与①同类,开源 helper app,xm 专用机;
+- **风险**:与①同类,小型 helper app,xm 专用机;(开源性质仓内无证,上游自 GCS 拉取——实装时核验来源如实登记)
 - **解锁覆盖**:**CopyToClipboard 1 题 xm 半幅**(附115 精确化:非结构不可行,系 harness app 安装通道未授权——与 markor 同根因);
 - **默认建议**:**同意**(与①同批安装,边际成本近零);
 - ⚠️ 待核验一行:tasks.py 在案「pilotdroid 无剪贴板能力三路证伪」指 agent 自身 clipboard API——上游题走 clipper app 意图链,两者是否接得上,**实装首题时核验**,接不上则该题如实维持 defer 不粉饰。
 
 ### ③ xm 安装 Chrome(browser3 唯一解锁路径)
 - **要您做什么**:授权在 xm 安装 Google Chrome;
-- **风险**:Chrome 为 Google 闭源 app——与①②的开源性质不同,如实声明;xm 专用机无个人数据 exposure;获取渠道(Play/APK)执行时定;
+- **风险**:Chrome 为 Google 闭源 app——与①的 F-Droid 开源性质不同,如实声明;xm 专用机无个人数据 exposure;获取渠道(Play/APK)执行时定;
 - **解锁覆盖**:**Browser 族 3 题 xm 半幅**(附115:上游 `app_names=['chrome']` 硬编码+题面字面 "open it with Chrome"——**OEM 浏览器替代会破坏 validator 语义,安装真 Chrome 是唯一路径**);
 - **默认建议**:**xm-only 同意**;
 - ⚠️ 待核验一行:附111 另注「task.html 播种+file:// 行为不定」——装 Chrome 解锁的是**通道**,题面适配仍有工程余量,不承诺装完即全绿。
@@ -46,7 +46,7 @@
 | 族 | 阻塞性质(在案原文) | 处置 |
 |---|---|---|
 | files2 UI 流 | 「filemanager UI 流 OEM 方差大,M 级体量」(附111) | 工程排期,首题时间标定后承诺 |
-| camera2 | 「validator 文件语义可适配但 UI 方差」(附111)+上游绑 Pixel 包名(附78) | 工程适配,无授权需求 |
+| camera2 | 「validator 文件语义可适配但 UI 方差」(附111)+上游绑 Pixel 包名(附82;附78另载camera2包名OEM锁定+device_constants硬编码Pixel6) | 工程适配,无授权需求 |
 | 亮度/结构 3-4 题 | OEM 结构性(sota-positioning §④) | **任何 agent 都撞,永久归因样本非缺陷** |
 
 ## 签署区
