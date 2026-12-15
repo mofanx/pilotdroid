@@ -11424,3 +11424,9 @@ renew-night.sh端到端dedupe(假pidfile占轨法零实弹):发射器+注入器�
 xm-lane门控两分支(hw serial skip/非夜label skip)✓;label抽取三态(n3→n3/n3hw→空/无label→空)✓。
 n5矩阵不受影响性:armed发射器fire时读仓库runner/injector当前字节——三刀今夜22:30即生效,
 无需重新挂轨(此免换轨特性本身=copy-on-arm设计的第一次正收益)。
+
+### ⑥errata-自捕获:自续门控OR窗补丁(41b3856)
+copy-on-arm冻结于编前字节——n5 armed副本不含PD_RENEW=1,纯契约门控今夜必断续(n6再蒸发讽刺剧本)。
+门控改「PD_RENEW=1 OR IGNITE落22:00-23:30窗内(de facto真夜证据)」,三分支干跑PASS;
+runner非copy-on-arm fire时读仓库当前字节,今夜n5即携带全部三刀+补丁。
+课:copy-on-arm的腐蚀免疫代价是编前字节冻结——发射器契约类变更必须考虑在轨armed副本的兼容窗。
