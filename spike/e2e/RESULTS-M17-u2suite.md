@@ -11813,3 +11813,7 @@ wakefulness/display mState判panel,误报陷阱已示众**。登记为复核方�
 | 正路径②轮尾态 | 屏已Off+活agent | REASSERT-OK,屏保持Off无toggle唤醒✓ |
 
 xm/hw全程零触碰(纯emulator+host);armed五发射器字节未动。bash -n语法✓。
+
+## §367 t2 agent死亡根因forensic:6.5有界阴性——五机制强排除(AMS/lmkd/native+java crash/自杀设计/adb传播),kernel OOM因dmesg selinux拒不可排除,best-fit=PowerKeeper清扫但「三夜同环境存活」反问使其存疑(2026-12-15)
+
+关键纠正:agent.log mtime 15:01:58只是最后活动非死亡时刻(idle不写日志),死亡窗=15:10-17:08;原log被复活覆写=证据灭失教训(复活前必cp登记);logcat覆盖19h+/events 2天+明早取证仍在窗。今夜风险画像:t1修复后REASSERT-FAIL使死亡显影最坏延迟一轮(~25min)非整批空转;收割第一刀预冻结四步(grep FAIL→pid比对→log mtime→候选清单归因纪律)。报告=spike/doctor/agent-death-forensic.md。
