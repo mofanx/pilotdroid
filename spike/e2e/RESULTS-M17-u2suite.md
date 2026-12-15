@@ -11638,3 +11638,11 @@ MATCH非空**56**/空集57/DIFF**52**/PD-NIE 20(诚实子集外履职)/DIFF-U2ER
 - `spike/doctor/xpath-fixture-compare.py`(可复跑对拍harness,归因分类内建)
 - `spike/doctor/xpath-fixtures/f1-f5`(emulator冻结UI树,f5为注明合成变体)
 - `spike/doctor/xpath-fixture-compare-report.md`(全报告含盲区诚实登记)
+
+## §358 白昼mini-batch建制+d1xm首簇:6/6全绿注入2/2双命中,跨stratum一致性首证据阳性(2026-12-15)
+
+stratum立法第七节落地(day-compressed永分立+confound三轴在案)。d1xm压缩簇(6轮×480s):
+6/6轮PASS全程panel=OFF;注入R3/R6双命中presses=2/2,检出31s/28s——与夜间27/28s分布一致,
+跨stratum首发稳健性证据方向阳性(n=4累计presses全为2)。timeout二刀白昼窗零ABORT。
+bench副产品:dump p50=61ms/shot p50=148ms(xm白昼屏On,30样本/臂)——数值低于10×历史叙事
+但跨基线不可直比,登记趋势门数据点。xm终态20/150屏Off零残留。独立报告spike/doctor/daymini-d1-report.md。
