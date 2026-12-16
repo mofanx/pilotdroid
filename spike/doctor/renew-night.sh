@@ -13,9 +13,17 @@ SHORT=${SER:0:4}
 case "$CLABEL" in n[0-9]) ;; n[0-9][0-9]) ;; n[0-9][0-9][0-9]) ;; *) echo "- 续期: label=$CLABEL非纯数字夜编号形态(skip,算术暴毙防御)" >> "$REPORT"; exit 0;; esac
 NLNUM=$(( ${CLABEL#n} + 1 )); NLABEL="n${NLNUM}"
 alive() { [ -f "$1" ] && ps -p "$(cat "$1" 2>/dev/null)" --no-headers >/dev/null 2>&1; }
+# 下一夜点火日期推导(§370 n6xm注入器当夜误燃归因):续期在22:30:xx点火时刻执行时,
+# 当夜22:32仍在未来→裸时刻传参致注入器当夜误燃24h提前暴毙。必须与ignite同逻辑取
+# 「下一个严格未来22:30」的日期,注入器与该日期绑定——两条caller路径(点火时刻/收割晨间)同构正确
+TGT=$(date -d "22:30" +%s); NOWE=$(date +%s)
+[ "$TGT" -le "$NOWE" ] && TGT=$(date -d "tomorrow 22:30" +%s)
+FIREDATE=$(date -d @$TGT +%F)
+# env -u PD_ARMED_COPY(§370 copy泄漏归因):armed副本export的PD_ARMED_COPY=1经批次runner
+# 继承进续期子进程,致下一代发射器跳过copy-on-arm裸读repo字节——必须擦除后传承
 # ①发射器(dedupe:pidfile活体在轨则不重复挂)
 if ! alive /tmp/ignite-${NLABEL}.pid; then
-  nohup bash "$REPO/spike/doctor/ignite-night.sh" "$NLABEL" "$SER" "$ROUNDS_EXP" "$IV" >/dev/null 2>&1 &
+  nohup env -u PD_ARMED_COPY bash "$REPO/spike/doctor/ignite-night.sh" "$NLABEL" "$SER" "$ROUNDS_EXP" "$IV" >/dev/null 2>&1 &
   echo "- 续期: ${NLABEL}发射器已挂轨(pid=$!,22:30自动点火,caller=$(basename $0))" >> "$REPORT"
 else
   echo "- 续期: ${NLABEL}发射器已在轨,不重复挂" >> "$REPORT"
@@ -28,8 +36,8 @@ except Exception: print(False)" 2>/dev/null)
 if [ "$XM_ARM" = "True" ]; then
   if ! alive /tmp/inject-${NLABEL}xm.pid; then
     WATCH=/tmp/nightdogfood-${SHORT}-${NLABEL}.log
-    nohup bash "$REPO/spike/doctor/inject-companion.sh" "${NLABEL}xm" "$SER" 22:32 "$WATCH" 4,8,12 "$IV" >/dev/null 2>&1 &
-    echo "- 续期: ${NLABEL}xm注入器伴随已挂轨(22:32,授权arm=True,spec=$(basename "$LATEST_SPEC"))" >> "$REPORT"
+    nohup env -u PD_ARMED_COPY bash "$REPO/spike/doctor/inject-companion.sh" "${NLABEL}xm" "$SER" "$FIREDATE 22:32" "$WATCH" 4,8,12 "$IV" >/dev/null 2>&1 &
+    echo "- 续期: ${NLABEL}xm注入器伴随已挂轨($FIREDATE 22:32,授权arm=True,spec=$(basename "$LATEST_SPEC"))" >> "$REPORT"
   else
     echo "- 续期: ${NLABEL}xm注入器伴随已在轨,不重复挂" >> "$REPORT"
   fi

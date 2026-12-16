@@ -11859,3 +11859,27 @@ emulator实验与xm只读核验均在22:00前;xm零写(除agent power(2)唤醒em
 ④hw:vol 2/15压底+powerMode=Off+agent pid31249+forward17933+HELLO ok+电量78%;
 ⑤host零实验残留/端口无内战(emulator未侵占17933/17934)/t4 logcat捕获保险×2活体。
 异常=零,无处置动作。go判词:今夜22:30 xm/22:38 hw点火矩阵完整,reassert修复live+backoff已入+logcat保险在轨——五重首考+keeper三题全部前置条件满足。
+
+## §370 n5 xm臂收割(t1):**16/16全绿+keeper三题史上首个全中夜+五重首考xm侧全PASS**;runner自续首考partial-fail——双集成缝捕获已修复补挂,n6xm矩阵今夜在轨(2026-12-16)
+
+### 批次总判
+NIGHTDOGFOOD-DONE rounds=16(epoch 1797370168=05:29收官),bt/ocr/cargo 16/16全绿,轮间隔1569-1577s正则,vol全程20/150,panel=OFF全轮次。RESTORE-OK oracle=ON+VOL-RESTORE 20/150。
+
+### 预冻结四步判读(§367顺序严格执行)
+①grep REASSERT-FAIL=**零命中**(19/19 REASSERT-OK);②ps比对:**pid8031活体PPID=1,与点火前终审同一pid**;③agent.log路径不存在(agent无写日志设计,session零异常);④无需forensic——**agent存活整夜**,logcat捕获保险未被动用(93MB产物留存/tmp/xm-logcat-n5-capture.log,捕获进程1227440已kill清理登记)。终证HELLO ok ver=0.7.8。**PowerKeeper反问权重正式加强:同环境含噪声注入夜agent全程存活,d2死亡事件的PowerKeeper best-fit进一步稀释,根因仍为未归因阳性事件在册**。
+
+### keeper三题xm侧判词
+1. **注入精度**:R4/R8/R12 **史上首次全中**(INJECT final=On×3,presses=2/2/2)——timeout二刀生产首考**PASS**(n3时R8/R12结构性脱靶已根治);
+2. **检出延迟**:32/32/31s——与n3(27/28s)及白昼stratum(31/28/30s)分布一致,**跨stratum可复现性第三次阳性**;
+3. **重断言压数**:presses=2/2/2,3次噪声事件全部压制回Off。
+ndjson第7行已入账(cluster_id=n5,noise_events=3,off_samples=16)。
+
+### 五重首考xm侧逐题
+1. timeout二刀端到端:**PASS**(三点全中,见上);
+2. 轮尾重断言生产首考:**PASS**——曝光窗R4=34s/R8=35s/R12=34s vs 基线最长1500s,**压缩~44倍**,远优于300s(5min)判词目标;
+3. reassert可见性首考:**PASS**——19/19 REASSERT-OK(16轮尾+3噪声事件),每轮自证仪器活着,与d2静默空转(0行)形成生死对照;
+4. runner自续:**partial-fail,双集成缝捕获(详下)**;
+5. logcat保险:在轨未启用(agent未死),已合规清理。
+
+### runner自续首考partial-fail:双集成缝归因+修复
+**缝①注入器当夜误燃(24h提前暴毙)**:renew-night.sh在n5点火时刻(22:30:18)挂轨n6xm注入器,裸传"22:32"——当夜22:32距挂轨仅102s仍在未来,inject-companion的tomorrow顺延逻辑不触发,注入器**当夜22:32误燃**,watch不存在的n6日志空转,03:17三次ABORT(R3落账等待超时)后退出——今夜n6本将无注入器。**零实害**(ABORT语义=未press,且watch n6日志与n5零干扰),但功能等同未挂出。**缝②PD_ARMED_COPY环境泄漏**:n5 armed副本export的PD_ARMED_COPY=1经runner继承进续期子进程,n6 ignite跳过copy-on-arm裸读repo字节(pid1374655命令行实证)——白天编辑ignite-night.sh即腐蚀今夜发射器。**处置(已完成)**:旧ignite 1374655灭绝,新n6 ignite pid2037955+injector pid2038216双双copy-on-arm在轨(目标今夜22:30/22:32);**systemic修复入renew-night.sh**:FIREDATE与ignite同逻辑推导(下一个严格未来22:30的日期)显式传给注入器+env -u PD_ARMED_COPY擦除传承,bash -n+datetime解析实证。**待复核声明:修复未经独立复核,且systemic修复后的首次生产续期=今夜n6点火挂n7,明早收割须核验**。
