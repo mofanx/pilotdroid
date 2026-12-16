@@ -12014,3 +12014,12 @@ hw臂永人工派工:今夜n6hw点火不会自动续n7hw——**明早收割后�
 ## §376 裁决书签署入册:用户五项裁决生效——覆盖轴通道正式解锁(2026-12-16 22:25,epoch 1797431139)
 
 用户原话「好的,那我同意,你去推进吧」系对推荐行「①②③同意④xm-only⑤同意」整体接受——解读映射在裁决书内如实标注(用户后续澄清以用户为准)。**签署的是通道授权非结果承诺**;执行约束同步冻结:白天窗施工严禁夜间+待核验义务不免除+起点=明早收割后。xm-Markor(~12题最大块)/clipper/Chrome/播种许可全同意,hw 半幅 xm-only 先行。覆盖轴 ~20 题锁已开——SOTA「最大的未知」84 题的第一把钥匙转动。**纯文档工作,零设备触达**(n6 批次点火在即)。
+
+## §376 t2覆盖扩展APK预囤+通道核验(host-only零设备触达):Markor+clipper双APK已囤sha256在档,Chrome通道报告产出(2026-12-16)
+
+裁决书「①②③同意」签署后第一刀,为明早施工扫雷。报告全文`spike/doctor/setup-staging-report.md`,staging在`/tmp/setup-staging/`(不入git,灾难重建一行命令在报告§5)。要点:
+①**Markor已囤**——上游pin精确版本146(非F-Droid最新164,validator语义保真决策),sha256`1a328c53…3256`,字节数与GCS权威值11067299精确一致,签名人fdroid.org实证(F-Droid官方构建链);
+②**clipper已囤**——sha256`c5f7a1e4…8539`,签名=Android Debug证书→信任根仅GCS桶一层如实判词,「开源」无证据维持中性表述;「接不接得上validator」仍待明早首题核验(本任务只证拿得到);
+③**Chrome通道报告**——上游GCS不镜像(404×3死路);APKMirror/APKPure curl均403 Cloudflare闸(需dp-cli浏览器自动化);Aurora Store技术最通但需设备侧两步;**关键工程事实:现代Chrome是split APK必须install-multiple,xm=arm64-v8a**;签名核验工具链apksigner双备份在场,方案=双独立来源cert pin对照+可选双通道共识背书;cert continuity不适用xm(MIUI中国ROM无预装Google app);
+④成本登记:GCS速率~60-90KB/s,Chrome明早下载预算30-60min须早开工。
+全程零设备触达(22:30 xm n6点火期间纯host作业)。**裁决书④⑤两行未动**——hw安装与播种许可是另外的施工面,不在本任务。
