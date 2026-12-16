@@ -11883,3 +11883,24 @@ ndjson第7行已入账(cluster_id=n5,noise_events=3,off_samples=16)。
 
 ### runner自续首考partial-fail:双集成缝归因+修复
 **缝①注入器当夜误燃(24h提前暴毙)**:renew-night.sh在n5点火时刻(22:30:18)挂轨n6xm注入器,裸传"22:32"——当夜22:32距挂轨仅102s仍在未来,inject-companion的tomorrow顺延逻辑不触发,注入器**当夜22:32误燃**,watch不存在的n6日志空转,03:17三次ABORT(R3落账等待超时)后退出——今夜n6本将无注入器。**零实害**(ABORT语义=未press,且watch n6日志与n5零干扰),但功能等同未挂出。**缝②PD_ARMED_COPY环境泄漏**:n5 armed副本export的PD_ARMED_COPY=1经runner继承进续期子进程,n6 ignite跳过copy-on-arm裸读repo字节(pid1374655命令行实证)——白天编辑ignite-night.sh即腐蚀今夜发射器。**处置(已完成)**:旧ignite 1374655灭绝,新n6 ignite pid2037955+injector pid2038216双双copy-on-arm在轨(目标今夜22:30/22:32);**systemic修复入renew-night.sh**:FIREDATE与ignite同逻辑推导(下一个严格未来22:30的日期)显式传给注入器+env -u PD_ARMED_COPY擦除传承,bash -n+datetime解析实证。**待复核声明:修复未经独立复核,且systemic修复后的首次生产续期=今夜n6点火挂n7,明早收割须核验**。
+
+## §371 n5 hw臂收割(t2):双宿主首战16/16全绿+跨平台同构首次实证+音量复原6/15闭环(2026-12-16,p3/similar-windscreen)
+
+### 判读总表(全部源日志epoch亲手复算)
+| 题 | 结果 | 证据 |
+|---|---|---|
+| 批次完整性 | **16/16轮 bt+ocr+cargo全SUCCESS/PASS** | runner日志逐轮;DONE@1797370630+RESTORE-OK+VOL-RESTORE收尾干净 |
+| bt红项对照n3 | **15/16→16/16改善**;n3唯一污点R1冷态复燃**今夜零复发** | 全夜panel行零非预期ON |
+| 注入精度 | **R4/R8/R12 3/3全中,presses=2/2/2** | inject-noise-n5hw.log epoch铁证:1797350177/1797356458/1797362747 final=On |
+| 检出延迟 | **29/32/29s**——xm当夜32/32/31、夜间n3 27/28、白昼stratum 31/28/30同分布 | **跨平台同构首次实证** |
+| 曝光窗 | **31/34/32s**——远优于300s目标 | 注入→REASSERT-OK oracle=OFF |
+| reassert可见性生产首考 | **19/19 REASSERT-OK零FAIL**(16轮尾+3噪声路径) | 仪器每轮自证活着,d2级静默死亡今夜制度性不可能 |
+| hw agent生死 | **pid31249整夜存活**(pidof直读同一pid) | 双机同夜存活——PowerKeeper反问权重双平台加强 |
+| volpress哨兵首战 | 22:32履职读2/15闸下no-op——**顶补分支未实战**如实登记 | hw-volpress-n5.log |
+| 轮尾重断言实战 | **零实战**(零复燃=无机会非缺陷) | 曝光维度的证据强度=注入相位幸运,如实定界 |
+
+### 收割动作闭环
+- **音量复原**:volctl restore 2/15→**6/15 presses=4**,dumpsys streamVolume:6+volctl read双通道亲手复读实证——凭据/tmp/hw-user-volbase-n5责任核销(n3同pattern第二次);
+- **logcat保险清理**:hw capture pid1227442已kill(280MB捕获履职在案——agent存活无 forensic需求,死亡证据兜底扫描0命中);xm capture pid1227442同时期已不在(t1 lane自理);捕获文件留/tmp备查;
+- **终态**:hw屏powerMode=On(RESTORE设计正态——用户晨起可用)零残留进程(host侧hw相关仅捕获进程已灭);
+- **ndjson第8行hw入账**:trials16/failures0/off16/on0/noise_events3/cluster n5,note完整携带双宿主首战判词。
