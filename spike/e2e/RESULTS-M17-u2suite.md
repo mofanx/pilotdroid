@@ -11904,3 +11904,19 @@ ndjson第7行已入账(cluster_id=n5,noise_events=3,off_samples=16)。
 - **logcat保险清理**:hw capture pid1227442已kill(280MB捕获履职在案——agent存活无 forensic需求,死亡证据兜底扫描0命中);xm capture pid1227442同时期已不在(t1 lane自理);捕获文件留/tmp备查;
 - **终态**:hw屏powerMode=On(RESTORE设计正态——用户晨起可用)零残留进程(host侧hw相关仅捕获进程已灭);
 - **ndjson第8行hw入账**:trials16/failures0/off16/on0/noise_events3/cluster n5,note完整携带双宿主首战判词。
+
+## §372 t3独立复核t1 xm收割lane:**pass**——epoch级复算五组全命中,轮周期±1s口径nit;n6hw警报仍开放(2026-12-16)
+
+| 复核项 | 方法 | 结果 |
+|---|---|---|
+| 检出延迟 | inject→noise epoch差亲手复算 | R4:32s R8:32s R12:31s——与t1报的32/32/31**逐字一致** |
+| 曝光窗 | inject→REASSERT-OK epoch差 | R4:34s R8:35s R12:34s——与t1报的34/35/34**逐字一致** |
+| 轮周期 | ROUNDEND-REASSERT epoch差 | 1570-1576s vs t1报1569-1577——边界±1s系口径差(t1或含IGNITE首轮),正则性判词不受影响,登记**测量口径nit** |
+| REASSERT抽样 | 亲手grep+随机两轮panel行抽验 | REASSERT-OK=19 FAIL=0与t1一致;R7/R13 panel=OFF vol=20/150一致性过 |
+| n6发射器在轨 | procfs活体+bash -n+armed字节审查 | ignite pid2037955+inject pid2038216双活体;syntax双过;**PD_RENEW=1在n6 armed内**(n5 armed无此行——t1缝②修复落实实证);next_target严格未来22:30默认参数逻辑正确 |
+| xm终态oracle | SF powerMode+volctl+pidof亲手复读 | powerMode=On(RESTORE设计正态)、vol 20/150、agent pid8031活体——与t1终证逐字一致 |
+| presses精度 | inject日志直读 | presses=2/2/2与t1一致 |
+
+**复核结论:pass**(非复述——全部epoch亲手重算,五组数字零冲突)。
+
+**n6hw发射器截至复核时刻09:10仍不存在**——t1跨lane警报如实转录仍开放:hw臂按立法永人工派工不进自动续期,今夜22:38若无owner实名派工挂轨,**hw侧n6蒸发风险在账**。非t1责任遗漏,属待指挥家派工项。
