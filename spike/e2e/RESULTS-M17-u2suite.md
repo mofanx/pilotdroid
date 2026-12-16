@@ -11947,3 +11947,20 @@ ndjson第7行已入账(cluster_id=n5,noise_events=3,off_samples=16)。
 
 ### 跨lane警报(复核者职责登记,非本lane处置)
 **n6hw发射器截至09:15仍不存在**——hw臂人工派工立法合规但今夜22:38需要owner实名挂轨,否则hw侧n6蒸发。xm侧n6双发射器(pid2037955/2038216)已在轨。
+
+## §373 t5 n6hw发射器矩阵实名派工挂轨:三发射器copy-on-arm在轨+四条件全绿——n6双宿主矩阵闭合(2026-12-16 09:17)
+
+缺口背景:t1/t4收割复核双报警「n6hw发射器不存在」——hw臂人工派工立法(renew-night.sh xm-lane限定)要求实名挂轨,本任务即该立法的设计内执行,非事故处置。
+### 执行序列(按n5 hw先例§354/§369)
+①**用户原态凭据**:volctl read=6/15(t2收割复原态)捕获入`/tmp/hw-user-volbase-n6`——明早收割复原责任凭据;
+②**压底**:volctl floor 6/15→2/15 presses=4,双通道复读实证(volctl read=2/15+dumpsys STREAM_MUSIC streamVolume:2——注意误报警豁免:裸grep streamVolume首行属STREAM_VOICE_CALL=6非MUSIC,须段内定位);
+③**三发射器**(全部env -u PD_ARMED_COPY防泄漏,t1§370归因执行):
+  - ignite pid2053395:`/tmp/ignite-armed-n6hw.sh`目标今夜22:38(睡眠48049s)
+  - inject pid2053529:`/tmp/inject-armed-n6hw.sh`目标22:40伴随watch=/tmp/nightdogfood-CFE6-n6hw.log rounds=4,8,12(spec-night3 hw injection_arm=true授权在档)
+  - volpress哨兵pid2053568:`/tmp/hw-volpress-armed-n6.sh`22:32醒——**n5 nit「哨兵非copy-on-arm」本轮核销**:哨兵脚本新建即带self-copy prologue;
+④**四条件**:电量78%≥60 spec闸✓/forward17933绑CFE6✓/agent pid31249+HELLO ok(ver0.7.8 sdk31)✓/屏Awake(白天正态,runner点火自理);
+⑤**armed×3 bash -n全过+procfs活体命令行全显示armed路径**(repo字节腐蚀免疫)。
+### 用户可用性影响如实登记(与n5同构)
+hw媒体音量压底2/15期间(今日09:17至明早收割复原):平板媒体外放音量处于近静默档,用户白日使用若需声音会感知偏低——这是双宿主夜批的已知代价,复原凭据在档明早t-收割lane执行restore至6/15。
+### 设计内提醒(非缺陷)
+hw臂永人工派工:今夜n6hw点火不会自动续n7hw——**明早收割后需再次实名派工**,此系立法非遗漏;xm侧n6→n7由修复后renew-night.sh自动续期(其systemic修复首考=今夜,明早核验)。
