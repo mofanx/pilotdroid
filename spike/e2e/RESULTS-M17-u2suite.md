@@ -11964,3 +11964,32 @@ ndjson第7行已入账(cluster_id=n5,noise_events=3,off_samples=16)。
 hw媒体音量压底2/15期间(今日09:17至明早收割复原):平板媒体外放音量处于近静默档,用户白日使用若需声音会感知偏低——这是双宿主夜批的已知代价,复原凭据在档明早t-收割lane执行restore至6/15。
 ### 设计内提醒(非缺陷)
 hw臂永人工派工:今夜n6hw点火不会自动续n7hw——**明早收割后需再次实名派工**,此系立法非遗漏;xm侧n6→n7由修复后renew-night.sh自动续期(其systemic修复首考=今夜,明早核验)。
+
+## §374 t6独立复核renew-night.sh systemic修复:**pass**——harness四态干跑缝①灭绝实证+PD_变量全集追迹无第二泄漏(2026-12-16)
+
+### harness干跑(PATH注入date shim+nohup stub,真实脚本字节端到端,零副作用核验在案)
+| 态 | 伪造时刻 | FIREDATE结果 | 预期 | 判 |
+|---|---|---|---|---|
+| ②原102s竞态时刻★关键回归 | 22:30:18 | **2026-12-17(次日)** | 次日 | ✅缝①灭绝实证 |
+| ③点火后1s边界代理 | 22:30:01 | 2026-12-17 | 次日 | ✅ |
+| ④深夜注入窗后 | 23:55:00 | 2026-12-17 | 次日 | ✅ |
+| ①点火前1s(非生产caller窗) | 22:29:59 | 2026-12-16(同夜) | next-future语义正确 | ✅(生产不可达:两caller=点火时刻/收割晨间,均在22:30后) |
+
+- **env-scrub核验**:每次干跑`env -u PD_ARMED_COPY`出现**恰2次**(ignite+inject两spawn点全覆盖);
+- **恰等边界**:`[ "$TGT" -le "$NOWE" ]`含等号——22:30:00整点归次日,静态逐字正确(批次正点火,下一夜=次日);
+- **验证面边界如实登记**:晨间收割路径(次日06:00)因harness帧偏移限制未干跑——静态判`tdate -d 22:30`在该帧恒严格未来→FIREDATE=当日,逻辑平凡正确;态①同夜语义正确但生产不可达。
+
+### PD_环境变量全集追迹(五变量逐一,答「除PD_ARMED_COPY外还有无同构泄漏」)
+| 变量 | 泄漏后果核验 | 判 |
+|---|---|---|
+| PD_ARMED_COPY | env -u双spawn点擦除✓ | 修复落实 |
+| PD_ND_LOG/PD_INTERVAL/PD_RENEW | ignite spawn runner时**显式重算覆盖**(line41,按新label/参数)——继承值永不可达 | 无泄漏 |
+| PD_INJECT_LOG | inject-companion line21显式设置——同上 | 无泄漏 |
+| PD_NIGHT_ALLOW_SOUND | 操作员手工豁免旗标,**设计上本应继承**(非armed机制产物) | 非泄漏,豁免语义正确 |
+
+### 附带核验
+- `date -d "tomorrow 2026-12-17 22:32"`解析差恰86400s——inject line16 fallback对完整datetime兼容,非雷(且生产不可达:FIREDATE恒严格未来);
+- inject-companion对`"2026-12-17 22:32"`格式解析OK——FIREDATE拼接格式兼容实证;
+- harness零副作用:`ps/ls`核验n7真实进程/pidfile/armed副本**全不存在**,台架已清。
+
+**复核结论:pass**——t1自报「未经独立复核」状态核销,今夜n6→n7生产首考的修复前提成立。
