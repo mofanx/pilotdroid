@@ -12023,3 +12023,28 @@ hw臂永人工派工:今夜n6hw点火不会自动续n7hw——**明早收割后�
 ③**Chrome通道报告**——上游GCS不镜像(404×3死路);APKMirror/APKPure curl均403 Cloudflare闸(需dp-cli浏览器自动化);Aurora Store技术最通但需设备侧两步;**关键工程事实:现代Chrome是split APK必须install-multiple,xm=arm64-v8a**;签名核验工具链apksigner双备份在场,方案=双独立来源cert pin对照+可选双通道共识背书;cert continuity不适用xm(MIUI中国ROM无预装Google app);
 ④成本登记:GCS速率~60-90KB/s,Chrome明早下载预算30-60min须早开工。
 全程零设备触达(22:30 xm n6点火期间纯host作业)。**裁决书④⑤两行未动**——hw安装与播种许可是另外的施工面,不在本任务。
+
+## §377 n6 xm臂收割(t1):16/16全绿+**第二个连续全中夜**+【头条】runner自续生产首考**FULL PASS**——「沉默即蒸发」时代终结的第一个生产证据(2026-12-17)
+
+### 头条:runner自续生产首考终审——双缝灭绝实锤,FULL PASS
+renew-night.sh修复后首次生产续期(n6点火22:30:10自动挂n7),四维核验全绿:
+| 核验 | 证据 | 判词 |
+|---|---|---|
+| 缝①当夜误燃灭绝 | 挂轨epoch 1797431410(12-16 22:30:10)→注入器目标**2026-12-17 22:32**,差值**86510s=24.03h**(非修复前的102s);`/tmp/inject-noise-n7xm.log`不存在=零误燃痕迹 | **灭绝实锤** |
+| 缝②copy-on-arm灭绝 | 双进程命令行全是armed路径:`/tmp/ignite-armed-n7.sh`(pid2844276)+`/tmp/inject-armed-n7xm.sh`(pid2844291),armed字节含PD_RENEW=1 | **灭绝实锤** |
+| 双活体procfs | pidfile与ps精确一致,etimes 36791s与挂轨时刻吻合 | ✓ |
+| 时刻正确性 | ignite目标12-17 22:30/inject目标12-17 22:32——今夜n7xm矩阵在轨,**无需任何人工补挂** | ✓ |
+意义:这是首次「无人记得挂任务,链条自己活下去」的生产证据——n4蒸发事故的制度性根治完成闭环验证。n7hw仍需人工派工(立法设计,见§373)。
+
+### 批次判读(预冻结四步)
+①REASSERT-FAIL=**零命中**(19/19 OK);②agent **pid8031活体PPID=1——第二夜连续存活**,PowerKeeper反问权重再次加强(d2死亡进一步孤立为未归因阳性事件);③注入epoch铁证:INJECT 1797436090/1797442372/1797448652 final=On×3;④归因keeper成立。
+**forensic细节登记**:`/tmp/inject-noise-n6xm.log`文件头部含12-15误燃注入器的三条ABORT历史行(epoch 1797350238等)——系误燃遗物与真n6注入共用同一日志路径所致,判读时已按epoch分离不误账。
+
+### keeper三题xm侧
+1. **注入精度**:R4/R8/R12 **3/3全中presses=2/2/2——第二个连续全中夜**(n5→n6),timeout二刀从「首考PASS」升级为「可复现」;
+2. **检出延迟**:**30/29/33s**——与n5(32/32/31)/n3(27/28)/白昼(31/28/30)/hw(29/32/29)全stratum同分布,**第五个stratum数据点,分布带收敛28-33s**;
+3. **重断言压数**:presses=2/2/2,曝光窗**33/32/36s**远优于300s目标。
+批次全景:16/16轮bt/ocr/cargo全绿,注入轮轮行panel均OFF(噪声在测试前被压制),轮间隔1569-1573s正则,vol全程20/150。ndjson第9行已入账。
+
+### xm终态
+音量20/150(复原合规)、屏Awake(RESTORE设计正态)、零批次残留(n6发射器燃尽自然退出;普查grep注意:watch-log路径字符串会造成n7发射器误配pattern,复核者须知)。
