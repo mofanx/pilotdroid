@@ -12048,3 +12048,25 @@ renew-night.sh修复后首次生产续期(n6点火22:30:10自动挂n7),四维核
 
 ### xm终态
 音量20/150(复原合规)、屏Awake(RESTORE设计正态)、零批次残留(n6发射器燃尽自然退出;普查grep注意:watch-log路径字符串会造成n7发射器误配pattern,复核者须知)。
+
+## §378 n6 hw臂收割(t2):**连续第二夜16/16全绿+跨平台同构第二次阳性+音量三通道复原**(2026-12-17晨)
+
+### 预冻结四步+判读总表(全部epoch亲手复算)
+| 题 | 结果 | 证据 |
+|---|---|---|
+| ①REASSERT-FAIL | **零命中**(19/19 REASSERT-OK) | 亲手grep计数 |
+| ②agent pid31249生死 | **活体——连续第二夜整夜存活** | pidof直读同一pid;PowerKeeper反问权重再加强(d2死亡更趋孤立事件) |
+| 批次完整性 | **16/16轮 bt+ocr+cargo全绿panel=OFF** | 全绿行数16/非全绿grep空/bt=SUCCESS×16;DONE@1797457023+RESTORE-OK收尾干净 |
+| 注入精度 | **R4/R8/R12 3/3全中presses=2/2/2** | inject epoch铁证1797436570/1797442852/1797449137 final=On |
+| 检出延迟 | **31/32/31s**(inject→noise差) | 与n5hw(29/32/29)/xm双夜(32/32/31)/白昼stratum同分布——**跨平台同构第二次阳性** |
+| 曝光窗 | **33/35/34s**(inject→REASSERT-OK) | 远优于300s目标 |
+| volpress哨兵第二夜 | 22:32履职读2/15闸下no-op——**顶补分支连续两夜未实战**(履职但无事可做,如实登记) | hw-volpress-n6.log@1797431522 |
+| 轮周期 | 1568-1575s正则 | ROUNDEND epoch差亲手复算 |
+
+### 收割动作闭环
+- **音量凭据复原**:volctl restore 2/15→**6/15 presses=4**,**三通道亲手复读实证**(volctl read=6/15+dumpsys streamVolume:6+settings volume_music=6)——`/tmp/hw-user-volbase-n6`责任核销;
+- **终态**:powerMode=On(RESTORE设计正态);host侧hw相关进程**零残留**;
+- **ndjson第10行hw入账**:trials16/failures0/noise3/cluster n6,json校验过。
+
+### 双夜对照判词
+n5(16/16)+n6(16/16)连续全绿——hw臂复现性从「首战幸运可能」升级为**连续两夜稳定**;检出延迟31/32/31s落在29-32s共同分布带,跨平台同构拿到第二次阳性——keeper机制对平台/doze不敏感的稳健性命题证据维再+1。
