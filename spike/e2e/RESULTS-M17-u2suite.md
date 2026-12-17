@@ -12117,3 +12117,20 @@ n5(16/16)+n6(16/16)连续全绿——hw臂复现性从「首战幸运可能」�
 ### 观察项
 - 挂轨三发射器PPID=派发shell(3510169)而非n6先例的1——nohup语义下功能等价(父死则reparent init),登记为cosmetic差异非缺陷;
 - hw臂连续两夜实名派工均准时执行(09:17→09:00)——「永不自动续期」立法+实名owner条款的组合拳连续生效,n4式蒸发零复发。
+
+## §381 t6独立核验t5 n7hw挂轨:**pass**——procfs六项全绿+复核者两枚自陷伪影解剖(2026-12-17晨)
+
+| 项 | 方法与结果 |
+|---|---|
+| ①procfs活体 | pid3510175/3510176/3510177三活体etimes全148s↔09:00挂轨与t5一致;PPID=1(父shell已退出reparent——t5观察项的nohup等价性实证);sleep子进程时长49031s≈13.6h吻合今夜22:38;armed×3 bash -n全过 |
+| ②错峰 | xm n7 ignite(22:30默认)/inject 2026-12-17 22:32 vs hw显式22:38/22:40+volpress 22:32醒——双8min错峰n6先例同构 |
+| ③压底+凭据 | volctl亲手复读**2/15**与t5一致;`/tmp/hw-user-volbase-n7`=6/15在档 |
+| ④字节对照 | n6hw↔n7hw armed **字节全同**(generic模板argv参数化);watch路径实证`nightdogfood-CFE6-n7hw.log`正确无串号;volpress闸逻辑抽查22:32+MV>2顶补+幂等设计与先例同构 |
+| ⑤零撞车 | 干净普查**恰5真发射器**(xm×2+hw×3)逐一列名确认零重复零畸形 |
+| ⑥ledger | 本节 |
+
+**复核者自陷伪影两枚解剖(方法论资产,与t7的grep自匹配陷阱同族)**:
+1. `grep -l x | head && echo 警` 句式——**head吞掉grep的exit code**,无命中时&&分支照样执行假报警;实测两文件零n6字样。立法补刀:探测类grep判分支必须`[ -n "$(grep...)" ]`或grep直判不得过管道;
+2. volpress文件名`hw-volpress-armed-n7.sh`不带hw后缀(label模式与ignite/inject的n7hw不同构)——普查grep 'n7hw'计数2初判缺失实为命名不一致伪影。登记nit:哨兵命名与发射器label模式不一致增普查成本,无害但建议下夜统一。
+
+**核验结论:pass**(procfs/字节/argv/凭据全亲手核非复述)。n7双宿主矩阵闭合确认:xm自动续期+hw实名派工双通道连续第二夜生效,今夜22:30/22:38错峰点火在轨。
